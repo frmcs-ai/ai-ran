@@ -1,0 +1,76 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+#
+# Prometheus scrape config for the mmt-studio-gnb stack.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: mmt-local
+    environment: dev
+
+rule_files:
+  - /etc/prometheus/alerts/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []  # populate with Alertmanager addr when deployed
+
+scrape_configs:
+  # OTel Collector's Prometheus exporter (relabel metrics namespaced "mmt_").
+  - job_name: otel-collector
+    metrics_path: /metrics
+    scrape_interval: 10s
+    static_configs:
+      - targets:
+          - otel-collector:8889
+        labels:
+          source: otel
+
+  # Direct scrape: components that expose their own /metrics endpoint
+  # (e.g., RIC xApp Hub metrics surface, SMO health metrics).
+  - job_name: ric-metrics
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - ric:9104
+        labels:
+          component: ric
+
+  - job_name: smo-metrics
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - smo:9105
+        labels:
+          component: smo
+
+  - job_name: odu-metrics
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - odu:9101
+        labels:
+          component: odu
+
+  - job_name: ocu-cp-metrics
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - ocu-cp:9102
+        labels:
+          component: ocu-cp
+
+  - job_name: ocu-up-metrics
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - ocu-up:9103
+        labels:
+          component: ocu-up
+
+  # Prometheus's own metrics for meta-monitoring.
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]

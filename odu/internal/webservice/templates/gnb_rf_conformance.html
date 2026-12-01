@@ -1,0 +1,24 @@
+<!-- templates/gnb_rf_conformance.html — RF conformance status. -->
+
+<style>
+    .rf-notice {
+        background: #fff3cd;
+        border: 1px solid #ffecb5;
+        border-radius: 6px;
+        color: #664d03;
+        padding: 1rem 1.25rem;
+    }
+</style>
+
+<div class="page-header">
+    <h1>RF Conformance</h1>
+</div>
+
+<div class="rf-notice" role="status">
+    No RF conformance limits are published by this build. The governing
+    local TS 38.104 v19.5.0 clauses 5.4.2.1-5.4.2.3 are enforced for the
+    NR-ARFCN/frequency mapping and configured n78 raster. Full conformance
+    remains fail-closed because BS type/class, antenna connector or radiated
+    reference point, and rated output-power inputs are not configured. Add a
+    clause-backed local profile for those inputs before enabling this view.
+</div>

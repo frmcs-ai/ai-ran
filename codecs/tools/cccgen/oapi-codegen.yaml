@@ -1,0 +1,16 @@
+# oapi-codegen v2 config for E2SM-CCC.
+#
+# CCC IEs are conveyed inside E2AP messages as OCTET STRINGs with JSON
+# encoding (spec 9.4.1). All we need from oapi-codegen is the Go models
+# for the schemas under `components.schemas`. No client/server/handlers.
+
+package: e2sm_ccc
+output: codecs/gen/e2sm-ccc/e2sm_ccc.gen.go
+generate:
+  models: true
+output-options:
+  # The CCC OpenAPI has no `paths` (the spec is schemas-only), so
+  # without skip-prune oapi-codegen drops every type as "unreferenced".
+  skip-prune: true
+compatibility:
+  always-prefix-enum-values: true

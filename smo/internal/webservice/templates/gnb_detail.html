@@ -1,0 +1,429 @@
+{% extends "_layout.html" %}
+{% block content %}
+
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/gnb/">gNBs</a></li>
+    <li class="breadcrumb-item active mono">gNB-ID {{ gnb_id }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex align-items-center justify-content-between flex-wrap mb-3 gap-2">
+  <div>
+    <h1 class="h3 mb-0">
+      <i class="bi bi-cpu text-info me-2"></i>gNB-ID {{ gnb_id }}
+      <span class="text-secondary fs-6 fw-normal">/ {{ gnb_id_len }} bits</span>
+    </h1>
+    {% if user_label %}<div class="text-secondary small mt-1">{{ user_label }}</div>{% endif %}
+    {% if lifecycle_state or validation_status or observed_status %}
+    <div class="lifecycle-badges mt-2">
+      {% if lifecycle_state == "draft" %}<span class="badge text-bg-secondary"><i class="bi bi-pencil me-1"></i>Draft</span>
+      {% elif lifecycle_state == "pending" %}<span class="badge text-bg-warning"><i class="bi bi-hourglass-split me-1"></i>Pending activation</span>
+      {% elif lifecycle_state == "active" %}<span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>Active</span>
+      {% elif lifecycle_state %}<span class="badge text-bg-danger">{{ lifecycle_state }}</span>{% endif %}
+      {% if validation_status %}<span class="badge text-bg-dark border"><i class="bi bi-shield-check me-1"></i>Validation: {{ validation_status }}</span>{% endif %}
+      {% if observed_status %}<span class="badge text-bg-dark border"><i class="bi bi-activity me-1"></i>Observed: {{ observed_status }}</span>{% endif %}
+      {% if has_pending_changes %}<span class="badge text-bg-warning"><i class="bi bi-pencil-square me-1"></i>Pending changes</span>{% endif %}
+    </div>
+    {% endif %}
+    <div class="small text-secondary mt-2 mb-1">Desired PLMN</div>
+    <div class="d-flex flex-wrap gap-1">
+      {% for p in plmns %}<span class="badge text-bg-secondary">{{ p }}</span>{% empty %}<span class="small text-secondary">Not saved in draft</span>{% endfor %}
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if can_start_gnb and lifecycle_csrf_token %}<form method="post" action="/gnb/{{ gnb_id }}/start"><input type="hidden" name="csrf_token" value="{{ lifecycle_csrf_token }}"><input type="hidden" name="expected_revision" value="{{ lifecycle_expected_revision }}"><button class="btn btn-success" type="submit"><i class="bi bi-play-fill me-1"></i>Start gNB</button></form>{% endif %}
+    {% if can_stop_gnb and lifecycle_csrf_token %}<form method="post" action="/gnb/{{ gnb_id }}/stop"><input type="hidden" name="csrf_token" value="{{ lifecycle_csrf_token }}"><input type="hidden" name="expected_revision" value="{{ lifecycle_expected_revision }}"><button class="btn btn-warning" type="submit"><i class="bi bi-stop-fill me-1"></i>Stop gNB</button></form>{% endif %}
+    {% if can_activate_topology %}<a class="btn btn-success" href="/gnb/{{ gnb_id }}/edit#review"><i class="bi bi-shield-check me-1"></i>Validate and activate</a>{% endif %}
+    {% if can_edit_topology %}<a class="btn btn-primary" href="/gnb/{{ gnb_id }}/edit"><i class="bi bi-pencil-square me-1"></i>Edit topology</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="/cm/"><i class="bi bi-hdd-network me-1"></i>O1 CM</a>
+    {% if can_delete_topology %}<a class="btn btn-outline-danger" href="/gnb/{{ gnb_id }}/delete"><i class="bi bi-trash me-1"></i>Delete registration</a>{% endif %}
+  </div>
+</div>
+
+{% include "_gnb_detail_tabs.html" %}
+
+<section class="operations-workspace-panel" id="summary" data-workspace-panel="summary">
+  <div class="row g-3">
+    <div class="col-sm-6 col-xl-3"><div class="ops-stat h-100"><span class="ops-stat-label">Desired process state</span><strong class="fs-5 text-capitalize">{{ desired_run_state }}</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="ops-stat h-100 {% if process_observed_state == "running" %}ok{% else %}warn{% endif %}"><span class="ops-stat-label">Observed process state</span><strong class="fs-5 text-capitalize">{{ process_observed_state|default:"not queried" }}</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="ops-stat h-100 ok"><span class="ops-stat-label">Exact CU/DU CM</span><strong>{{ observed_component_count }}/{{ expected_component_count }}</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="ops-stat h-100 {% if ops_faults %}warn{% else %}ok{% endif %}"><span class="ops-stat-label">Active faults</span><strong>{{ ops_faults|length }}</strong></div></div>
+  </div>
+  <div class="row g-2 mt-1">
+    <div class="col-lg-6"><div class="alert alert-dark border py-2 mb-0 h-100"><div class="small"><strong>Activation preflight: {{ validation_status }}</strong><br>{{ validation_message }}</div></div></div>
+    <div class="col-lg-6"><div class="alert alert-dark border py-2 mb-0 h-100"><div class="small"><strong>Current CM: {{ observed_status }}</strong><br>{{ observed_message }}</div></div></div>
+  </div>
+</section>
+
+<section class="operations-workspace-panel" id="lifecycle" data-workspace-panel="lifecycle">
+<div class="ops-section-heading" tabindex="0" role="group" aria-label="Lifecycle heading">
+  <h2>Lifecycle &amp; diagnostics</h2><span class="ops-scope-chip">Runtime control</span>
+  <a class="btn btn-sm btn-outline-info" href="/gnb/{{ gnb_id }}/diagnostics"><i class="bi bi-activity me-1"></i>Open logging and capture controls</a>
+</div>
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between flex-wrap gap-2"><span><i class="bi bi-power me-1"></i>VNF instance</span><span class="mono small">{{ deployment_manager_id }} &middot; {{ vnfd_id }}{% if vnf_instance_id %} &middot; {{ vnf_instance_id }}{% endif %}{% if vnf_instance_state %} &middot; {{ vnf_instance_state }}{% endif %}{% if vnf_state %} / {{ vnf_state }}{% endif %}</span></div>
+  <div class="card-body py-2">
+    <div class="d-flex gap-2 flex-wrap mb-2"><span class="badge text-bg-secondary">desired {{ desired_run_state }}</span><span class="badge {% if process_observed_state == "running" %}text-bg-success{% elif process_observed_state == "stopped" %}text-bg-secondary{% else %}text-bg-warning{% endif %}">observed {{ process_observed_state|default:"not queried" }}</span>{% if vnf_operation %}<span class="badge text-bg-light border text-dark">{{ vnf_operation }} {{ vnf_operation_state }}</span>{% endif %}</div>
+    {% if process_last_error %}<div class="small text-warning mb-2">{{ process_last_error }}</div>{% endif %}
+    {% if vnfcs %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>VNFC (VDU)</th><th>Role</th><th>Health</th><th>Systemd unit</th><th>Units active</th><th>Configuration</th></tr></thead><tbody>{% for vnfc in vnfcs %}<tr><td class="mono">{{ vnfc.id }}</td><td>{{ vnfc.role }}</td><td><span class="badge {% if vnfc.health == "UP" %}text-bg-success{% elif vnfc.health == "DOWN" %}text-bg-secondary{% else %}text-bg-warning{% endif %}">{{ vnfc.health }}</span></td><td class="mono">{{ vnfc.unit }}</td><td class="mono">{{ vnfc.units_active }}/{{ vnfc.units_total }}</td><td><span class="badge {% if vnfc.configuration == "installed" %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ vnfc.configuration }}</span></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  </div>
+</div>
+
+{% if lifecycle_message %}
+<div class="alert {% if lifecycle_state == "active" %}alert-info{% else %}alert-warning{% endif %} py-2">
+  <div class="small"><strong>Desired topology:</strong> {{ lifecycle_message }}</div>
+</div>
+{% endif %}
+
+{% if convergence_state %}
+<div class="alert {% if convergence_state == "pending" %}alert-warning{% elif convergence_state == "converged" %}alert-success{% else %}alert-secondary{% endif %} py-2">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div class="small">
+      <strong><i class="bi {% if convergence_state == "pending" %}bi-arrow-repeat{% elif convergence_state == "converged" %}bi-check2-circle{% else %}bi-question-circle{% endif %} me-1"></i>Runtime convergence: {{ convergence_state }}</strong><br>
+      {{ convergence_message }}
+      {% if convergence_error %}<div class="text-warning mt-1"><strong>Last projection error:</strong> {{ convergence_error }}</div>{% endif %}
+    </div>
+    <div class="small mono text-end">desired {{ convergence_desired_revision }}<br>converged {{ convergence_converged_revision }}<br>attempt {{ convergence_last_attempt }}</div>
+  </div>
+</div>
+{% endif %}
+
+</section>
+
+<section class="operations-workspace-panel" id="components" data-workspace-panel="components">
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Desired component topology</h2>
+<div class="card mb-4">
+  <div class="card-header py-2 d-flex justify-content-between flex-wrap gap-2">
+    <span>Canonical revision <span class="mono">{{ revision }}</span></span>
+    <span class="small text-secondary">CU/DU exact CM matches {{ observed_component_count }}/{{ expected_component_count }}{% if ric_relationship_count %} | RIC relationships {{ ric_relationship_count }}{% endif %}</span>
+  </div>
+  {% if desired_components %}
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0 align-middle">
+      <thead><tr><th>Component</th><th>Role</th><th>Expected ManagedElement</th><th>Expected function</th><th>Observed state</th></tr></thead>
+      <tbody>
+        {% for component in desired_components %}
+        <tr>
+          <td class="mono fw-semibold">{% if component.role == "near-rt-ric" %}<a href="/operations/ric/{{ component.id }}">{{ component.id }}</a>{% else %}<a href="/gnb/{{ gnb_id }}/components/{{ component.id }}">{{ component.id }}</a>{% endif %}</td>
+          <td><span class="badge text-bg-secondary">{{ component.role }}</span></td>
+          <td class="mono small">{{ component.expected_me }}</td>
+          <td><span class="badge text-bg-info">{{ component.expected_function }}</span> <span class="mono small">#{{ component.expected_function_id }}</span></td>
+          <td>
+            {% if not component.observation_applicable %}<span class="badge text-bg-primary"><i class="bi bi-diagram-3 me-1"></i>{{ component.status }}</span>
+            {% elif component.ready %}<span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>{{ component.status }}</span>
+            {% elif component.status == "identity mismatch" or component.status == "ambiguous observation" or component.status == "unexpected while draft" %}<span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>{{ component.status }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ component.status }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-secondary small">This draft does not yet reference any CU, DU, or RIC component.</div>
+  {% endif %}
+</div>
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Topology &amp; inventory record (TE&amp;IV)</h2>
+<div class="card mb-4">
+  <div class="card-header py-2 d-flex justify-content-between flex-wrap gap-2">
+    <span class="small">This gNB as the local O-RAN TE&amp;IV data model sees it: RAN entities from the NFs' O1 datastores, PhysicalAppliance from their <code>notifyO1Registration</code>, NFDeployment from O2.</span>
+    <a class="small" href="{{ teiv_json_url }}">whole record as RFC 7951 JSON</a>
+  </div>
+  {% if teiv_error %}<div class="card-body text-danger small">{{ teiv_error }}</div>
+  {% elif teiv_rows %}
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0 align-middle">
+      <thead><tr><th>Type</th><th>id</th><th>sourceIds</th><th>attributes / sides</th></tr></thead>
+      <tbody>
+        {% for row in teiv_rows %}
+        <tr>
+          <td><span class="badge text-bg-secondary">{{ row.Domain }}</span> <span class="fw-semibold">{{ row.Type }}</span></td>
+          <td class="mono small text-break">{{ row.ID }}</td>
+          <td class="mono small text-break">{% for s in row.SourceIds %}<div>{{ s }}</div>{% endfor %}</td>
+          <td class="mono small text-break">{% for a in row.Attributes %}<div>{{ a.Name }} = {{ a.Value }}</div>{% empty %}<span class="text-secondary">not observed yet</span>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body text-secondary small">No entity yet: entities appear once the gNB references components.</div>{% endif %}
+</div>
+</section>
+
+{% include "_gnb_operations.html" %}
+
+<section class="operations-workspace-panel" id="radio-cm" data-workspace-panel="radio">
+{% if not contributors %}
+<div class="empty-card">
+  <i class="bi bi-broadcast me-2"></i>No current CM contributor reports gNB-ID {{ gnb_id }}.
+  The desired component topology above remains authoritative; no observed target is substituted for it.
+</div>
+{% else %}
+
+{% if slices %}
+<div class="small text-secondary mt-4 mb-1">Observed cell slices</div>
+<div class="d-flex flex-wrap gap-1 mb-2">{% for s in slices %}<span class="badge text-bg-info">{{ s }}</span>{% endfor %}</div>
+{% endif %}
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Observed CM contributors</h2>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0 align-middle">
+      <thead><tr>
+        <th>Target</th><th>Desired relationship</th><th>Role</th><th>ME</th><th>Function</th><th>Label</th><th>NF Services</th>
+      </tr></thead>
+      <tbody>
+        {% for c in contributors %}
+        <tr>
+          <td class="fw-semibold mono">
+            <a href="/targets/{{ c.target }}/cm" class="text-decoration-none">{{ c.target }}</a>
+          </td>
+          <td>{% if c.managed_exact %}<span class="badge text-bg-success">exact identity</span>{% else %}<span class="badge text-bg-danger">{{ c.relationship_status }}</span>{% endif %}</td>
+          <td><span class="badge text-bg-secondary text-uppercase">{{ c.role }}</span></td>
+          <td class="mono small">{{ c.me_id }}</td>
+          <td><span class="badge text-bg-info">{{ c.function }}</span> <span class="text-secondary small">#{{ c.func_id }}</span></td>
+          <td class="small">{{ c.label }}</td>
+          <td class="small">
+            {% for n in c.nf %}
+              <span class="badge text-bg-light border me-1 mb-1 mono" title="{{ n.label }}">
+                {{ n.id }}
+                {% if n.admin == "UNLOCKED" %}<i class="bi bi-unlock-fill text-success ms-1"></i>
+                {% elif n.admin == "LOCKED" %}<i class="bi bi-lock-fill text-warning ms-1"></i>
+                {% endif %}
+              </span>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Cells</h2>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead><tr>
+        <th>Cell</th><th>Function</th><th>Local-ID</th><th>NCI (hex)</th>
+        <th>PCI</th><th>ARFCN DL/UL</th><th>BW</th><th>State</th><th>Slices</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for c in cells %}
+        <tr>
+          <td class="fw-semibold mono">{{ c.name }}{% if c.user_label %}<div class="small text-secondary fw-normal">{{ c.user_label }}</div>{% endif %}</td>
+          <td><span class="badge text-bg-info">{{ c.function }}</span> <span class="text-secondary small">#{{ c.function_id }}</span></td>
+          <td class="mono">{{ c.local_id }}</td>
+          <td class="mono small">{{ c.nci_hex }}</td>
+          <td class="mono">{{ c.nrpci|default:"—" }}</td>
+          <td class="mono small">{{ c.arfcn_dl }} / {{ c.arfcn_ul }}</td>
+          <td class="mono small">{{ c.bw_dl }} / {{ c.bw_ul }}</td>
+          <td>
+            {% if c.admin_state == "UNLOCKED" %}<span class="badge text-bg-success">UNLOCKED</span>
+            {% elif c.admin_state == "LOCKED" %}<span class="badge text-bg-warning">LOCKED</span>
+            {% elif c.admin_state == "SHUTTINGDOWN" %}<span class="badge text-bg-danger">SHUTTINGDOWN</span>
+            {% else %}<span class="badge text-bg-secondary">{{ c.admin_state|default:"—" }}</span>{% endif %}
+            <div class="small text-secondary mt-1">{{ c.op_state }} · {{ c.cell_state }}</div>
+          </td>
+          <td>
+            {% for p in c.plmns %}<div class="mono small">{{ p.snssai }}</div>{% endfor %}
+          </td>
+          <td>
+            {% if c.editable %}<a href="/gnb/{{ gnb_id }}/cells/{{ c.target }}/{{ c.name }}/edit" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-pencil-square me-1"></i>Edit
+            </a>{% else %}<span class="badge text-bg-secondary">Observed only</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">BWPs (Bandwidth Parts)</h2>
+{% if contributors %}
+{% for c in contributors %}
+  {% if c.bwps %}
+<div class="card mb-2">
+  <div class="card-header py-2 small text-secondary">
+    <span class="badge text-bg-info">{{ c.function }}</span> on <span class="mono">{{ c.target }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr>
+        <th>ID</th><th>Direction</th><th>Initial</th><th>SCS</th><th>Start RB</th><th>RBs</th><th>CP</th><th>Label</th>
+      </tr></thead>
+      <tbody>
+        {% for b in c.bwps %}
+        <tr>
+          <td class="fw-semibold mono">{{ b.id }}</td>
+          <td><span class="badge text-bg-secondary">{{ b.context }}</span></td>
+          <td>{% if b.initial == "INITIAL" %}<span class="badge text-bg-warning">initial</span>{% else %}<span class="text-secondary">other</span>{% endif %}</td>
+          <td class="mono">{{ b.scs }} kHz</td>
+          <td class="mono">{{ b.start_rb }}</td>
+          <td class="mono">{{ b.num_rbs }}</td>
+          <td class="mono small">{{ b.cp }}</td>
+          <td class="small">{{ b.label }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+  {% endif %}
+{% endfor %}
+{% endif %}
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">NRSectorCarrier(s)</h2>
+{% for c in contributors %}
+  {% if c.sector_carriers %}
+<div class="card mb-2">
+  <div class="card-header py-2 small text-secondary">
+    <span class="badge text-bg-info">{{ c.function }}</span> on <span class="mono">{{ c.target }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr>
+        <th>ID</th><th>Dir</th><th>ARFCN DL / UL</th><th>BW DL / UL</th><th>EIRP</th><th>TX Pwr</th><th>Label</th>
+      </tr></thead>
+      <tbody>
+        {% for s in c.sector_carriers %}
+        <tr>
+          <td class="fw-semibold mono">{{ s.id }}</td>
+          <td><span class="badge text-bg-secondary">{{ s.direction }}</span></td>
+          <td class="mono small">{{ s.arfcn_dl }} / {{ s.arfcn_ul }}</td>
+          <td class="mono small">{{ s.bw_dl }} / {{ s.bw_ul }} MHz</td>
+          <td class="mono">{{ s.eirp_dbm }} dBm</td>
+          <td class="mono">{{ s.power_mw }} mW</td>
+          <td class="small">{{ s.label }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+  {% endif %}
+{% endfor %}
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">
+  RRM (Radio Resource Management)
+  <span class="badge text-bg-info fw-normal ms-1">_3gpp-nr-nrm-rrmpolicy.yang</span>
+</h2>
+{% for c in contributors %}
+  {% if c.rrm %}
+<div class="card mb-2">
+  <div class="card-header py-2 small text-secondary">
+    <span class="badge text-bg-info">{{ c.function }}</span> on <span class="mono">{{ c.target }}</span>
+    <span class="text-secondary ms-2">— RRMPolicyRatio</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr>
+        <th>Policy</th><th>Scope</th><th>Resource</th>
+        <th>Dedicated %</th><th>Min %</th><th>Max %</th><th>Members</th>
+      </tr></thead>
+      <tbody>
+        {% for p in c.rrm %}
+        <tr>
+          <td class="mono small">{{ p.id }}</td>
+          <td>
+            {% if p.scope == "function" %}<span class="badge text-bg-primary">function-wide</span>
+            {% else %}<span class="badge text-bg-secondary">{{ p.scope }}</span>{% endif %}
+          </td>
+          <td><span class="badge text-bg-secondary">{{ p.resource_type|default:"—" }}</span></td>
+          <td class="mono">{{ p.dedicated|default:"—" }}</td>
+          <td class="mono">{{ p.min|default:"—" }}</td>
+          <td class="mono">{{ p.max|default:"—" }}</td>
+          <td class="small mono">{% for m in p.members %}{{ m }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+  {% endif %}
+{% endfor %}
+
+{% for c in contributors %}
+  {% if c.rballocs %}
+<div class="card mb-2">
+  <div class="card-header py-2 small text-secondary">
+    <span class="badge text-bg-info">{{ c.function }}</span> on <span class="mono">{{ c.target }}</span>
+    <span class="text-secondary ms-2">— RRMPolicyRBAlloc (O-RAN explicit RB reservation)</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr>
+        <th>ID</th><th>Cell</th><th>Direction</th>
+        <th>Start RB</th><th># PRBs</th><th>Members</th>
+      </tr></thead>
+      <tbody>
+        {% for a in c.rballocs %}
+        <tr>
+          <td class="mono small">{{ a.id }}</td>
+          <td class="mono">{{ a.cell }}</td>
+          <td><span class="badge text-bg-secondary">{{ a.direction|default:"—" }}</span></td>
+          <td class="mono">{{ a.start_rb|default:"—" }}</td>
+          <td class="mono">{{ a.num_prbs|default:"—" }}</td>
+          <td class="small mono">{% for m in a.members %}{{ m }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+  {% endif %}
+{% endfor %}
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">
+  Vendor extensions
+  <span class="badge text-bg-warning fw-normal ms-1">non-portable</span>
+</h2>
+{% for c in contributors %}
+  {% for aug in c.vendor_augments %}
+<div class="card mb-2 border-warning-subtle">
+  <div class="card-header bg-warning-subtle py-2 small d-flex justify-content-between">
+    <div>
+      <i class="bi bi-exclamation-triangle me-1"></i>
+      <strong class="mono">{{ aug.container }}</strong>
+      <span class="text-secondary">on <span class="mono">{{ c.target }}</span> / {{ c.function }}{% if aug.scope != "function" %} / <span class="mono">{{ aug.scope }}</span>{% endif %}</span>
+    </div>
+    <span class="text-secondary mono small">{{ aug.namespace }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr>
+        <th>Leaf</th><th>Value</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for f in aug.leaves %}
+        <tr>
+          <td class="mono small">{{ f.name }}</td>
+          <td class="mono">{{ f.value|default:"—" }}</td>
+          <td><span class="badge text-bg-warning">vendor</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer small text-secondary py-2">
+    These leaves are vendor-locked (vendor augmentation of the 3GPP object,
+    TS 28.532 clause 12.1.3.2.5), managed over O1 like the rest of the
+    datastore. Changing them sacrifices portability across O-RAN vendors.
+  </div>
+</div>
+  {% endfor %}
+{% endfor %}
+
+<div class="mt-3 small text-secondary">
+  Form edits land in the SMO intent store as a minimal patch and are
+  pushed via <code>&lt;edit-config default-operation=replace&gt;</code>
+  (or <code>nc:operation=delete</code> for list-entry removal per
+  RFC 6241 §7.2). The NE's running tier remains the authoritative source.
+</div>
+
+{% endif %}
+ </section>
+<script src="/static/workspace-tabs.js"></script>
+{% endblock %}

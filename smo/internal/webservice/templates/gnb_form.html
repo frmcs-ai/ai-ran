@@ -1,0 +1,378 @@
+{% extends "_layout.html" %}
+{% block content %}
+
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/gnb/">gNBs</a></li>
+    {% if is_edit %}<li class="breadcrumb-item"><a href="/gnb/{{ id }}">gNB-ID {{ id }}</a></li>{% endif %}
+    <li class="breadcrumb-item active">{% if is_edit %}Edit topology{% else %}Add gNB{% endif %}</li>
+  </ol>
+</nav>
+
+{% if errors %}
+<div class="alert alert-danger" role="alert">
+  <div class="fw-semibold mb-1"><i class="bi bi-exclamation-octagon me-1"></i>The registration was not accepted</div>
+  <ul class="mb-0 small">
+    {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<style>
+  /* Horizontal tabbed steps (replaces the single-page side-rail wizard). */
+  .topology-wizard.tabbed { display: block; }
+  .gnb-wizard-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+  .gnb-wizard-tabs .nav-link { white-space: nowrap; display: inline-flex; align-items: center; gap: .45rem; }
+  .gnb-wizard-tabs .step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--bs-secondary-bg, #e9ecef); color: var(--bs-secondary-color, #495057); font-size: .8rem; font-weight: 700; }
+  .gnb-wizard-tabs .nav-link.active .step-num { background: var(--bs-primary, #0d6efd); color: #fff; }
+  .gnb-wizard-tabs .step-eyebrow { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+  .topology-wizard .wizard-nav-actions { display: flex; justify-content: space-between; gap: .5rem; margin-top: 1.25rem; }
+</style>
+
+<form class="topology-wizard tabbed" method="post"
+      action="{% if form_action %}{{ form_action }}{% elif is_edit %}/gnb/{{ id }}/edit{% else %}/gnb/{% endif %}">
+  {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+  {% if expected_revision %}<input type="hidden" name="expected_revision" value="{{ expected_revision }}">{% endif %}
+  <input type="hidden" name="desired_run_state" value="{{ desired_run_state|default:"stopped" }}">
+
+  <ul class="nav nav-tabs gnb-wizard-tabs mb-4" role="tablist" aria-label="Registration steps">
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-identity" data-bs-toggle="tab" data-bs-target="#identity" type="button" role="tab"><span class="step-num">1</span><span><span class="step-eyebrow d-block">Step 1</span>Logical identity</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-cu-cp" data-bs-toggle="tab" data-bs-target="#cu-cp" type="button" role="tab"><span class="step-num">2</span><span><span class="step-eyebrow d-block">Step 2</span>CU-CP</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-cu-up" data-bs-toggle="tab" data-bs-target="#cu-up" type="button" role="tab"><span class="step-num">3</span><span><span class="step-eyebrow d-block">Step 3</span>CU-UP</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-du" data-bs-toggle="tab" data-bs-target="#du" type="button" role="tab"><span class="step-num">4</span><span><span class="step-eyebrow d-block">Step 4</span>DU</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tab-review" data-bs-toggle="tab" data-bs-target="#review" type="button" role="tab"><span class="step-num">5</span><span><span class="step-eyebrow d-block">Step 5</span>Review</span></button></li>
+  </ul>
+
+  <div class="wizard-content tab-content">
+    <section class="wizard-section tab-pane fade show active" id="identity" role="tabpanel" aria-labelledby="tab-identity">
+      <div class="wizard-section-heading">
+        <div>
+          <div class="eyebrow">Step 1 · Logical identity</div>
+          <h2 class="h5 mb-1">gNB identity</h2>
+          <p class="small text-secondary mb-0">The gNB ID, length and PLMN belong to the component (reported over O1, TS 28.541). Declare the expected values here; the SMO validates them against O1 and never generates them.</p>
+        </div>
+        <span class="ownership-chip ownership-smo"><i class="bi bi-broadcast-pin"></i>SMO desired</span>
+      </div>
+      <div class="row g-3 mt-1">
+        <div class="col-md-6">
+          <label class="form-label" for="deployment-manager">O-Cloud deployment manager <span class="required-mark">required</span></label>
+          <select class="form-select" id="deployment-manager" name="deployment_manager_id" required {% if is_edit %}disabled{% endif %}{% if not is_edit %} onchange="if(this.value){window.location='/gnb/new?deploymentManagerId='+encodeURIComponent(this.value)}"{% endif %}>
+            <option value="">Select a deployment manager (O2ims inventory)</option>
+            {% for dm in deployment_managers %}<option value="{{ dm.id }}" {% if deployment_manager_id == dm.id %}selected{% endif %}>{{ dm.name }} &mdash; {{ dm.id }}</option>{% endfor %}
+          </select>
+          {% if is_edit %}<input type="hidden" name="deployment_manager_id" value="{{ deployment_manager_id }}">{% endif %}
+          {% if deployment_managers_error %}<div class="form-text text-danger">{{ deployment_managers_error }}</div>{% else %}<div class="form-text">Deployment managers are read from the O-Cloud inventory over O2ims (<code>GET /O2ims_infrastructureInventory/v2/deploymentManagers</code>).</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="vnfd">VNF package (VNFD) <span class="required-mark">required</span></label>
+          <select class="form-select" id="vnfd" name="vnfd_id" required {% if is_edit or not deployment_manager_id %}disabled{% endif %}{% if not is_edit %} onchange="if(this.value){window.location='/gnb/new?deploymentManagerId='+encodeURIComponent(document.getElementById('deployment-manager').value)+'&vnfdId='+encodeURIComponent(this.value)}"{% endif %}>
+            <option value="">Select a VNF package from the SMO catalog</option>
+            {% for p in packages %}<option value="{{ p.id }}" {% if vnfd_id == p.id %}selected{% endif %}>{{ p.name }} {{ p.software_version }} &mdash; {{ p.id }}</option>{% endfor %}
+          </select>
+          {% if is_edit %}<input type="hidden" name="vnfd_id" value="{{ vnfd_id }}"><div class="form-text">Deployment manager and VNFD are immutable after registration.</div>{% elif packages_error %}<div class="form-text text-danger">{{ packages_error }}</div>{% else %}<div class="form-text">VNF packages are the SMO's on-boarded catalog; the deployment manager instantiates the selected <code>vnfdId</code> over O2dms (<code>POST /vnflcm/v2/vnf_instances</code>, then <code>/instantiate</code>). Selecting one loads its VDUs; nothing is deployed until Start.</div>{% endif %}
+        </div>
+        {% if package_vdus %}
+        <div class="col-12">
+          <div class="table-responsive mt-2">
+            <table class="table table-sm table-striped align-middle mb-1">
+              <thead><tr><th>VDU</th><th>Role</th><th>Systemd unit</th><th>Deployment flavour</th></tr></thead>
+              <tbody>{% for i in package_vdus %}<tr><td class="mono">{{ i.id }}</td><td>{{ i.role }}</td><td class="mono small">{{ i.unit }}</td><td class="mono small">{{ flavour_id }}</td></tr>{% endfor %}</tbody>
+            </table>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="row g-3 mt-1">
+        <div class="col-md-4">
+          <label class="form-label" for="gnb-id">gNB ID <span class="required-mark">required</span></label>
+          <input class="form-control font-monospace" id="gnb-id" name="id" value="{{ id|default:"" }}"
+                 inputmode="numeric" autocomplete="off" required {% if is_edit %}readonly{% endif %}>
+          {% if is_edit %}<div class="form-text">Identity is immutable after registration.</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="gnb-id-length">gNB ID length <span class="required-mark">required</span></label>
+          <input class="form-control font-monospace" id="gnb-id-length" name="id_length" value="{{ id_length|default:"" }}"
+                 inputmode="numeric" autocomplete="off" required {% if is_edit %}readonly{% endif %}>
+          <div class="form-text">Enter the explicit bit length; no implicit length is selected.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="gnb-label">Operator label</label>
+          <input class="form-control" id="gnb-label" name="user_label" value="{{ user_label|default:"" }}" autocomplete="off">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="gnb-mcc">MCC <span class="required-mark">required</span></label>
+          <input class="form-control font-monospace" id="gnb-mcc" name="mcc" value="{{ mcc|default:"" }}" inputmode="numeric" autocomplete="off" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="gnb-mnc">MNC <span class="required-mark">required</span></label>
+          <input class="form-control font-monospace" id="gnb-mnc" name="mnc" value="{{ mnc|default:"" }}" inputmode="numeric" autocomplete="off" required>
+        </div>
+      </div>
+    </section>
+
+    <section class="wizard-section component-form tab-pane fade" id="cu-cp" role="tabpanel" aria-labelledby="tab-cu-cp">
+      <div class="wizard-section-heading">
+        <div>
+          <div class="eyebrow">Step 2 · Required execution component</div>
+          <h2 class="h5 mb-1">CU-CP</h2>
+          <p class="small text-secondary mb-0">Control-plane component explicitly associated with this gNB.</p>
+        </div>
+        <span class="ownership-chip ownership-component"><i class="bi bi-cpu"></i>gNB component</span>
+      </div>
+
+      <ul class="nav nav-tabs config-subtabs mb-3" role="tablist" aria-label="CU-CP configuration">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="cucp-tab-o1" data-bs-toggle="tab" data-bs-target="#cucp-o1" type="button" role="tab"><i class="bi bi-broadcast-pin me-1"></i>O1 <span class="badge text-bg-secondary ms-1">SMO-owned &middot; TS 28.541 NRM &middot; O1/NETCONF</span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="cucp-tab-vendor" data-bs-toggle="tab" data-bs-target="#cucp-vendor" type="button" role="tab"><i class="bi bi-cpu me-1"></i>Vendor surfaces <span class="badge text-bg-dark border ms-1">announced by the NF &middot; notifyO1Registration</span></button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="cucp-o1" role="tabpanel" aria-labelledby="cucp-tab-o1">
+      {% if cu_cp_o1_template %}
+        <div class="endpoint-group catalog-pins">
+          <h3 class="h6">Package VDU <span class="badge text-bg-secondary align-middle">{{ cu_cp_vdu_id }}</span> <span class="badge text-bg-dark border align-middle">{{ cu_cp_vdu_role }}</span></h3>
+          <div class="small text-secondary">Initial O1 datastore carried by VNF package <span class="mono">{{ vnfd_id }}</span> (the VDU's <code>vendor.o1Datastore</code>). The deployment manager installs it from the package when the VNF is instantiated.</div>
+          <textarea hidden disabled id="cu-cp-o1-template">{{ cu_cp_o1_template }}</textarea>
+        </div>
+      {% endif %}
+      <div class="endpoint-group day0-o1">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+          <label class="form-label mb-0" for="cu-cp-o1-document">O1 document for this gNB <span class="badge text-bg-primary ms-1">editable before boot</span></label>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-o1-reset="cu-cp"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset to template</button>
+        </div>
+        <textarea class="form-control font-monospace small" id="cu-cp-o1-document" name="cu_cp_o1_document" rows="18" spellcheck="false" autocomplete="off">{{ cu_cp_o1_document|default:"" }}</textarea>
+        <div class="form-text">Starts as the pinned template file above. The component still boots from the unchanged template; every value changed here is stored as this component's O1 desired state and applied over NETCONF <code>edit-config</code> + <code>commit</code> as soon as the component serves O1 after boot. Keys and instances can be changed or added, not removed.</div>
+        {% if cu_cp_o1_delta %}<details class="small mt-2" open><summary class="fw-semibold">Stored day-0 O1 changes for this component (applied after boot)</summary><pre class="mono small border rounded p-2 mt-1 mb-0" style="max-height:240px;overflow:auto">{{ cu_cp_o1_delta }}</pre></details>{% endif %}
+      </div>
+      <div class="endpoint-group">
+        <h3 class="h6">O1 &mdash; identity &amp; NETCONF <span class="badge text-bg-secondary align-middle">SMO-owned &middot; TS 28.541 NRM &middot; O1/NETCONF</span></h3>
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label" for="cu-cp-name">Component name <span class="required-mark">required</span></label><input class="form-control font-monospace" id="cu-cp-name" name="cu_cp_name" value="{{ cu_cp_name|default:"" }}" autocomplete="off" required></div>
+          <div class="col-md-4"><label class="form-label" for="cu-cp-me">ManagedElement ID <span class="required-mark">required</span></label><input class="form-control font-monospace" id="cu-cp-me" name="cu_cp_managed_element_id" value="{{ cu_cp_managed_element_id|default:"" }}" autocomplete="off" required></div>
+          <div class="col-md-4"><label class="form-label" for="cu-cp-function">Function ID <span class="required-mark">required</span></label><input class="form-control font-monospace" id="cu-cp-function" name="cu_cp_function_id" value="{{ cu_cp_function_id|default:"" }}" autocomplete="off" required></div>
+          <div class="col-12">
+            {% if cu_cp_registration %}
+            <div class="endpoint-group catalog-pins">
+              <h3 class="h6">notifyO1Registration <span class="badge text-bg-success align-middle">announced by the NF</span></h3>
+              <div class="small"><span class="mono">{{ cu_cp_registration.system_dn }}</span> &middot; NETCONF <span class="mono">{{ cu_cp_registration.oam_ip_address }}:{{ cu_cp_registration.netconf_port }}</span> &middot; {{ cu_cp_registration.vendor_name }} {{ cu_cp_registration.unit_type }} {{ cu_cp_registration.software_name }} {{ cu_cp_registration.software_version }}</div>
+              <div class="small text-secondary">eventTime {{ cu_cp_registration.event_time }} &middot; received {{ cu_cp_registration.received_at }} &middot; href <span class="mono text-break">{{ cu_cp_registration.href }}</span></div>
+              <details class="small mt-1"><summary>additionalInformation</summary><table class="table table-sm mb-0">{% for a in cu_cp_registration.attributes %}<tr><td class="mono">{{ a.name }}</td><td class="mono text-break">{{ a.value }}</td></tr>{% endfor %}</table></details>
+              <div class="form-text">The O1 endpoint, host key and vendor surfaces come from this announcement; NETCONF credentials come from the SMO's <code>o1.access</code> policy. Nothing is typed here.</div>
+            </div>
+            {% elif cu_cp_registration_missing %}
+            <div class="alert alert-warning small mb-0"><strong>ManagedElement={{ cu_cp_managed_element_id }}</strong> has not sent <code>notifyO1Registration</code> to this SMO yet. The NF announces itself once its NETCONF listener is up; registration cannot be saved until then.</div>
+            {% else %}
+            <div class="form-text">Enter the ManagedElement ID; the NF's announcement (notifyO1Registration) is looked up by <code>ManagedElement=&lt;id&gt;</code>.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+        </div>
+        <div class="tab-pane fade" id="cucp-vendor" role="tabpanel" aria-labelledby="cucp-tab-vendor">
+      <div class="endpoint-group">
+        <h3 class="h6">Vendor surfaces <span class="badge text-bg-dark border align-middle">announced by the NF</span></h3>
+        <div class="form-text">Operations snapshot, effective configuration and the local configuration editor are the vendor URLs the NF carried in <code>notifyO1Registration.additionalInformation</code>; the SMO reaches them with the <code>o1.access</code> policy (observability authentication, per-NF local editor credential).</div>
+        {% if cu_cp_operator_url %}<div class="small mono text-break">local editor: {{ cu_cp_operator_url }}</div>{% endif %}
+      </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wizard-section component-form tab-pane fade" id="cu-up" role="tabpanel" aria-labelledby="tab-cu-up">
+      <div class="wizard-section-heading">
+        <div>
+          <div class="eyebrow">Step 3 · Required execution component</div>
+          <h2 class="h5 mb-1">CU-UP</h2>
+          <p class="small text-secondary mb-0">User-plane component explicitly associated with this gNB.</p>
+        </div>
+        <span class="ownership-chip ownership-component"><i class="bi bi-cpu"></i>gNB component</span>
+      </div>
+
+      <ul class="nav nav-tabs config-subtabs mb-3" role="tablist" aria-label="CU-UP configuration">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="cuup-tab-o1" data-bs-toggle="tab" data-bs-target="#cuup-o1" type="button" role="tab"><i class="bi bi-broadcast-pin me-1"></i>O1 <span class="badge text-bg-secondary ms-1">SMO-owned &middot; TS 28.541 NRM &middot; O1/NETCONF</span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="cuup-tab-vendor" data-bs-toggle="tab" data-bs-target="#cuup-vendor" type="button" role="tab"><i class="bi bi-cpu me-1"></i>Vendor surfaces <span class="badge text-bg-dark border ms-1">announced by the NF &middot; notifyO1Registration</span></button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="cuup-o1" role="tabpanel" aria-labelledby="cuup-tab-o1">
+      {% if cu_up_o1_template %}
+        <div class="endpoint-group catalog-pins">
+          <h3 class="h6">Package VDU <span class="badge text-bg-secondary align-middle">{{ cu_up_vdu_id }}</span> <span class="badge text-bg-dark border align-middle">{{ cu_up_vdu_role }}</span></h3>
+          <div class="small text-secondary">Initial O1 datastore carried by VNF package <span class="mono">{{ vnfd_id }}</span> (the VDU's <code>vendor.o1Datastore</code>). The deployment manager installs it from the package when the VNF is instantiated.</div>
+          <textarea hidden disabled id="cu-up-o1-template">{{ cu_up_o1_template }}</textarea>
+        </div>
+      {% endif %}
+      <div class="endpoint-group day0-o1">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+          <label class="form-label mb-0" for="cu-up-o1-document">O1 document for this gNB <span class="badge text-bg-primary ms-1">editable before boot</span></label>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-o1-reset="cu-up"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset to template</button>
+        </div>
+        <textarea class="form-control font-monospace small" id="cu-up-o1-document" name="cu_up_o1_document" rows="18" spellcheck="false" autocomplete="off">{{ cu_up_o1_document|default:"" }}</textarea>
+        <div class="form-text">Starts as the pinned template file above. The component still boots from the unchanged template; every value changed here is stored as this component's O1 desired state and applied over NETCONF <code>edit-config</code> + <code>commit</code> as soon as the component serves O1 after boot. Keys and instances can be changed or added, not removed.</div>
+        {% if cu_up_o1_delta %}<details class="small mt-2" open><summary class="fw-semibold">Stored day-0 O1 changes for this component (applied after boot)</summary><pre class="mono small border rounded p-2 mt-1 mb-0" style="max-height:240px;overflow:auto">{{ cu_up_o1_delta }}</pre></details>{% endif %}
+      </div>
+      <div class="endpoint-group">
+        <h3 class="h6">O1 &mdash; identity &amp; NETCONF <span class="badge text-bg-secondary align-middle">SMO-owned &middot; TS 28.541 NRM &middot; O1/NETCONF</span></h3>
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label" for="cu-up-name">Component name <span class="required-mark">required</span></label><input class="form-control font-monospace" id="cu-up-name" name="cu_up_name" value="{{ cu_up_name|default:"" }}" autocomplete="off" required></div>
+          <div class="col-md-4"><label class="form-label" for="cu-up-me">ManagedElement ID <span class="required-mark">required</span></label><input class="form-control font-monospace" id="cu-up-me" name="cu_up_managed_element_id" value="{{ cu_up_managed_element_id|default:"" }}" autocomplete="off" required></div>
+          <div class="col-md-4"><label class="form-label" for="cu-up-function">Function ID <span class="required-mark">required</span></label><input class="form-control font-monospace" id="cu-up-function" name="cu_up_function_id" value="{{ cu_up_function_id|default:"" }}" autocomplete="off" required></div>
+          <div class="col-12">
+            {% if cu_up_registration %}
+            <div class="endpoint-group catalog-pins">
+              <h3 class="h6">notifyO1Registration <span class="badge text-bg-success align-middle">announced by the NF</span></h3>
+              <div class="small"><span class="mono">{{ cu_up_registration.system_dn }}</span> &middot; NETCONF <span class="mono">{{ cu_up_registration.oam_ip_address }}:{{ cu_up_registration.netconf_port }}</span> &middot; {{ cu_up_registration.vendor_name }} {{ cu_up_registration.unit_type }} {{ cu_up_registration.software_name }} {{ cu_up_registration.software_version }}</div>
+              <div class="small text-secondary">eventTime {{ cu_up_registration.event_time }} &middot; received {{ cu_up_registration.received_at }} &middot; href <span class="mono text-break">{{ cu_up_registration.href }}</span></div>
+              <details class="small mt-1"><summary>additionalInformation</summary><table class="table table-sm mb-0">{% for a in cu_up_registration.attributes %}<tr><td class="mono">{{ a.name }}</td><td class="mono text-break">{{ a.value }}</td></tr>{% endfor %}</table></details>
+              <div class="form-text">The O1 endpoint, host key and vendor surfaces come from this announcement; NETCONF credentials come from the SMO's <code>o1.access</code> policy. Nothing is typed here.</div>
+            </div>
+            {% elif cu_up_registration_missing %}
+            <div class="alert alert-warning small mb-0"><strong>ManagedElement={{ cu_up_managed_element_id }}</strong> has not sent <code>notifyO1Registration</code> to this SMO yet. The NF announces itself once its NETCONF listener is up; registration cannot be saved until then.</div>
+            {% else %}
+            <div class="form-text">Enter the ManagedElement ID; the NF's announcement (notifyO1Registration) is looked up by <code>ManagedElement=&lt;id&gt;</code>.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+        </div>
+        <div class="tab-pane fade" id="cuup-vendor" role="tabpanel" aria-labelledby="cuup-tab-vendor">
+      <div class="endpoint-group">
+        <h3 class="h6">Vendor surfaces <span class="badge text-bg-dark border align-middle">announced by the NF</span></h3>
+        <div class="form-text">Operations snapshot, effective configuration and the local configuration editor are the vendor URLs the NF carried in <code>notifyO1Registration.additionalInformation</code>; the SMO reaches them with the <code>o1.access</code> policy (observability authentication, per-NF local editor credential).</div>
+        {% if cu_up_operator_url %}<div class="small mono text-break">local editor: {{ cu_up_operator_url }}</div>{% endif %}
+      </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wizard-section component-form tab-pane fade" id="du" role="tabpanel" aria-labelledby="tab-du">
+      <div class="wizard-section-heading">
+        <div>
+          <div class="eyebrow">Step 4 · Required execution component</div>
+          <h2 class="h5 mb-1">DU</h2>
+          <p class="small text-secondary mb-0">Distributed unit explicitly associated with this gNB.</p>
+        </div>
+        <span class="ownership-chip ownership-component"><i class="bi bi-cpu"></i>gNB component</span>
+      </div>
+
+      <ul class="nav nav-tabs config-subtabs mb-3" role="tablist" aria-label="DU configuration">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="du-tab-o1" data-bs-toggle="tab" data-bs-target="#du-o1" type="button" role="tab"><i class="bi bi-broadcast-pin me-1"></i>O1 <span class="badge text-bg-secondary ms-1">SMO-owned &middot; TS 28.541 NRM &middot; O1/NETCONF</span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="du-tab-vendor" data-bs-toggle="tab" data-bs-target="#du-vendor" type="button" role="tab"><i class="bi bi-cpu me-1"></i>Vendor surfaces <span class="badge text-bg-dark border ms-1">announced by the NF &middot; notifyO1Registration</span></button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="du-o1" role="tabpanel" aria-labelledby="du-tab-o1">
+      {% if du_o1_template %}
+        <div class="endpoint-group catalog-pins">
+          <h3 class="h6">Package VDU <span class="badge text-bg-secondary align-middle">{{ du_vdu_id }}</span> <span class="badge text-bg-dark border align-middle">{{ du_vdu_role }}</span></h3>
+          <div class="small text-secondary">Initial O1 datastore carried by VNF package <span class="mono">{{ vnfd_id }}</span> (the VDU's <code>vendor.o1Datastore</code>). The deployment manager installs it from the package when the VNF is instantiated.</div>
+          <textarea hidden disabled id="du-o1-template">{{ du_o1_template }}</textarea>
+        </div>
+      {% endif %}
+      <div class="endpoint-group day0-o1">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+          <label class="form-label mb-0" for="du-o1-document">O1 document for this gNB <span class="badge text-bg-primary ms-1">editable before boot</span></label>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-o1-reset="du"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset to template</button>
+        </div>
+        <textarea class="form-control font-monospace small" id="du-o1-document" name="du_o1_document" rows="18" spellcheck="false" autocomplete="off">{{ du_o1_document|default:"" }}</textarea>
+        <div class="form-text">Starts as the pinned template file above. The component still boots from the unchanged template; every value changed here is stored as this component's O1 desired state and applied over NETCONF <code>edit-config</code> + <code>commit</code> as soon as the component serves O1 after boot. Keys and instances can be changed or added, not removed.</div>
+        {% if du_o1_delta %}<details class="small mt-2" open><summary class="fw-semibold">Stored day-0 O1 changes for this component (applied after boot)</summary><pre class="mono small border rounded p-2 mt-1 mb-0" style="max-height:240px;overflow:auto">{{ du_o1_delta }}</pre></details>{% endif %}
+      </div>
+      <div class="endpoint-group">
+        <h3 class="h6">O1 &mdash; identity &amp; NETCONF <span class="badge text-bg-secondary align-middle">SMO-owned &middot; TS 28.541 NRM &middot; O1/NETCONF</span></h3>
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label" for="du-name">Component name <span class="required-mark">required</span></label><input class="form-control font-monospace" id="du-name" name="du_name" value="{{ du_name|default:"" }}" autocomplete="off" required></div>
+          <div class="col-md-4"><label class="form-label" for="du-me">ManagedElement ID <span class="required-mark">required</span></label><input class="form-control font-monospace" id="du-me" name="du_managed_element_id" value="{{ du_managed_element_id|default:"" }}" autocomplete="off" required></div>
+          <div class="col-md-4"><label class="form-label" for="du-function">Function ID <span class="required-mark">required</span></label><input class="form-control font-monospace" id="du-function" name="du_function_id" value="{{ du_function_id|default:"" }}" autocomplete="off" required></div>
+          <div class="col-12">
+            {% if du_registration %}
+            <div class="endpoint-group catalog-pins">
+              <h3 class="h6">notifyO1Registration <span class="badge text-bg-success align-middle">announced by the NF</span></h3>
+              <div class="small"><span class="mono">{{ du_registration.system_dn }}</span> &middot; NETCONF <span class="mono">{{ du_registration.oam_ip_address }}:{{ du_registration.netconf_port }}</span> &middot; {{ du_registration.vendor_name }} {{ du_registration.unit_type }} {{ du_registration.software_name }} {{ du_registration.software_version }}</div>
+              <div class="small text-secondary">eventTime {{ du_registration.event_time }} &middot; received {{ du_registration.received_at }} &middot; href <span class="mono text-break">{{ du_registration.href }}</span></div>
+              <details class="small mt-1"><summary>additionalInformation</summary><table class="table table-sm mb-0">{% for a in du_registration.attributes %}<tr><td class="mono">{{ a.name }}</td><td class="mono text-break">{{ a.value }}</td></tr>{% endfor %}</table></details>
+              <div class="form-text">The O1 endpoint, host key and vendor surfaces come from this announcement; NETCONF credentials come from the SMO's <code>o1.access</code> policy. Nothing is typed here.</div>
+            </div>
+            {% elif du_registration_missing %}
+            <div class="alert alert-warning small mb-0"><strong>ManagedElement={{ du_managed_element_id }}</strong> has not sent <code>notifyO1Registration</code> to this SMO yet. The NF announces itself once its NETCONF listener is up; registration cannot be saved until then.</div>
+            {% else %}
+            <div class="form-text">Enter the ManagedElement ID; the NF's announcement (notifyO1Registration) is looked up by <code>ManagedElement=&lt;id&gt;</code>.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+        </div>
+        <div class="tab-pane fade" id="du-vendor" role="tabpanel" aria-labelledby="du-tab-vendor">
+      <div class="endpoint-group">
+        <h3 class="h6">Vendor surfaces <span class="badge text-bg-dark border align-middle">announced by the NF</span></h3>
+        <div class="form-text">Operations snapshot, effective configuration and the local configuration editor are the vendor URLs the NF carried in <code>notifyO1Registration.additionalInformation</code>; the SMO reaches them with the <code>o1.access</code> policy (observability authentication, per-NF local editor credential).</div>
+        {% if du_operator_url %}<div class="small mono text-break">local editor: {{ du_operator_url }}</div>{% endif %}
+      </div>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="wizard-section tab-pane fade" id="review" role="tabpanel" aria-labelledby="tab-review">
+      <div class="wizard-section-heading">
+        <div>
+          <div class="eyebrow">Step 5 · Review</div>
+          <h2 class="h5 mb-1">Validate before activation</h2>
+          <p class="small text-secondary mb-0">Saving records a desired draft only. The topology-document model and read-only endpoint preflight must both pass before activation.</p>
+        </div>
+        <span class="ownership-chip ownership-smo"><i class="bi bi-clipboard-check"></i>No implicit activation</span>
+      </div>
+      <div class="validation-summary mt-3">
+        <div><i class="bi bi-check2-square"></i><span><strong>Exact identity match</strong><small>For CU/DU, O1 CM gNB ID, length, and checked-in IOC class/instance keys must match this registration.</small></span></div>
+        <div><i class="bi bi-key"></i><span><strong>Announced endpoints, pinned keys</strong><small>Each NF announces its O1 endpoint and SSH host key in <code>notifyO1Registration</code>; NETCONF credentials come from the SMO access policy, never from this form.</small></span></div>
+        <div><i class="bi bi-braces"></i><span><strong>Strict endpoint contracts</strong><small>Operations and effective-configuration documents at the announced vendor URLs are schema-validated without fallback values.</small></span></div>
+      </div>
+      <div class="topology-form-actions">
+        <a class="btn btn-outline-secondary" href="{% if is_edit %}/gnb/{{ id }}{% else %}/gnb/{% endif %}">Cancel</a>
+        {% if not is_active %}<button class="btn btn-outline-primary" type="submit" name="action" value="save-draft"><i class="bi bi-save me-1"></i>Save draft</button>{% endif %}
+        <button class="btn btn-primary" type="submit" name="action" value="validate"><i class="bi bi-shield-check me-1"></i>Review and validate</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="wizard-nav-actions">
+    <button class="btn btn-outline-secondary" type="button" id="wizard-prev"><i class="bi bi-chevron-left me-1"></i>Previous</button>
+    <button class="btn btn-outline-secondary" type="button" id="wizard-next">Next<i class="bi bi-chevron-right ms-1"></i></button>
+  </div>
+</form>
+<script>
+(function () {
+  function initWizardNav() {
+  var form = document.querySelector('form.topology-wizard');
+  if (!form || !window.bootstrap) return;
+  var tabs = Array.prototype.slice.call(form.querySelectorAll('.gnb-wizard-tabs .nav-link'));
+  function activeIndex() {
+    for (var i = 0; i < tabs.length; i++) { if (tabs[i].classList.contains('active')) { return i; } }
+    return 0;
+  }
+  function go(i) {
+    if (i < 0 || i >= tabs.length) { return; }
+    bootstrap.Tab.getOrCreateInstance(tabs[i]).show();
+  }
+  var prev = document.getElementById('wizard-prev'), next = document.getElementById('wizard-next');
+  if (prev) { prev.addEventListener('click', function () { go(activeIndex() - 1); }); }
+  Array.prototype.forEach.call(form.querySelectorAll('[data-o1-reset]'), function (btn) {
+    btn.addEventListener('click', function () {
+      var p = btn.getAttribute('data-o1-reset');
+      var src = document.getElementById(p + '-o1-template'), dst = document.getElementById(p + '-o1-document');
+      if (src && dst) { dst.value = src.value; }
+    });
+  });
+  if (next) { next.addEventListener('click', function () { go(activeIndex() + 1); }); }
+  // A required field inside a hidden tab-pane cannot be focused by the browser's
+  // constraint validation, so "Review and validate" would appear to do nothing.
+  // Reveal the step holding the first invalid field so its message is visible.
+  form.addEventListener('invalid', function (e) {
+    var el = e.target, panes = [];
+    while (el) { var pp = el.closest('.tab-pane'); if (!pp) { break; } panes.unshift(pp); el = pp.parentElement; }
+    panes.forEach(function (pane) {
+      var btn = form.querySelector('[data-bs-target="#' + pane.id + '"]');
+      if (btn) { bootstrap.Tab.getOrCreateInstance(btn).show(); }
+    });
+  }, true);
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initWizardNav); } else { initWizardNav(); }
+})();
+</script>
+{% endblock %}

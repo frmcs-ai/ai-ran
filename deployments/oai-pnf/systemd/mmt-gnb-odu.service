@@ -1,0 +1,37 @@
+[Unit]
+Description=MMT O-DU
+After=network-online.target mmt-gnb-ocu-cp.service mmt-gnb-ocu-up.service
+Wants=network-online.target
+# The O-DU owns its OAI L1: nr-softmodem runs as a child of this process
+# under nfapi.local_l1 of the startup document (docs/du-l1-bundle.md).
+# There is no separate L1 unit; the L1 release ships inside the DU release.
+
+[Service]
+Type=exec
+User=mmt-gnb
+Group=mmt-gnb
+EnvironmentFile=/etc/mmt-gnb/odu.env
+ExecStart=/opt/mmt/odu/current/bin/odu -config /var/lib/gnb/odu/startup.yaml
+Restart=on-failure
+RestartSec=2s
+UMask=0077
+# For the owned L1: nr-softmodem calls mlockall(MCL_CURRENT | MCL_FUTURE)
+# (OAI common/utils/system.c), so every later mapping, thread stacks included,
+# counts against RLIMIT_MEMLOCK; under the 64 MiB default its pthread_create
+# fails and the PNF start path dereferences the unset thread handle (observed
+# 2026-09-09, SIGSEGV in pthread_setname_np). Its worker threads are created
+# with SCHED_RR priorities (OAI threadCreate), which needs CAP_SYS_NICE; the
+# ambient set carries it across the exec into the child.
+LimitMEMLOCK=infinity
+AmbientCapabilities=CAP_SYS_NICE
+CapabilityBoundingSet=CAP_SYS_NICE
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/gnb/odu /var/log/gnb/odu /var/lib/gnb/oai /var/log/gnb/oai
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

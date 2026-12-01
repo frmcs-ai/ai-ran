@@ -1,0 +1,47 @@
+-- ASN1START
+-- **************************************************************
+-- Spec-gap workaround for O-RAN.WG3.TS.E2SM-RC-R004-v09.00.
+--
+-- E2SM-RC-IEs references CauseRICrequest in its
+-- E2SM-RC-ServiceLayerCause CHOICE but never defines it locally
+-- and never lists it in the IMPORTS clause. Definition below is
+-- copied verbatim from E2AP-IEs (E2AP-R004 v08.00 Annex A) where
+-- the type is canonically defined.
+--
+-- Remove this file once O-RAN E2SM-RC adds CauseRICrequest to its
+-- IMPORTS or defines it locally.
+-- **************************************************************
+
+E2SM-RC-Supplement {
+iso(1) identified-organization(3) dod(6) internet(1) private(4) enterprise(1) 53148 e2(1) version2 (2) e2sm(3) e2sm-rc-Supplement (99) }
+
+DEFINITIONS AUTOMATIC TAGS ::=
+
+BEGIN
+
+CauseRICrequest ::= ENUMERATED {
+    ran-function-id-invalid,
+    action-not-supported,
+    excessive-actions,
+    duplicate-action,
+    duplicate-event-trigger,
+    function-resource-limit,
+    request-id-unknown,
+    inconsistent-action-subsequent-action-sequence,
+    control-message-invalid,
+    ric-call-process-id-invalid,
+    control-timer-expired,
+    control-failed-to-execute,
+    system-not-ready,
+    unspecified,
+    ...,
+    ric-subscription-end-time-expired,
+    ric-subscription-end-time-invalid,
+    duplicate-ric-request-id,
+    eventTriggerNotSupported,
+    requested-information-unavailable,
+    invalid-information-request
+}
+
+END
+-- ASN1STOP

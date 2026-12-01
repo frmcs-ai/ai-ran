@@ -1,0 +1,96 @@
+{% extends "_layout.html" %}
+{% block content %}
+<div class="ops-section-heading" tabindex="0" role="group" aria-label="Estate Operations heading">
+    <h1>Unified Operations</h1><span class="ops-scope-chip">Estate scope</span><span class="ops-heading-note">SMO services · RIC domains · associated gNB targets</span>
+    <a class="btn btn-sm btn-outline-info" href="/operations.json"><i class="bi bi-braces me-1"></i>JSON</a>
+    <a class="btn btn-sm btn-primary" href="/operations"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</a>
+</div>
+
+<nav class="section-tabs operations-workspace-tabs" aria-label="Estate Operations sections" data-workspace-tabs data-default-tab="summary">
+  <a href="/operations#estate-summary" data-workspace-tab="summary"><i class="bi bi-speedometer2 me-1"></i>Summary</a>
+  <a href="/operations#estate-services" data-workspace-tab="services"><i class="bi bi-building-gear me-1"></i>SMO services <span class="badge text-bg-secondary ms-1">{{ estate_services|length }}</span></a>
+  <a href="/operations#ric-domains" data-workspace-tab="ric"><i class="bi bi-bezier2 me-1"></i>RIC domains <span class="badge text-bg-secondary ms-1">{{ ric_domains|length }}</span></a>
+  <a href="/operations#gnb-targets" data-workspace-tab="gnb"><i class="bi bi-broadcast-pin me-1"></i>gNB components <span class="badge text-bg-secondary ms-1">{{ gnb_targets|length }}</span></a>
+  <a href="/operations#estate-kpis" data-workspace-tab="kpis"><i class="bi bi-activity me-1"></i>KPIs <span class="badge text-bg-secondary ms-1">{{ estate_kpis|length }}</span></a>
+  <a href="/operations#estate-faults" data-workspace-tab="faults"><i class="bi bi-exclamation-diamond me-1"></i>Faults <span class="badge text-bg-secondary ms-1">{{ estate_faults|length }}</span></a>
+  <a href="/operations#estate-logs" data-workspace-tab="logs"><i class="bi bi-terminal me-1"></i>Estate logs <span class="badge text-bg-secondary ms-1">{{ estate_logs|length }}</span></a>
+</nav>
+
+<section class="operations-workspace-panel" id="estate-summary" data-workspace-panel="summary">
+<details class="ui-help mb-3"><summary>Estate scope</summary><div class="ops-boundary-note mb-3">
+  <i class="bi bi-diagram-3"></i>
+  <div><strong>Authoritative scope hierarchy</strong><span>Shared services are collected once at estate or RIC-domain scope. CU/DU targets remain attached only to gNB identifiers declared in deployment configuration.</span></div>
+</div></details>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="ops-stat"><span class="ops-stat-label">All targets</span><strong>{{ estate_total }}</strong></div></div>
+  <div class="col-6 col-xl-3"><div class="ops-stat ok"><span class="ops-stat-label">Healthy</span><strong>{{ estate_healthy }}/{{ estate_total }}</strong></div></div>
+  <div class="col-6 col-xl-3"><div class="ops-stat relationship"><span class="ops-stat-label">Shared services</span><strong>{{ estate_shared }}</strong></div></div>
+  <div class="col-6 col-xl-3"><div class="ops-stat info"><span class="ops-stat-label">Active faults</span><strong>{{ estate_faults|length }}</strong></div></div>
+</div>
+<div class="small text-secondary">Last assembled {{ estate_last_refresh|default:"n/a" }}</div>
+</section>
+
+<section class="estate-scope-section mb-4 operations-workspace-panel" id="estate-services" data-workspace-panel="services">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="SMO services heading"><h2>SMO estate services</h2><span class="ops-scope-chip">scope: estate</span><span class="ops-heading-note">Management plane</span></div>
+  <div class="ops-relationship-grid">
+    {% for t in estate_services %}
+    <article class="ops-relationship scope-estate {% if t.healthy and t.status == 'healthy' %}is-healthy{% else %}is-attention{% endif %}" id="target-{{ t.name }}">
+      <div class="d-flex justify-content-between align-items-start gap-2"><div><div class="fw-semibold">{{ t.name }}</div><div class="small text-secondary text-uppercase">{{ t.role }}</div></div><span class="status-dot"><span></span>{{ t.status }}</span></div>
+      <div class="ops-component-meta"><span>{{ t.latency }}</span><span>{{ t.last_poll }}</span></div>
+      <div class="d-flex gap-2 small"><span>{{ t.kpi_count }} KPI</span><span>{{ t.fault_count }} faults</span><span>{{ t.log_count }} logs</span></div>
+      <div class="mt-2 small text-secondary">Associated gNBs:</div><div class="ops-association-list">{% for id in t.gnb_id_list %}<a href="/gnb/{{ id }}">{{ id }}</a>{% empty %}<span>Estate only</span>{% endfor %}</div>
+      {% if t.error %}<div class="small text-warning mt-2 text-break">{{ t.error }}</div>{% endif %}
+      <a class="small mt-2 d-inline-block" href="/operations/smo/{{ t.name }}">Open SMO workspace <i class="bi bi-arrow-right"></i></a>
+    </article>
+    {% empty %}<div class="empty-card">No estate-scope service configured.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="estate-scope-section mb-4 operations-workspace-panel" id="ric-domains" data-workspace-panel="ric">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="RIC domains heading"><h2>Near-RT RIC domains</h2><span class="ops-scope-chip">scope: ric-domain</span><span class="ops-heading-note">Control plane</span></div>
+  <div class="ops-relationship-grid">
+    {% for t in ric_domains %}
+    <article class="ops-relationship scope-ric-domain {% if t.healthy and t.status == 'healthy' %}is-healthy{% else %}is-attention{% endif %}" id="target-{{ t.name }}">
+      <div class="d-flex justify-content-between align-items-start gap-2"><div><div class="fw-semibold">{{ t.name }}</div><div class="small text-secondary text-uppercase">{{ t.role }}</div></div><span class="status-dot"><span></span>{{ t.status }}</span></div>
+      <div class="ops-component-meta"><span>{{ t.latency }}</span><span>{{ t.last_poll }}</span></div>
+      <div class="d-flex gap-2 small"><span>{{ t.kpi_count }} KPI</span><span>{{ t.fault_count }} faults</span><span>{{ t.log_count }} logs</span></div>
+      <div class="mt-2 small text-secondary">Controlled gNBs:</div><div class="ops-association-list">{% for id in t.gnb_id_list %}<a href="/gnb/{{ id }}">{{ id }}</a>{% empty %}<span>No gNB association</span>{% endfor %}</div>
+      {% if t.error %}<div class="small text-warning mt-2 text-break">{{ t.error }}</div>{% endif %}
+      <a class="small mt-2 d-inline-block" href="/operations/ric/{{ t.name }}">Open RIC workspace <i class="bi bi-arrow-right"></i></a>
+    </article>
+    {% empty %}<div class="empty-card">No RIC-domain target configured.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="estate-scope-section mb-4 operations-workspace-panel" id="gnb-targets" data-workspace-panel="gnb">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="gNB targets heading"><h2>gNB CU/DU targets</h2><span class="ops-scope-chip">scope: gnb</span><span class="ops-heading-note">Execution plane</span></div>
+  <div class="ops-component-grid">
+    {% for t in gnb_targets %}
+    <article class="ops-component {% if t.healthy and t.status == 'healthy' %}is-healthy{% else %}is-attention{% endif %}" id="target-{{ t.name }}">
+      <div class="d-flex justify-content-between align-items-start gap-2"><div><div class="fw-semibold">{{ t.name }}</div><div class="small text-secondary text-uppercase">{{ t.role }}</div></div><span class="status-dot"><span></span>{{ t.status }}</span></div>
+      <div class="ops-component-meta"><span>{{ t.latency }}</span><span>{{ t.last_poll }}</span></div>
+      <div class="d-flex gap-2 small"><span>{{ t.kpi_count }} KPI</span><span>{{ t.fault_count }} faults</span><span>{{ t.log_count }} logs</span></div>
+      <div class="mt-2 small text-secondary">Owned by gNB:</div><div class="ops-association-list">{% for id in t.gnb_id_list %}<a href="/gnb/{{ id }}">{{ id }}</a>{% empty %}<span>No gNB association</span>{% endfor %}</div>
+      {% if t.error %}<div class="small text-warning mt-2 text-break">{{ t.error }}</div>{% endif %}
+    </article>
+    {% empty %}<div class="empty-card">No gNB execution target configured.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="operations-workspace-panel" id="estate-kpis" data-workspace-panel="kpis">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="Estate KPIs heading"><h2>Estate KPIs</h2><span class="ops-scope-chip">all configured scopes</span></div>
+  <div class="card"><div class="card-header">Latest KPIs across all scopes</div><div class="table-responsive ops-table-scroll"><table class="table table-sm mb-0"><thead><tr><th>Target</th><th>Metric</th><th class="text-end">Value</th></tr></thead><tbody>{% for k in estate_kpis %}<tr><td>{{ k.component }}</td><td class="mono">{{ k.name }}</td><td class="mono text-end">{{ k.value }}</td></tr>{% empty %}<tr><td colspan="3" class="text-center text-secondary py-4">No KPI samples</td></tr>{% endfor %}</tbody></table></div></div>
+</section>
+
+<section class="operations-workspace-panel" id="estate-faults" data-workspace-panel="faults">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="Estate faults heading"><h2>Estate faults</h2><span class="ops-scope-chip">all configured scopes</span></div>
+  <div class="card"><div class="card-header">Active faults across all scopes</div><div class="table-responsive ops-table-scroll"><table class="table table-sm mb-0"><thead><tr><th>Severity</th><th>Target</th><th>Source</th><th>Problem</th><th>Last seen</th></tr></thead><tbody>{% for f in estate_faults %}<tr><td><span class="badge sev-{{ f.severity|lower }}">{{ f.severity }}</span></td><td>{{ f.component }}</td><td>{{ f.source }}</td><td>{{ f.problem }}</td><td class="mono small">{{ f.at }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-success py-4">No active estate faults</td></tr>{% endfor %}</tbody></table></div></div>
+</section>
+
+<section class="operations-workspace-panel" id="estate-logs" data-workspace-panel="logs">
+  <div class="card"><div class="card-header ops-log-heading" tabindex="0" aria-label="Log view heading"><span class="eyebrow">Live observability</span><h2>Estate logs</h2><span class="ops-scope-chip">all configured scopes</span><span>Estate log tail</span><span class="ops-log-heading-status">newest first</span></div><div class="table-responsive ops-log-scroll"><table class="table table-sm table-hover mb-0 ops-log-table"><thead class="sticky-top"><tr><th>Time</th><th>Level</th><th>Target</th><th>Module</th><th>Message</th></tr></thead><tbody>{% for l in estate_logs %}<tr><td class="mono small text-nowrap">{{ l.at }}</td><td><span class="badge lvl-{{ l.level|lower }}">{{ l.level }}</span></td><td>{{ l.component }}</td><td class="mono small">{{ l.module }}</td><td class="ops-message">{{ l.message }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-secondary py-4">No estate log records</td></tr>{% endfor %}</tbody></table></div></div>
+</section>
+
+<script src="/static/workspace-tabs.js"></script>
+{% endblock %}

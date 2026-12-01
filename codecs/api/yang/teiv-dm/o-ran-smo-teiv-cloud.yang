@@ -1,0 +1,235 @@
+module o-ran-smo-teiv-cloud { 
+  yang-version 1.1; 
+  namespace "urn:o-ran:smo-teiv-cloud"; 
+  prefix or-teiv-cloud; 
+  import o-ran-smo-teiv-common-yang-types {prefix or-teiv-types; } 
+  import o-ran-smo-teiv-common-yang-extensions {prefix or-teiv-yext; } 
+  organization "O-RAN Alliance"; 
+  contact 
+    "www.o-ran.org"; 
+  description 
+    "Cloud domain topology model. 
+    This model contains the topology entities and relations in the 
+    Cloud domain. 
+    Licensed under the Standards Collaboration 
+    Copyright License Version 1.0 (the \"License\"); 
+    you may not use this file except in compliance with the License. 
+    You may obtain a copy of the License at 
+    https://www.o-ran.org/sccl"; 
+ 
+  revision "2026-03-09" { 
+      description "Introduced cloud relationship classes."; 
+      or-teiv-yext:label 1.1.0; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R005-v05.00"; 
+  } 
+ 
+  revision "2025-10-23" { 
+      description "Initial revision."; 
+      or-teiv-yext:label 1.0.0; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R005-v04.00"; 
+  } 
+  or-teiv-yext:domain CLOUD; 
+ 
+  list CloudifiedNF { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+    description "Represents the Cloudified Network Function in the O-Cloud domain"; 
+    container attributes { 
+      description "Container for CloudifiedNF attributes"; 
+      leaf cloudifiedNfId { 
+        type string; 
+        description "Identifier of the CloudifiedNF"; 
+      } 
+      leaf serviceOrchestrationId { 
+        type string; 
+        description "Identifier of the service orchestrator"; 
+      } 
+    } 
+  } 
+ 
+  list NFDeployment { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+    description "Represents the NF Deployment in the O-Cloud domain"; 
+
+ 
+ 
+ 
+ 
+    container attributes { 
+      description "Container for NF Deployment attributes"; 
+      leaf nfDeploymentId { 
+        type string; 
+        description "Identifier of the NF Deployment"; 
+      } 
+      leaf resourceOrchestrationId { 
+        type string; 
+        description "Identifier of the resource orchestrator"; 
+      } 
+      leaf serviceOrchestrationId { 
+        type string; 
+        description "Identifier of the service orchestrator"; 
+      } 
+    } 
+  } 
+ 
+  list OCloudNamespace { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+    description "Represents the O-Cloud Namespace in the O-Cloud domain"; 
+    container attributes { 
+      description "Container for O-Cloud Namespace attributes"; 
+      leaf oCloudNamespaceName { 
+        type string; 
+        description "Name of the O-Cloud Namespace"; 
+      } 
+ 
+    } 
+  } 
+ 
+  list NodeCluster { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+    description "Represents the Node Cluster in the O-Cloud domain"; 
+    container attributes { 
+      description "Container for Node Cluster attributes"; 
+      leaf nodeClusterId { 
+        type string; 
+        description "Identifier of the Node Cluster"; 
+      } 
+      leaf nodeClusterName { 
+        type string; 
+        description "Name of the Node Cluster"; 
+      } 
+      leaf resourceOrchestrationId { 
+        type string; 
+        description "Identifier of the resource orchestrator"; 
+      } 
+      leaf serviceOrchestrationId { 
+        type string; 
+        description "Identifier of the service orchestrator"; 
+      } 
+    } 
+  } 
+ 
+  list OCloudSite { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+    description "Represents the O-Cloud Site in the O-Cloud domain"; 
+    container attributes { 
+      description "Container for O-Cloud Site attributes"; 
+      container oCloudSiteLocation { 
+        description "Representation of O-Cloud Site location"; 
+        uses or-teiv-types:GeoInformation; 
+      } 
+      leaf oCloudSiteId { 
+        type string; 
+        description "Identifier of the O-Cloud Site"; 
+      } 
+      leaf-list supportedMITs { 
+        type string; 
+
+ 
+ 
+ 
+ 
+        description "List of the supported MITs in the O-Cloud Site"; 
+      } 
+    } 
+  } 
+   
+  or-teiv-yext:biDirectionalTopologyRelationship NODECLUSTER_HOSTED_BY_OCLOUDSITE { // 1..n to 1..m 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+ 
+    description "The aSide of this relationship is an instance of the NodeCluster type. 
+    The bSide of this relationship is an instance of the OCloudSite type."; 
+ 
+    leaf-list hosted-by-oCloudSite { 
+        type instance-identifier; 
+        description "O-Cloud Site hosting Node Cluster."; 
+        or-teiv-yext:aSide NodeCluster; 
+    } 
+ 
+    leaf-list hosts-nodeCluster{ 
+        type instance-identifier; 
+        description "Node Cluster hosted by O-Cloud Site."; 
+        or-teiv-yext:bSide OCloudSite; 
+    } 
+  } 
+   
+  or-teiv-yext:biDirectionalTopologyRelationship OCLOUDNAMESPACE_DEPLOYED_ON_NODECLUSTER { // 1..n to 1 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+ 
+    description "The aSide of this relationship is an instance of the OCloudNamespace type. 
+    The bSide of this relationship is an instance of the NodeCluster type."; 
+ 
+    leaf deployed-on-nodeCluster { 
+        type instance-identifier; 
+        description "Node Cluster with the deployed O-Cloud Namespace."; 
+        or-teiv-yext:aSide OCloudNamespace; 
+    } 
+ 
+    leaf-list deployed-oCloudNamespace{ 
+        type instance-identifier; 
+        description "O-Cloud Namespace deployed on Node Cluster."; 
+        or-teiv-yext:bSide NodeCluster; 
+    } 
+  }   
+ 
+  or-teiv-yext:biDirectionalTopologyRelationship NFDEPLOYMENT_ASSIGNED_TO_OCLOUDNAMESPACE { // 1..n to 1..m 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+ 
+    description "The aSide of this relationship is an instance of the NFDeployment type. 
+    The bSide of this relationship is an instance of the OCloudNamespace type."; 
+ 
+    leaf-list assigned-to-oCloudNamespace { 
+        type instance-identifier; 
+        description "O-Cloud Namespace with assigned NF Deployment."; 
+        or-teiv-yext:aSide NFDeployment; 
+    } 
+ 
+    leaf-list assigned-nfDeployment{ 
+        type instance-identifier; 
+        description "NF Deployment assigned to O-Cloud Namespace."; 
+        or-teiv-yext:bSide OCloudNamespace; 
+    } 
+  }  
+   
+  or-teiv-yext:biDirectionalTopologyRelationship CLOUDIFIEDNF_REALIZED_BY_NFDEPLOYMENT { // 1..n to 1..m 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+ 
+    description "The aSide of this relationship is an instance of the CloudifiedNF type. 
+
+ 
+ 
+ 
+ 
+    The bSide of this relationship is an instance of the NFDeployment type."; 
+ 
+    leaf-list realized-by-nfDeployment { 
+        type instance-identifier; 
+        description "NF Deployment realizing Cloudified NF."; 
+        or-teiv-yext:aSide CloudifiedNF; 
+    } 
+ 
+    leaf-list realizes-cloudifiedNf{ 
+        type instance-identifier; 
+        description "Cloudified NF realized by NF Deployment."; 
+        or-teiv-yext:bSide NFDeployment; 
+    } 
+  }   
+   
+}

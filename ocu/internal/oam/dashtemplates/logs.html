@@ -1,0 +1,60 @@
+{{define "content"}}
+<div class="card">
+  <h2 style="display:flex;justify-content:space-between;align-items:center;">
+    <span>Logs ({{len .Entries}} of {{.Limit}})</span>
+    <span style="display:flex;gap:8px;">
+      <a href="/local-config/log-storage/">Clear / manage logs</a>
+    </span>
+  </h2>
+  {{if .FilePath}}
+  <div class="muted small" style="margin-bottom:10px;">
+    Disk file: <span class="mono">{{.FilePath}}</span> &middot; {{.FileSize}} bytes
+    &middot; <span class="mono">tail -f {{.FilePath}}</span>
+  </div>
+  {{end}}
+
+  <form method="GET" style="display:flex; gap:8px; margin-bottom:12px;">
+    <input type="hidden" name="limit" value="{{.Limit}}">
+    <select name="module" style="background:#1f2738;color:#d9e3f1;border:1px solid #2c3548;padding:4px 8px;">
+      <option value="">All modules</option>
+      {{range .Modules}}
+      <option value="{{.}}" {{if eq . $.FilterModule}}selected{{end}}>{{.}}</option>
+      {{end}}
+    </select>
+    <select name="level" style="background:#1f2738;color:#d9e3f1;border:1px solid #2c3548;padding:4px 8px;">
+      <option value="">All levels</option>
+      <option value="DEBUG" {{if eq .FilterLevel "DEBUG"}}selected{{end}}>DEBUG</option>
+      <option value="INFO"  {{if eq .FilterLevel "INFO"}}selected{{end}}>INFO</option>
+      <option value="WARN"  {{if eq .FilterLevel "WARN"}}selected{{end}}>WARN</option>
+      <option value="ERROR" {{if eq .FilterLevel "ERROR"}}selected{{end}}>ERROR</option>
+    </select>
+    <button type="submit" style="background:#4fc3f7;color:black;border:none;padding:4px 12px;">Filter</button>
+  </form>
+
+  {{if .Entries}}
+  <table>
+    <thead><tr><th>At</th><th>Level</th><th>Module</th><th>Message</th></tr></thead>
+    <tbody>
+      {{range .Entries}}
+      <tr>
+        <td class="mono muted">{{.At.Format "15:04:05"}}</td>
+        <td><span class="badge badge-{{lower .Level}}">{{.Level}}</span></td>
+        <td class="mono">{{.Module}}</td>
+        <td>{{.Message}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <div class="empty">No log entries to display.</div>
+  {{end}}
+</div>
+<style>
+  .btn-clear, .btn-clear-all { background: #fab005; color: black; border: none; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+  .btn-clear-all { background: #ff6b6b; color: white; }
+  .badge-debug { background: #6c7790; color: white; }
+  .badge-info  { background: #4dabf7; color: black; }
+  .badge-warn  { background: #fab005; color: black; }
+  .badge-error { background: #ff6b6b; color: white; }
+</style>
+{{end}}{{template "_layout" .}}

@@ -1,0 +1,50 @@
+{% extends "_layout.html" %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0">Overview</h1>
+  <span class="text-secondary small">Service Management &amp; Orchestration · live</span>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for t in tiles %}
+    <div class="col-xl-3 col-md-4 col-sm-6">
+      <div class="card tile {{ t.Class }} h-100">
+        <div class="card-body">
+          <div class="tile-label">{{ t.Label }}</div>
+          <div class="tile-value">{{ t.Value }}</div>
+          {% if t.Hint %}<div class="tile-hint">{{ t.Hint }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<h2 class="h5 text-uppercase text-secondary fw-semibold mb-2">Recent alarms</h2>
+{% if alarms %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr>
+        <th>Severity</th><th>Source</th><th>Type</th><th>Cause</th>
+        <th>Count</th><th>First</th><th>Last</th>
+      </tr></thead>
+      <tbody>
+        {% for a in alarms %}
+        <tr>
+          <td><span class="badge sev-{{ a.severity }}">{{ a.severity }}</span></td>
+          <td>{{ a.source }}</td>
+          <td>{{ a.type }}</td>
+          <td>{{ a.cause }}</td>
+          <td>{{ a.count }}</td>
+          <td class="mono">{{ a.first_at }}</td>
+          <td class="mono">{{ a.last_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No active alarms.</div>
+{% endif %}
+{% endblock %}

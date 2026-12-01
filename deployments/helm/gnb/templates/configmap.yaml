@@ -1,0 +1,27 @@
+{{/* Copyright (c) 2026 MakeMyTechnology. All rights reserved. */}}
+{{- if .Values.components.smo.enabled }}
+{{- include "gnb.validateTopologySeed" . }}
+{{- end }}
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+{{- $ctx := merge (dict "Component" $name "Bin" $c.bin) $ }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "gnb.fullname" $ctx }}-config
+  labels:
+    {{- include "gnb.labels" $ctx | nindent 4 }}
+data:
+  config.yaml: |
+{{ include (printf "gnb.config.%s" $name) $ | indent 4 }}
+{{- if eq $name "smo" }}
+  topology.json: |
+{{ toPrettyJson $.Values.smo.topologySeed | indent 4 }}
+{{- end }}
+{{- if or (eq $name "odu") (eq $name "ocu-cp") (eq $name "ocu-up") }}
+  o1-cm.json: |
+{{ $.Files.Get (printf "files/%s-o1-cm.json" $name) | indent 4 }}
+{{- end }}
+{{- end }}
+{{- end }}

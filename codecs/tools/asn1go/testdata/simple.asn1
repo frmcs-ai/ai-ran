@@ -1,0 +1,86 @@
+-- Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+--
+TestModule DEFINITIONS AUTOMATIC TAGS ::= BEGIN
+
+    maxItems INTEGER ::= 256
+
+    Priority ::= ENUMERATED {
+        spare(0),
+        low(1),
+        medium(2),
+        high(3),
+        ...
+    }
+
+    ItemID ::= INTEGER (0..65535)
+
+    ItemName ::= PrintableString (SIZE(1..150, ...))
+
+    Item ::= SEQUENCE {
+        id          ItemID,
+        name        ItemName,
+        priority    Priority,
+        data        OCTET STRING (SIZE(0..1024)) OPTIONAL,
+        tags        BIT STRING (SIZE(8)) OPTIONAL,
+        ...
+    }
+
+    ItemList ::= SEQUENCE (SIZE(1..maxItems)) OF Item
+
+    FailureReason ::= ENUMERATED {
+        unspecified(0),
+        notFound(1),
+        unauthorized(2),
+        ...
+    }
+
+    Response ::= CHOICE {
+        success     ItemList,
+        failure     FailureReason,
+        ...
+    }
+
+    -- 3GPP-shaped elementary procedure class and PDU envelope (the F1AP /
+    -- E1AP / E2AP / XnAP / NGAP pattern): procedureCode and criticality are
+    -- fixed-type value fields (X.681 clause 9.5) and encode as their declared
+    -- types; only the &InitiatingMessage type field is an open type.
+    ProcedureCode ::= INTEGER (0..255)
+
+    Criticality ::= ENUMERATED { reject, ignore, notify }
+
+    TEST-ELEMENTARY-PROCEDURE ::= CLASS {
+        &InitiatingMessage,
+        &procedureCode          ProcedureCode UNIQUE,
+        &criticality            Criticality DEFAULT ignore
+    }
+    WITH SYNTAX {
+        INITIATING MESSAGE      &InitiatingMessage
+        PROCEDURE CODE          &procedureCode
+        [CRITICALITY            &criticality]
+    }
+
+    itemLookup TEST-ELEMENTARY-PROCEDURE ::= {
+        INITIATING MESSAGE      Item
+        PROCEDURE CODE          1
+        CRITICALITY             reject
+    }
+
+    TEST-ELEMENTARY-PROCEDURES TEST-ELEMENTARY-PROCEDURE ::= {
+        itemLookup,
+        ...
+    }
+
+    InitiatingMessage ::= SEQUENCE {
+        procedureCode   TEST-ELEMENTARY-PROCEDURE.&procedureCode        ({TEST-ELEMENTARY-PROCEDURES}),
+        criticality     TEST-ELEMENTARY-PROCEDURE.&criticality          ({TEST-ELEMENTARY-PROCEDURES}{@procedureCode}),
+        value           TEST-ELEMENTARY-PROCEDURE.&InitiatingMessage    ({TEST-ELEMENTARY-PROCEDURES}{@procedureCode})
+    }
+
+    TestPDU ::= CHOICE {
+        initiatingMessage       InitiatingMessage,
+        successfulOutcome       InitiatingMessage,
+        unsuccessfulOutcome     InitiatingMessage,
+        ...
+    }
+
+END

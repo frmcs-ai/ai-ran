@@ -1,0 +1,281 @@
+# O-DU
+# Loopback alias: 127.0.0.5
+# F1AP dials CU-CP (127.0.0.3:38472). E2AP dials RIC (127.0.0.2:36421).
+# GTP-U: F1-U toward CU-UP (127.0.0.4) on port 2152.
+
+log_level: INFO
+log_format: json
+log_module_levels:
+  runtime: INFO
+  p5: DEBUG
+  rrm: DEBUG
+  f1ap: DEBUG
+  e2ap: INFO
+  e2sm-rc: INFO
+  e3: INFO
+  netconf: INFO
+  fmfwd: INFO
+  o1rpc: INFO
+  cm: INFO
+  webservice: INFO
+c_log_module_levels:
+  common: INFO
+  mac: DEBUG
+  rlc: DEBUG
+  sched: DEBUG
+  up: DEBUG
+  nfapi: DEBUG  # every SLOT.indication and every P7 message built, at slot rate; INFO silences the per-slot flow
+  gtp: INFO
+  ra: DEBUG
+log_file:  /var/log/gnb/odu/odu.log
+log_file_max_bytes: 52428800
+log_file_max_backups: 5
+log_ring_entries: 65536   # ~1 min of the nfapi module at DEBUG (slot rate); memory only, about 50 MB at that fill
+
+diagnostics:
+  schema_version: mmt.gnb.capture/v1
+  enabled: true
+  artifact_root: /var/lib/gnb/odu/captures
+  dumpcap_path: /usr/bin/dumpcap
+  tshark_path: /usr/bin/tshark
+  rotation_bytes: 104857600
+  rotation_files: 8
+  stop_timeout: 10s
+  decode_timeout: 15s
+  decode_max_packets: 2000
+  decode_max_bytes: 8388608
+  control_max_body_bytes: 16384
+  display_filter_max_bytes: 4096
+  process_output_max_bytes: 65536
+  streams:
+    - { name: f1-c, interface: lo, capture_filter: "host 127.0.0.3 and sctp port 38472", output_name: f1-c.pcapng, snap_length: 262144, coverage: "F1AP transport and decoder-visible RRC containers", validation_fixtures: [] }
+    - { name: f1-u, interface: lo, capture_filter: "host 127.0.0.5 and udp port 2152", output_name: f1-u.pcapng, snap_length: 262144, coverage: "F1-U GTP-U; not internal RLC or MAC PDUs", validation_fixtures: [] }
+    - { name: e2, interface: lo, capture_filter: "host 127.0.0.2 and sctp port 36421", output_name: e2.pcapng, snap_length: 262144, coverage: "Shared host E2 transport; no inferred per-DU isolation", validation_fixtures: [] }
+  # This profile has no external P5/P7 transport. The OAI-PNF profile owns those
+  # capture streams; an in-process queue cannot be captured as Ethernet traffic.
+  dissectors: []
+
+access:
+  pending_ra_entries: 64
+  pending_ra_ttl: 30s
+pm:
+  tick_interval: 15s
+  buffer_length: 240
+  meas_info_id: "odu-counters"
+  meas_object_ldn: "ManagedElement=odu1"
+  subscriber_queue_entries: 8
+  file_dir: ""
+  file_prefix: "odu"
+  vendor: "MakeMyTechnology"
+  dn_prefix: "DC=mmt,CN=odu1"
+  mkdirs: true
+
+bridge:
+  hot_cores:          [2, 3, 4, 5]
+  socket_mem_mb:      [1024]
+  huge_dir:           "/dev/hugepages"
+  file_prefix:        "gnb-odu-dev"
+  memory_backend: heap
+  cmd_ring_slots:     1024
+  event_ring_slots:   1024
+  slot_ring_slots:    256
+  # Host-runtime queue, worker, shutdown, NR-U feedback, and GTP path
+  # policy. These are local deployment values; no on-air specification
+  # chooses them, and the C runtime carries no fallback.
+  f1u_rx_ring_slots:              256
+  l2_max_catchup_slots:           4
+  worker_idle_sleep_us:           100
+  shutdown_drain_timeout_ms:      50
+  shutdown_drain_poll_us:         1000
+  f1u_ddds_period_ms:             32
+  f1u_desired_buffer_bytes:       262144
+  ra_load_window_ms:              200
+  gtp_keepalive_enabled:          false
+  gtp_keepalive_poll_ms:          0
+  gtp_keepalive_echo_period_ms:   0
+  gtp_keepalive_miss_threshold:   0
+  nfapi_phy_supports_srs:         true
+  nfapi_phy_supports_csi_rs:      true
+  nfapi_phy_supports_pucch:       true
+  nfapi_phy_supports_uci_on_pusch: false
+  # The internal PHY builds no downlink PRS PDU (SCF 3.4.2.4a): nfapi_io.c has no PRS path.
+  nfapi_phy_supports_prs: false
+  nfapi_phy_supports_dfts_ofdm: false
+  nfapi_phy_pusch_max_ptrs_ports: 0
+  ul_stats_log_every_pdus:        200
+  oai_stats_log_period_frames:    200
+  emit_timing_log_every_errors:   64
+
+rrm:
+  metrics_publish_interval: 500ms
+  qos_hint_entries: 64
+management:
+  protocols:
+    f1:
+      enable:    true
+      local_addr: ""                       # let kernel pick source port
+      cu:         ["127.0.0.3:38472"]      # CU-CP F1 listener (correct field name)
+      sctp_streams: 8
+      sctp_receive_fragment_bytes: 65536
+      sctp_max_message_bytes: 4194304
+      sctp_receive_queue_entries: 256
+      sctp_send_queue_entries: 256
+      sctp_dial_timeout: 5s
+      sctp_reconnect_min: 250ms
+      sctp_reconnect_max: 30s
+      sctp_reconnect_factor: 2
+      sctp_reconnect_jitter_min_factor: 0.5
+      sctp_reconnect_reset_after: 60s
+      dscp: 0                              # explicit local lab policy, not a code default
+      rrc_version_enhanced: [19, 3, 0]
+      proc_timeout_secs: 5
+      setup_max_retries: 3
+      setup_backoff_secs: 2
+      setup_backoff_max_secs: 30
+      setup_missing_time_to_wait_secs: 5
+      fsm_queue_entries: 64
+      ue_fsm_queue_entries: 64
+      ue_ctx_setup_timeout_secs: 5
+      ue_ctx_mod_timeout_secs: 5
+      ue_ctx_release_timeout_secs: 2
+      graceful_stop_wait_secs: 2
+    e2:
+      enable:     true
+      ric:        ["127.0.0.2:36421"]
+      local_addr: ""
+      sctp_streams: 4
+      sctp_receive_fragment_bytes: 65536
+      sctp_max_message_bytes: 4194304
+      sctp_receive_queue_entries: 256
+      sctp_send_queue_entries: 256
+      sctp_dial_timeout: 5s
+      sctp_reconnect_min: 250ms
+      sctp_reconnect_max: 30s
+      sctp_reconnect_factor: 2
+      sctp_reconnect_jitter_min_factor: 0.5
+      sctp_reconnect_reset_after: 60s
+      kpm_header:
+        sender_name: "dev-du-1"
+        sender_type: "O-DU"
+        vendor_name: "MakeMyTechnology"
+      procedure_timeout: 5s
+      fsm_queue_entries: 64
+      subscription_timeout: 5s
+      subscription_delete_timeout: 2s
+      subscription_fsm_queue_entries: 64
+      graceful_stop_wait: 2s
+      setup_missing_time_to_wait: 5s
+      ran_functions:
+        - { service_model: kpm, id: 147, oid: "1.3.6.1.4.1.53148.1.2.2.2", revision: 0 }
+        - { service_model: rc,  id: 3,   oid: "1.3.6.1.4.1.53148.1.1.2.3", revision: 0 }
+    # Real-time dApp interface (pre-standard E3AP, libe3-compatible).
+
+    o1:
+      enable: true
+      bind: 127.0.0.5:8830
+      host_key_path: /var/lib/gnb/odu/netconf_host_ed25519_key
+      users_file: /var/lib/gnb/odu/netconf.users
+      accept_retry_delay: 100ms
+      ssh_handshake_timeout: 10s
+      store_path: /var/lib/gnb/odu/o1-cm.json
+      rest_enable: false
+      fm_forwarder_enable: false
+      max_frame_bytes: 1048576
+      session_notification_queue_entries: 64
+      rest_max_header_bytes: 8192
+      rest_metrics_node_identity: "dev-du-1"
+      # O-RAN WG10 O1 registration (notifyO1Registration): announced to the
+      # SMO's notificationRecipientAddress once the NETCONF listener is up.
+      registration:
+        enable: true
+        notification_recipient_address: "http://127.0.0.1:7096/o1/notifications"
+        vendor_name: MakeMyTechnology
+        unit_family: gNB
+        unit_type: O-DU
+        model_number: mmt-studio-gnb-odu
+        serial_number: dev-du-1
+        software_name: odu
+        http_timeout: 5s
+        retry_interval: 10s
+    # dApps connect in: setup :9990, control :9999, indications :9991.
+    # RAN functions served: 1 = frmcs-mac (MAC telemetry + QoS control),
+    # 2 = aerial-l1 (I/Q capture; "cpu" pseudo-I/Q until a cuPHY host).
+    e3:
+      enable:         true
+      setup_addr:     "127.0.0.5:9990"
+      inbound_addr:   "127.0.0.5:9999"
+      outbound_addr:  "127.0.0.5:9991"
+      ran_identifier: "MMT-ODU-1"
+      default_periodicity_ms: 100
+      lake_ul_tb_ring_bytes: 16384
+      raw_pdu_buffer_bytes: 65536
+      broadcast_write_timeout: 500ms
+      acceleration:
+        provider: "cpu"
+        source_name: "cpu-synth"
+        sample_rate_hz: 61440000
+        buffer_samples: 8192
+        initial_enabled: true
+        initial_sampling_ratio: 1
+nfapi:
+  enabled: false
+  phy_id: 1
+  pnf_phy_id: 0
+  peer_profile: "ue-sim"
+  p5_listen_addr: ""
+  p5_max_associations: 1
+  p5_ppid: 32257
+  p7_vnf_addr: ""
+  p5_response_timeout: 5s
+  p5_start_response_timeout: 60s
+  pnf_phy_config: ""
+  # External P7 transport to a real PHY/PNF over UDP (SCF 222.10 §4.2).
+  # Set p7_external: true to bridge the O-DU MAC (tx_ring/rx_ring) to the
+  # multi-UE simulator instead of the explicitly selected internal PHY. The PNF
+  # then owns the slot clock (Slot.ind) and drives RA/RRC over nFAPI.
+  p7_external:  false
+  p7_bind_addr: ""
+  p7_peer_addr: ""          # PNF (ue-sim) IPv4
+  p7_peer_port: 0           # PNF P7 UDP port
+  p7_bind_port: 0           # local O-DU P7 UDP bind port
+  slot_advance:       3   # every SLOT.indication N schedules slot N+3, nothing else
+  timing_window:      30
+  timing_info_mode:   3
+  timing_info_period: 10
+  internal_phy_pending_entries: 64
+  bch_payload_flag: 1
+  mib: 0
+  beam_ids: [0]
+  rssi_measurement: 1
+  vendor_tag_f002: 2016
+  vendor_tag_a002: 2
+
+gtpu:
+  f1u_bind_addr: "127.0.0.5:2152"
+  f1u_peer_port: 2152
+
+webservice:
+  enabled:    true
+  listen_addr: 127.0.0.5:5080              # vendor dashboard /logs
+  log_default_entries: 200
+  log_max_entries: 5000
+  local_config:
+    enabled: true
+    authority: smo
+    history_dir: /var/lib/gnb/odu/local-config-history
+    maintenance_credential_file: /var/lib/gnb/odu/local-config.token
+    maintenance_credential_min_bytes: 32
+    lease_max_duration: 30m
+    history_records: 50
+    principal_max_bytes: 128
+    reason_max_bytes: 1024
+    log_control: { refresh_interval: 5s, max_override_duration: 1h, max_request_bytes: 65536, audit_records: 1000, file_page_max_entries: 200 }
+    parameters:
+      - { path: log_level, label: Log level, group: Logging, description: Process log threshold, activation: runtime, governance: local-deployment-policy, reference: "odu/internal/config/runtime.go Config.ValidateRuntime" }
+      - { path: log_format, label: Log format, group: Logging, description: Structured or text log encoding, activation: restart, governance: local-deployment-policy, reference: "odu/internal/config/runtime.go Config.ValidateRuntime" }
+      - { path: log_module_levels, label: Go module thresholds, group: Logging, description: Complete Go module threshold map; OFF disables one configured module, activation: runtime, governance: local-deployment-policy, reference: "libs/logger/module.go buildModuleLevels" }
+      - { path: c_log_module_levels, label: C data-path thresholds, group: Logging, description: Complete MAC RLC scheduler UP nFAPI GTP and RA threshold map; OFF disables one configured module, activation: runtime, governance: local-deployment-policy, reference: "odu/internal/config/runtime.go Config.ValidateRuntime" }
+      - { path: log_file_max_bytes, label: Log file size, group: Logging, description: Rotation size bound in bytes, activation: restart, governance: local-deployment-policy, reference: "odu/internal/config/runtime.go Config.ValidateRuntime" }
+      - { path: log_file_max_backups, label: Log backups, group: Logging, description: Retained rotated file count, activation: restart, governance: local-deployment-policy, reference: "odu/internal/config/runtime.go Config.ValidateRuntime" }
+      - { path: log_ring_entries, label: Log ring entries, group: Logging, description: Bounded in-memory diagnostic entries, activation: restart, governance: local-deployment-policy, reference: "odu/internal/config/runtime.go Config.ValidateRuntime" }
+      - { path: bridge.worker_idle_sleep_us, label: Worker idle sleep, group: Runtime, description: Idle worker backoff in microseconds, activation: restart, governance: local-deployment-policy, reference: "odu/internal/config/runtime.go Config.ValidateRuntime" }

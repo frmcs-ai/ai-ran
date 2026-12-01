@@ -1,0 +1,509 @@
+{
+ "spec": "3GPP TS 38.212 §7.3.1 -- \"The DCI formats defined in table 7.3.1-1 are supported\"",
+ "note": "Declarative DCI format bit-field tables. Fields are packed MSB-first into a uint64 at descending bit positions, then serialized little-endian into ceil(dci_size/8) wire bytes. This file is the single place a DCI layout is described. RIV per TS 38.214 5.1.2.2.2: \"the resource block assignment information indicates to a scheduled UE a set of contiguously allocated non-interleaved or interleaved virtual resource blocks\" -- one start and one length; DCI 0_1 and 1_1 also carry the type-0 bitmap of TS 38.214 5.1.2.2.1 / 6.1.2.2.1 in the same field, as the plan forms it.",
+ "provenance": {
+  "derived_from": [
+   "3GPP TS 38.212 §7.3.1 field order as implemented by OAI fill_dci_pdu_rel15 (openair2/LAYER2/NR_MAC_gNB/gNB_scheduler_primitives.c)",
+   "Live wire capture (the SIB1 DCI 1_0 golden payload)"
+  ],
+  "NOT_derived_from": "Direct transcription of the TS 38.212 tables; the bit order was reconstructed from the reference implementation and confirmed byte-exact against one captured DCI.",
+  "profile": "oai",
+  "known_vendor_deviations": {
+   "fapi-byte-order": "OAI's pack_dci_payload byte-reverses the payload when built with FAPI_BYTE_ORDERING_BIG_ENDIAN. The reference build does NOT set it, so the definitions assume little-endian serialization; a big-endian FAPI peer needs a profile override."
+  },
+  "action_required": "Re-verify every field against the published SCF 222.10 tables before this codec is used outside the OAI-PNF lab, and add per-profile overrides rather than forking the emitted code."
+ },
+ "prelude": "riv",
+ "formats": [
+  {
+   "name": "dci_1_0_si",
+   "func": "nfapi_dci_1_0_si",
+   "spec": "§7.3.1.2.1 -- \"DCI format 1_0 is used for the scheduling of PDSCH in one DL cell\"; CRC scrambled by SI-RNTI",
+   "doc": "SIB1 / other-SI scheduling grant.",
+   "fields": [
+    {
+     "name": "freq_riv",
+     "bits_param": "fsize",
+     "ctype": "uint16_t"
+    },
+    {
+     "name": "time_index",
+     "bits": 4
+    },
+    {
+     "name": "vrb",
+     "bits": 1
+    },
+    {
+     "name": "mcs",
+     "bits": 5
+    },
+    {
+     "name": "rv",
+     "bits": 2
+    },
+    {
+     "name": "si_indicator",
+     "bits": 1
+    }
+   ]
+  },
+  {
+   "name": "dci_1_0_ra",
+   "func": "nfapi_dci_1_0_ra",
+   "spec": "§7.3.1.2.1 — DCI format 1_0, CRC scrambled by RA-RNTI",
+   "doc": "Msg2 (RAR) scheduling grant. Per TS 38.212 7.3.1.2.1 the RA-RNTI variant carries TB scaling where the SI-RNTI variant carries a redundancy version, and no Identifier-for-DCI-formats bit. Trailing reserved bits come from the pad to dci_size.",
+   "fields": [
+    {
+     "name": "freq_riv",
+     "bits_param": "fsize",
+     "ctype": "uint16_t"
+    },
+    {
+     "name": "time_index",
+     "bits": 4
+    },
+    {
+     "name": "vrb",
+     "bits": 1
+    },
+    {
+     "name": "mcs",
+     "bits": 5
+    },
+    {
+     "name": "tb_scaling",
+     "bits": 2,
+     "note": "TS 38.212 7.3.1.2.1: \"TB scaling - 2 bits as defined in Clause 5.1.3.2 of [6, TS38.214]\". NOT the redundancy version -- that is the SI-RNTI variant. TB scaling selects the factor S that multiplies the transport block size (TS 38.214 Table 5.1.3.2-2), so a non-zero value here mis-sizes the RAR at the UE."
+    },
+    {
+     "name": "reserved",
+     "bits": 1
+    }
+   ]
+  },
+  {
+   "name": "dci_1_0_p",
+   "func": "nfapi_dci_1_0_p",
+   "spec": "§7.3.1.2.1 -- \"The following information is transmitted by means of the DCI format 1_0 with CRC scrambled by P-RNTI\"",
+   "doc": "Paging (PCCH on the PCH) scheduling grant. Fields in the order TS 38.212 7.3.1.2.1 lists them for the P-RNTI: Short Messages Indicator 2 bits (Table 7.3.1.2.1-1), Short Messages 8 bits, frequency domain resource assignment over CORESET 0, time domain resource assignment 4 bits, VRB-to-PRB mapping 1 bit, MCS 5 bits, TB scaling 2 bits; the TRS availability indication takes 0 bits without trs-ResourceSetConfig and the reserved bits come from the pad to dci_size.",
+   "fields": [
+    {
+     "name": "short_msg_ind",
+     "bits": 2
+    },
+    {
+     "name": "short_msgs",
+     "bits": 8
+    },
+    {
+     "name": "freq_riv",
+     "bits_param": "fsize",
+     "ctype": "uint16_t"
+    },
+    {
+     "name": "time_index",
+     "bits": 4
+    },
+    {
+     "name": "vrb",
+     "bits": 1
+    },
+    {
+     "name": "mcs",
+     "bits": 5
+    },
+    {
+     "name": "tb_scaling",
+     "bits": 2
+    }
+   ]
+  },
+  {
+   "name": "dci_1_0_tc",
+   "func": "nfapi_dci_1_0_tc",
+   "spec": "§7.3.1.2.1 — DCI format 1_0, CRC scrambled by TC-RNTI / C-RNTI",
+   "doc": "Msg4 contention resolution and connected-mode DL assignments.",
+   "fields": [
+    {
+     "name": "format_identifier",
+     "bits": 1,
+     "const": 1
+    },
+    {
+     "name": "freq_riv",
+     "bits_param": "fsize",
+     "ctype": "uint16_t"
+    },
+    {
+     "name": "time_index",
+     "bits": 4
+    },
+    {
+     "name": "vrb",
+     "bits": 1
+    },
+    {
+     "name": "mcs",
+     "bits": 5
+    },
+    {
+     "name": "ndi",
+     "bits": 1
+    },
+    {
+     "name": "rv",
+     "bits": 2
+    },
+    {
+     "name": "harq_pid",
+     "bits": 4
+    },
+    {
+     "name": "dai",
+     "bits": 2
+    },
+    {
+     "name": "tpc",
+     "bits": 2
+    },
+    {
+     "name": "pucch_res",
+     "bits": 3
+    },
+    {
+     "name": "pdsch_to_harq",
+     "bits": 3
+    }
+   ]
+  },
+  {
+   "name": "dci_1_0_order",
+   "func": "nfapi_dci_1_0_order",
+   "spec": "§7.3.1.2.1 — DCI format 1_0, CRC scrambled by C-RNTI, a PDCCH order",
+   "doc": "Random access ordered by the network: \"If the CRC of the DCI format 1_0 is scrambled by C-RNTI and the \\\"Frequency domain resource assignment\\\" field are of all ones, the DCI format 1_0 is for random access procedure initiated by a PDCCH order, with all remaining fields set as follows\" - the preamble index, the UL/SUL indicator, the SS/PBCH index and the PRACH mask index, the rest reserved (the encoder pads them).",
+   "fields": [
+    {
+     "name": "format_identifier",
+     "bits": 1,
+     "const": 1
+    },
+    {
+     "name": "freq_riv",
+     "bits_param": "fsize",
+     "ctype": "uint16_t",
+     "note": "all ones marks the order"
+    },
+    {
+     "name": "preamble_index",
+     "bits": 6,
+     "note": "ra-PreambleIndex (TS 38.321 5.1.2)"
+    },
+    {
+     "name": "ul_sul",
+     "bits": 1,
+     "note": "reserved without supplementaryUplink"
+    },
+    {
+     "name": "ssb_index",
+     "bits": 6,
+     "note": "the SS/PBCH that determines the RACH occasion"
+    },
+    {
+     "name": "prach_mask",
+     "bits": 4,
+     "note": "the RACH occasion of that SS/PBCH (TS 38.321 5.1.1)"
+    }
+   ]
+  },
+  {
+   "name": "dci_0_0",
+   "func": "nfapi_dci_0_0",
+   "spec": "§7.3.1.1.1 — DCI format 0_0, CRC scrambled by C-RNTI / TC-RNTI",
+   "doc": "Uplink grant. NDI/HARQ/allocation are per-transmission scheduler state - what a replayed DCI can never satisfy.",
+   "fields": [
+    {
+     "name": "format_identifier",
+     "bits": 1,
+     "const": 0
+    },
+    {
+     "name": "freq_riv",
+     "bits_param": "fsize",
+     "ctype": "uint16_t"
+    },
+    {
+     "name": "time_index",
+     "bits": 4
+    },
+    {
+     "name": "freq_hop",
+     "bits": 1
+    },
+    {
+     "name": "mcs",
+     "bits": 5
+    },
+    {
+     "name": "ndi",
+     "bits": 1
+    },
+    {
+     "name": "rv",
+     "bits": 2
+    },
+    {
+     "name": "harq_pid",
+     "bits": 4
+    },
+    {
+     "name": "tpc",
+     "bits": 2
+    }
+   ]
+  },
+  {
+   "name": "dci_0_1",
+   "func": "nfapi_dci_0_1",
+   "spec": "§7.3.1.1.2 — DCI format 0_1, CRC scrambled by C-RNTI",
+   "doc": "Non-fallback uplink grant: MIMO/BWP/SRS-capable UL scheduling. Config-variable fields are width parameters.",
+   "fields": [
+    {
+     "name": "format_identifier",
+     "bits": 1,
+     "const": 0
+    },
+    {
+     "name": "bwp_ind",
+     "bits_param": "bwp_bits"
+    },
+    {
+     "name": "freq_riv",
+     "bits_param": "fsize",
+     "ctype": "uint32_t",
+     "note": "Type-0 bitmap (N_RBG bits, up to 18), RIV, or under dynamicSwitch the MSB plus either (TS 38.212 7.3.1.2.2 / 7.3.1.1.2): the plan builds the value (gnb_rbg.h)."
+    },
+    {
+     "name": "time_index",
+     "bits_param": "tda_bits"
+    },
+    {
+     "name": "freq_hop",
+     "bits_param": "fh_bits"
+    },
+    {
+     "name": "mcs",
+     "bits": 5
+    },
+    {
+     "name": "ndi",
+     "bits": 1
+    },
+    {
+     "name": "rv",
+     "bits": 2
+    },
+    {
+     "name": "harq_pid",
+     "bits_param": "harq_bits"
+    },
+    {
+     "name": "dai1",
+     "bits_param": "dai_bits"
+    },
+    {
+     "name": "tpc",
+     "bits": 2
+    },
+    {
+     "name": "sri",
+     "bits_param": "sri_bits",
+     "ctype": "uint16_t"
+    },
+    {
+     "name": "precoding",
+     "bits_param": "prec_bits"
+    },
+    {
+     "name": "antenna_ports",
+     "bits_param": "ap_bits"
+    },
+    {
+     "name": "srs_request",
+     "bits": 2
+    },
+    {
+     "name": "csi_request",
+     "bits_param": "csi_bits"
+    },
+    {
+     "name": "ptrs_dmrs",
+     "bits_param": "ptrs_dmrs_bits",
+     "note": "TS 38.212 7.3.1.1.2: \"PTRS-DMRS association - number of bits determined as follows\" (0 bits with one PT-RS port or transform precoding, 2 bits otherwise: the scheduled DM-RS port each PT-RS port maps to, Table 7.3.1.1.2-25)"
+    },
+    {
+     "name": "dmrs_seq_init",
+     "bits_param": "dmrs_bits",
+     "note": "TS 38.212 7.3.1.1.2: \"0 bit if transform precoder is enabled by higher layers and the Transform precoder indicator field is not present; 1 bit if transform precoder is disabled by higher layers\""
+    },
+    {
+     "name": "ulsch_ind",
+     "bits": 1
+    }
+   ]
+  },
+  {
+   "name": "dci_1_1",
+   "func": "nfapi_dci_1_1",
+   "spec": "§7.3.1.2.2 — DCI format 1_1, CRC scrambled by C-RNTI",
+   "doc": "Non-fallback downlink assignment: MIMO/BWP/TCI-capable DL scheduling. tb2 carries the MCS (5), NDI (1) and RV (2) of transport block 2 as one 8-bit field, \"only present if maxNrofCodeWordsScheduledByDCI equals 2\" (tb2_bits 8, else 0). Config-variable fields are width parameters.",
+   "fields": [
+    {
+     "name": "format_identifier",
+     "bits": 1,
+     "const": 1
+    },
+    {
+     "name": "bwp_ind",
+     "bits_param": "bwp_bits"
+    },
+    {
+     "name": "freq_riv",
+     "bits_param": "fsize",
+     "ctype": "uint32_t",
+     "note": "Type-0 bitmap (N_RBG bits, up to 18), RIV, or under dynamicSwitch the MSB plus either (TS 38.212 7.3.1.2.2 / 7.3.1.1.2): the plan builds the value (gnb_rbg.h)."
+    },
+    {
+     "name": "time_index",
+     "bits_param": "tda_bits"
+    },
+    {
+     "name": "vrb",
+     "bits_param": "vrb_bits"
+    },
+    {
+     "name": "prb_bundling",
+     "bits_param": "bundle_bits"
+    },
+    {
+     "name": "rate_matching",
+     "bits_param": "rm_bits"
+    },
+    {
+     "name": "zp_csi",
+     "bits_param": "zp_bits"
+    },
+    {
+     "name": "mcs",
+     "bits": 5
+    },
+    {
+     "name": "ndi",
+     "bits": 1
+    },
+    {
+     "name": "rv",
+     "bits": 2
+    },
+    {
+     "name": "tb2",
+     "bits_param": "tb2_bits"
+    },
+    {
+     "name": "harq_pid",
+     "bits_param": "harq_bits"
+    },
+    {
+     "name": "dai",
+     "bits_param": "dai_bits"
+    },
+    {
+     "name": "tpc",
+     "bits": 2
+    },
+    {
+     "name": "pucch_res",
+     "bits": 3
+    },
+    {
+     "name": "pdsch_to_harq",
+     "bits_param": "k1_bits"
+    },
+    {
+     "name": "antenna_ports",
+     "bits_param": "ap_bits"
+    },
+    {
+     "name": "tci",
+     "bits_param": "tci_bits"
+    },
+    {
+     "name": "srs_request",
+     "bits": 2
+    },
+    {
+     "name": "dmrs_seq_init",
+     "bits": 1
+    }
+   ]
+  },
+  {
+   "name": "dci_2_0",
+   "func": "nfapi_dci_2_0",
+   "spec": "§7.3.1.3.1 — DCI format 2_0, CRC scrambled by SFI-RNTI",
+   "doc": "Group-common slot format indication (dynamic TDD): the slot-format-combination index for a monitored block.",
+   "fields": [
+    {
+     "name": "sfi",
+     "bits_param": "sfi_bits",
+     "ctype": "uint16_t"
+    }
+   ]
+  },
+  {
+   "name": "dci_2_1",
+   "func": "nfapi_dci_2_1",
+   "spec": "§7.3.1.3.2 — DCI format 2_1, CRC scrambled by INT-RNTI",
+   "doc": "Group-common downlink preemption indication: the 14-bit pre-emption bitmap for one configured serving cell.",
+   "fields": [
+    {
+     "name": "preemption",
+     "bits": 14,
+     "ctype": "uint16_t"
+    }
+   ]
+  },
+  {
+   "name": "dci_2_2",
+   "func": "nfapi_dci_2_2",
+   "spec": "§7.3.1.4.1 — DCI format 2_2, CRC scrambled by TPC-PUSCH/PUCCH-RNTI",
+   "doc": "Group-common transmit power control for PUSCH/PUCCH: one UE block (closed-loop indicator optional via cl_bits + 2-bit TPC command).",
+   "fields": [
+    {
+     "name": "closed_loop",
+     "bits_param": "cl_bits"
+    },
+    {
+     "name": "tpc",
+     "bits": 2
+    }
+   ]
+  },
+  {
+   "name": "dci_2_3",
+   "func": "nfapi_dci_2_3",
+   "spec": "§7.3.1.4.2 — DCI format 2_3, CRC scrambled by TPC-SRS-RNTI",
+   "doc": "Group-common transmit power control for SRS: one UE block (SRS request optional via srs_bits + 2-bit TPC command).",
+   "fields": [
+    {
+     "name": "srs_request",
+     "bits_param": "srs_bits"
+    },
+    {
+     "name": "tpc",
+     "bits": 2
+    }
+   ]
+  }
+ ]
+}

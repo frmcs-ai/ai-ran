@@ -1,0 +1,31 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Inventory · Near-RT RICs (A1)</h1>
+{% include "_inventory_tabs.html" with subactive="rics" %}
+
+{% if rics %}
+<div class="card mt-3">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>URL</th><th>Reachable</th><th>Last status</th><th>Last check</th><th>Last error</th></tr></thead>
+      <tbody>
+        {% for r in rics %}
+        <tr>
+          <td class="mono">{{ r.url }}</td>
+          <td>
+            {% if r.reachable %}<span class="badge text-bg-success">up</span>
+            {% else %}<span class="badge text-bg-danger">down</span>{% endif %}
+          </td>
+          <td>{{ r.last_status }}</td>
+          <td class="mono small">{{ r.last_check }}</td>
+          <td class="mono small text-secondary">{{ r.last_error }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card mt-3">No Near-RT RICs configured.</div>
+{% endif %}
+{% endblock %}

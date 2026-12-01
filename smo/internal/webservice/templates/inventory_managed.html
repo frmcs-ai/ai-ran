@@ -1,0 +1,40 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Inventory · Managed Functions (O1)</h1>
+{% include "_inventory_tabs.html" with subactive="managed" %}
+
+{% if targets %}
+<div class="card mt-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Name</th><th>Addr</th><th>Status</th><th>Capabilities</th></tr></thead>
+      <tbody>
+        {% for t in targets %}
+        <tr>
+          <td>
+            <a href="/targets/{{ t.name }}/cm" class="fw-semibold text-decoration-none">{{ t.name }}</a>
+          </td>
+          <td class="mono">{{ t.addr }}</td>
+          <td>
+            {% if t.connected %}
+              <span class="badge text-bg-success"><i class="bi bi-check-circle"></i> connected</span>
+            {% else %}
+              <span class="badge text-bg-danger"><i class="bi bi-x-circle"></i> down</span>
+            {% endif %}
+          </td>
+          <td class="mono small">
+            {% for c in t.caps %}<div>{{ c }}</div>{% empty %}<span class="text-secondary">—</span>{% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card mt-3">
+  No active managed components are projected. Add and validate a logical gNB
+  under <a href="/gnb/">Logical gNBs</a>; the Targets view is read-only.
+</div>
+{% endif %}
+{% endblock %}

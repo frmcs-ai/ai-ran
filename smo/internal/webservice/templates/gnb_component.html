@@ -1,0 +1,55 @@
+{% extends "_layout.html" %}
+{% block content %}
+<header class="component-workspace-heading mb-3" tabindex="0" aria-label="Component workspace heading">
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="/gnb/">gNBs</a></li>
+  <li class="breadcrumb-item"><a href="/gnb/{{ gnb_id }}">gNB-ID {{ gnb_id }}</a></li>
+  <li class="breadcrumb-item"><a href="/gnb/{{ gnb_id }}#components">Components</a></li>
+  <li class="breadcrumb-item active mono" aria-current="page">{{ component_id }}</li>
+</ol></nav>
+  <h1><span class="text-uppercase">{{ component_role }}</span> · <span class="mono">{{ component_id }}</span></h1>
+</header>
+<nav class="workspace-subtabs mb-3" aria-label="gNB component instances">
+  <a href="/gnb/{{ gnb_id }}#components">All components</a>
+  {% for tab in component_tabs %}<a href="{{ tab.path }}"{% if tab.active %} class="active" aria-current="page"{% endif %}><span class="text-uppercase">{{ tab.role }}</span> · {{ tab.name }}</a>{% endfor %}
+</nav>
+<nav class="section-tabs operations-workspace-tabs" aria-label="{{ component_id }} sections" data-workspace-tabs data-default-tab="summary">
+  <a href="{{ component_path }}#summary" data-workspace-tab="summary">Summary</a>
+  <a href="{{ component_path }}#ues" data-workspace-tab="ues">UE observations <span class="badge text-bg-secondary" id="gnb-tab-ue-count">{{ ops_ues|length }}</span></a>
+  <a href="{{ component_path }}#interfaces" data-workspace-tab="interfaces">Interfaces <span class="badge text-bg-secondary" id="gnb-tab-interface-count">{{ ops_interfaces|length }}</span></a>
+  <a href="{{ component_path }}#ops-logs" data-workspace-tab="logs">Live logs <span class="badge text-bg-secondary" id="gnb-tab-log-count">{{ ops_logs|length }}</span></a>
+  <a href="/gnb/{{ gnb_id }}/trace">Protocol traces</a>
+  <a href="{{ component_path }}/log-control">Log control</a>
+  <a href="{{ component_path }}#ops-kpis" data-workspace-tab="kpis">KPIs <span class="badge text-bg-secondary" id="gnb-tab-kpi-count">{{ ops_kpis|length }}</span></a>
+  <a href="{{ component_path }}#ops-faults" data-workspace-tab="faults">Faults <span class="badge text-bg-secondary" id="gnb-tab-fault-count">{{ ops_faults|length }}</span></a>
+  <a href="{{ component_path }}#configuration" data-workspace-tab="configuration">Configuration</a>
+  <a href="{{ component_path }}#diagnostics" data-workspace-tab="diagnostics">Diagnostics</a>
+</nav>
+
+{% include "_gnb_operations.html" %}
+
+<section class="operations-workspace-panel" id="configuration" data-workspace-panel="configuration">
+  <div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><h2 class="h4">{{ component_id }} configuration</h2><span class="badge text-bg-secondary align-self-start">{{ component_config.status }}</span></div>
+  <details class="ui-help mb-2"><summary>Configuration scope</summary><p>This is the component-reported effective startup configuration. O1-managed radio configuration is a separate NE-owned layer; neither view invents missing values.</p></details>
+  <div class="d-flex gap-2 mb-3">
+    <a class="btn btn-sm btn-outline-info" href="/targets/{{ component_id }}/cm">Component O1 CM</a>
+    <span class="small text-secondary align-self-center">The startup document is installed from the NF deployment package (O2) and is not edited through the SMO.</span>
+  </div>
+  {% if component_config.error %}<div class="alert alert-warning">{{ component_config.error }}</div>{% endif %}
+  {% if component_config.groups %}
+  <details class="ui-help mb-3"><summary>Snapshot details</summary>Collected {{ component_config.last_poll }} · generated {{ component_config.generated_at }}<br>Digest <span class="mono text-break">{{ component_config.digest }}</span></details>
+  {% include "_configuration_fields.html" with c=component_config %}
+  {% else %}<div class="empty-card">No matching effective configuration document is available for this component.</div>{% endif %}
+</section>
+
+<section class="operations-workspace-panel" id="diagnostics" data-workspace-panel="diagnostics">
+  <h2 class="h4 mb-3">{{ component_id }} diagnostics</h2>
+  <div class="alert alert-secondary small">Log files, packet capture, and tshark decoding stay on the owning component machine. These controls use its canonical authenticated maintenance endpoint. Opening this workspace does not change log levels, capture state, or process lifecycle.</div>
+  {% if component_local_config_path %}<a class="btn btn-sm btn-primary mb-3" href="{{ component_path }}/log-control">Open live log control</a>{% else %}<div class="empty-card mb-3">No local maintenance endpoint is configured for this component.</div>{% endif %}
+  {% if component_config.capture_enabled %}
+  <div class="card"><div class="card-body"><h3 class="h6">Configured packet-capture streams</h3><div class="d-flex flex-wrap gap-2 mb-3">{% for stream in component_config.capture_streams %}<span class="badge text-bg-secondary mono">{{ stream }}</span>{% empty %}<span class="small text-secondary">No streams configured</span>{% endfor %}</div>{% if component_local_config_path %}<a class="btn btn-sm btn-outline-info" href="{{ component_local_config_path }}capture/">Open local capture and tshark</a>{% endif %}</div></div>
+  {% else %}<div class="empty-card">Packet capture is not enabled in an observed effective configuration.</div>{% endif %}
+</section>
+<script src="/static/gnb-configuration.js"></script>
+<script src="/static/workspace-tabs.js"></script>
+{% endblock %}

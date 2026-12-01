@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "mmt.gnb.aws-install-host/v1",
+  "profile": "mmt-admin",
+  "region": "us-east-1",
+  "availabilityZone": "us-east-1c",
+  "instanceName": "gnb-install-host-1",
+  "projectTag": "mmt-studio-gnb",
+  "instanceType": "c6i.4xlarge",
+  "baseAMI": "REPLACE_WITH_REVIEWED_UBUNTU_24_04_AMI_ID",
+  "imageOwner": "REPLACE_WITH_EXPECTED_12_DIGIT_OWNER",
+  "architecture": "x86_64",
+  "rootDeviceName": "/dev/sda1",
+  "rootVolumeGB": 200,
+  "rootVolumeType": "gp3",
+  "deleteOnTermination": false,
+  "encrypted": true,
+  "subnetId": "REPLACE_WITH_SUBNET_ID",
+  "securityGroupId": "REPLACE_WITH_REVIEWED_SECURITY_GROUP_ID",
+  "keyName": "REPLACE_WITH_EXISTING_KEY_NAME",
+  "instanceProfileName": "REPLACE_WITH_LEAST_PRIVILEGE_INSTANCE_PROFILE"
+}

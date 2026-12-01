@@ -1,0 +1,3 @@
+# Contains local lab subscriber credentials and machine-specific overrides.
+rig.env
+oai-peer.env

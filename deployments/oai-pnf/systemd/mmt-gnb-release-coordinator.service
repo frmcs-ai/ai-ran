@@ -1,0 +1,26 @@
+[Unit]
+Description=MMT SMO-domain software release coordinator
+After=network-online.target mmt-o2-deployment-manager.service
+Wants=network-online.target
+Requires=mmt-o2-deployment-manager.service
+
+[Service]
+Type=exec
+User=mmt-gnb
+Group=mmt-gnb
+ExecStart=/usr/local/libexec/mmt-gnb/gnb-release-coordinator -config /etc/mmt-gnb/software-release-coordinator.json
+Restart=on-failure
+RestartSec=2s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/gnb/release-coordinator
+
+[Install]
+WantedBy=multi-user.target

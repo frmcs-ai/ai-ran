@@ -1,0 +1,75 @@
+<!-- templates/logs.html — live structured log viewer -->
+
+<style>
+  .lvl-info  { background: #cce5ff; color: #004085; }
+  .lvl-warn  { background: #fff3cd; color: #856404; }
+  .lvl-error { background: #f8d7da; color: #721c24; }
+  .lvl-debug { background: #e2e3e5; color: #383d41; }
+  .badge-lvl { padding: 2px 8px; border-radius: 3px; font-size: 11px;
+               font-weight: 500; font-family: monospace; }
+  .btn-clear { font-size: 12px; }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h4 mb-0">Logs ({{ entries|length }} of {{ limit }})</h2>
+  <div class="d-flex gap-2">
+    <div class="btn-group btn-group-sm" role="group">
+      <a class="btn btn-outline-secondary" href="?limit=50">50</a>
+      <a class="btn btn-outline-secondary" href="?limit=200">200</a>
+      <a class="btn btn-outline-secondary" href="?limit=1000">1000</a>
+    </div>
+    <a class="btn btn-sm btn-outline-warning" href="/local-config/log-storage/">Clear / manage logs</a>
+  </div>
+</div>
+
+{% if file_path %}
+<div class="alert alert-secondary small d-flex justify-content-between py-2">
+  <div>
+    Disk file: <code>{{ file_path }}</code> &middot; {{ file_size }} bytes
+  </div>
+  <div class="text-muted">
+    <code>tail -f {{ file_path }}</code>
+  </div>
+</div>
+{% endif %}
+
+<form method="GET" class="d-flex gap-2 mb-3">
+  <input type="hidden" name="limit" value="{{ limit }}">
+  <select name="module" class="form-select form-select-sm" style="max-width:200px">
+    <option value="">All modules</option>
+    {% for m in modules %}
+    <option value="{{ m }}" {% if m == filterModule %}selected{% endif %}>{{ m }}</option>
+    {% endfor %}
+  </select>
+  <select name="level" class="form-select form-select-sm" style="max-width:160px">
+    <option value="">All levels</option>
+    <option value="DEBUG" {% if filterLevel == "DEBUG" %}selected{% endif %}>DEBUG</option>
+    <option value="INFO"  {% if filterLevel == "INFO"  %}selected{% endif %}>INFO</option>
+    <option value="WARN"  {% if filterLevel == "WARN"  %}selected{% endif %}>WARN</option>
+    <option value="ERROR" {% if filterLevel == "ERROR" %}selected{% endif %}>ERROR</option>
+  </select>
+  <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+  {% if filterModule or filterLevel %}
+  <a href="?limit={{ limit }}" class="btn btn-sm btn-outline-secondary">Clear filters</a>
+  {% endif %}
+</form>
+
+{% if entries %}
+<table class="table table-sm table-hover">
+  <thead><tr><th>At</th><th>Level</th><th>Module</th><th>Message</th></tr></thead>
+  <tbody>
+    {% for e in entries %}
+    <tr>
+      <td><code class="small">{{ e.at }}</code></td>
+      <td><span class="badge-lvl lvl-{{ e.level|lower }}">{{ e.level }}</span></td>
+      <td><code class="small">{{ e.module }}</code></td>
+      <td>{{ e.message }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="alert alert-light text-center">
+  No log entries to display{% if filterModule or filterLevel %} for the current filter{% endif %}.
+</div>
+{% endif %}

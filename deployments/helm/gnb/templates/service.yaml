@@ -1,0 +1,25 @@
+{{/* Copyright (c) 2026 MakeMyTechnology. All rights reserved. */}}
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+{{- $ctx := merge (dict "Component" $name "Bin" $c.bin) $ }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  # Bare "<release>-<nf>" name — the configs resolve peers by this
+  # exact DNS label, so the Service name is the contract.
+  name: {{ include "gnb.fullname" $ctx }}
+  labels:
+    {{- include "gnb.labels" $ctx | nindent 4 }}
+spec:
+  selector:
+    {{- include "gnb.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    {{- range $c.ports }}
+    - name: {{ .name }}
+      port: {{ .port }}
+      targetPort: {{ .port }}
+      protocol: {{ .protocol }}
+    {{- end }}
+{{- end }}
+{{- end }}

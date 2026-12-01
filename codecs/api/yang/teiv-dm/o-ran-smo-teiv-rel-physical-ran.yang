@@ -1,0 +1,130 @@
+module o-ran-smo-teiv-rel-physical-ran { 
+  yang-version 1.1; 
+  namespace "urn:o-ran:smo-teiv-rel-physical-ran"; 
+  prefix or-teiv-rel-phyran; 
+ 
+  import o-ran-smo-teiv-common-yang-types {prefix or-teiv-types; } 
+ 
+  import o-ran-smo-teiv-common-yang-extensions {prefix or-teiv-yext; } 
+ 
+  organization "O-RAN Alliance"; 
+ 
+  contact 
+    "www.o-ran.org"; 
+ 
+  description 
+    "Physical to RAN Logical topology domain model. 
+ 
+    This model contains the topology relationship between the 
+ 
+physical domain and the RAN domain. 
+ 
+    Licensed under the Standards Collaboration 
+    Copyright License Version 1.0 (the \"License\"); 
+    You may not use this file except in compliance with the License. 
+    You may obtain a copy of the License at 
+    https://www.o-ran.org/sccl"; 
+ 
+  revision "2025-11-19" { 
+    description "Replaced O-RAN Alliance License with SCCL License as per OSARP."; 
+    or-teiv-yext:label 1.0.1; 
+    reference "O-RAN.WG10.TS.TE&IV-DM.0-R005-v04.00"; 
+  } 
+   
+  revision "2025-02-10" { 
+      description "Initial revision."; 
+      or-teiv-yext:label 1.0.0; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R004-v02.00"; 
+  } 
+ 
+  or-teiv-yext:domain REL_PHYSICAL_RAN; 
+ 
+  or-teiv-yext:biDirectionalTopologyRelationship PHYSICALAPPLIANCE_SERVES_ODUFUNCTION { // 1..n to 1..m 
+   
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+    description "The aSide of this relationship is an instance of the PhysicalAppliance type. 
+    The bSide of this relationship is an instance of the ODUFunction type."; 
+ 
+    leaf-list served-oduFunction { 
+        type instance-identifier; 
+        description "ODUFunction served by PhysicalAppliance."; 
+        or-teiv-yext:aSide or-teiv-physical:PhysicalAppliance;  
+    } 
+ 
+    leaf-list serving-physicalAppliance { 
+
+ 
+ 
+ 
+ 
+        type instance-identifier; 
+        description "PhysicalAppliance serving ODUFunction."; 
+        or-teiv-yext:bSide or-teiv-ran:ODUFunction; 
+    } 
+  } 
+ 
+  or-teiv-yext:biDirectionalTopologyRelationship PHYSICALAPPLIANCE_SERVES_OCUCPFUNCTION { // 1..n to 1..m 
+ 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+    description "The aSide of this relationship is an instance of the PhysicalAppliance type.  
+    The bSide of this relationship is an instance of the OCUCPFunction type."; 
+ 
+    leaf-list served-ocucpFunction { 
+        type instance-identifier; 
+        description "OCUCPFunction served by PhysicalAppliance."; 
+        or-teiv-yext:aSide or-teiv-physical:PhysicalAppliance;  
+    } 
+ 
+    leaf-list serving-physicalAppliance { 
+        type instance-identifier; 
+        description "PhysicalAppliance serving OCUCPFunction."; 
+        or-teiv-yext:bSide or-teiv-ran:OCUCPFunction; 
+    } 
+  } 
+ 
+  or-teiv-yext:biDirectionalTopologyRelationship PHYSICALAPPLIANCE_SERVES_OCUUPFUNCTION { // 1..n to 1..m 
+ 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+    description "The aSide of this relationship is an instance of the PhysicalAppliance type. 
+        The bSide of this relationship is an instance of the OCUUPFunction type."; 
+ 
+    leaf-list served-ocuupFunction { 
+        type instance-identifier; 
+        description "OCUUPFunction served by PhysicalAppliance."; 
+        or-teiv-yext:aSide or-teiv-physical:PhysicalAppliance;   
+    } 
+ 
+    leaf-list serving-physicalAppliance { 
+        type instance-identifier; 
+        description "PhysicalAppliance serving OCUUPFunction."; 
+        or-teiv-yext:bSide or-teiv-ran:OCUUPFunction; 
+    } 
+  } 
+ 
+  or-teiv-yext:biDirectionalTopologyRelationship PHYSICALAPPLIANCE_SERVES_NEARRTRICFUNCTION { // 1..n to 1..m 
+ 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+    description "The aSide of this relationship is an instance of the PhysicalAppliance type. 
+        The bSide of this relationship is an instance of the NearRTRICFunction type."; 
+ 
+    leaf-list served-nearRTRICFunction { 
+        type instance-identifier; 
+        description "NearRTRICFunction served by PhysicalAppliance."; 
+        or-teiv-yext:aSide or-teiv-physical:PhysicalAppliance;    
+    } 
+ 
+    leaf-list serving-physicalAppliance { 
+        type instance-identifier; 
+        description "PhysicalAppliance serving NearRTRICFunction."; 
+        or-teiv-yext:bSide or-teiv-ran:NearRTRICFunction;  
+    } 
+  } 
+}

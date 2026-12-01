@@ -1,0 +1,72 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Non-RT RIC · Intents</h1>
+{% include "_nonrtric_tabs.html" with subactive="intents" %}
+<p class="text-secondary small mt-2">
+  An intent is realised as one A1 policy on every Near-RT RIC
+  (<code>PUT /A1-P/v2/policytypes/{policyTypeId}/policies/intent-{id}</code>,
+  O-RAN.WG2.TS.A1AP clause 5.2.4.3). The policy type is an identifier
+  from O-RAN.WG2.TS.A1TD clause 7.2 and the policy object must be valid
+  against that type's schema, which the producer enforces; see the
+  <a href="/nonrtric/policytypes">policy types</a> each RIC offers.
+</p>
+
+<div class="card mt-3 mb-3">
+  <div class="card-body">
+    <h2 class="h6 mb-3">Create intent</h2>
+    <form method="post" action="/nonrtric/intents">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="id">Intent ID</label>
+          <input type="text" class="form-control" id="id" name="id" data-complete-placeholder placeholder="qos-cell-east-1" required>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="policy_type_id">Policy type identifier (A1TD)</label>
+          <input type="text" class="form-control font-monospace" id="policy_type_id" name="policy_type_id" data-complete-placeholder placeholder="ORAN_QoSTarget_6.0.1" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="params">Policy object (JSON, per the type's policy schema)</label>
+          <textarea class="form-control font-monospace" id="params" name="params" rows="4" required
+                    data-complete-placeholder placeholder='{"scope":{"qosId":{"5qI":1}},"qosObjectives":{"priorityLevel":10}}'></textarea>
+        </div>
+        <div class="col-12">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Create intent</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if intents %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr>
+        <th>ID</th><th>Policy type</th><th>Policy ID</th><th>Policy object</th><th>Created</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for i in intents %}
+        <tr>
+          <td class="mono fw-semibold">{{ i.id }}</td>
+          <td class="mono">{{ i.policy_type_id }}</td>
+          <td class="mono">{{ i.policy_id }}</td>
+          <td class="mono small">{{ i.params }}</td>
+          <td class="mono small text-secondary">{{ i.created_at }}</td>
+          <td>
+            <form method="post" action="/nonrtric/intents/{{ i.id }}/delete"
+                  onsubmit="return confirm('Delete intent {{ i.id }} and its policy on every RIC?');" class="d-inline">
+              <button class="btn btn-sm btn-outline-danger" type="submit">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No intents registered.</div>
+{% endif %}
+{% endblock %}

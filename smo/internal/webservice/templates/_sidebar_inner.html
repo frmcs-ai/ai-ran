@@ -1,0 +1,13 @@
+<nav class="nav flex-column p-2 gap-1">
+  {% for grp in nav %}
+    {% if grp.group != "Operations" %}<details class="sidebar-group" {% for it in grp.items %}{% if it.key == active %}open{% endif %}{% endfor %}><summary>{{ grp.group }}</summary>{% endif %}
+    {% for it in grp.items %}
+      <a href="{{ it.href }}"
+         class="nav-link d-flex align-items-center gap-2 rounded px-2 py-1 {% if it.key == active %}active bg-primary text-white{% else %}text-body{% endif %}">
+        <i class="bi {{ it.icon }}"></i>
+        <span>{{ it.label }}</span>
+      </a>
+    {% endfor %}
+    {% if grp.group != "Operations" %}</details>{% endif %}
+  {% endfor %}
+</nav>

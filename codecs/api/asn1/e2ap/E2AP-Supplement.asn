@@ -1,0 +1,38 @@
+-- ASN1START
+-- **************************************************************
+-- Spec-gap workaround for O-RAN.WG3.TS.E2AP-R004-v08.00.
+--
+-- E2AP-PDU-Contents IMPORTS TNLCapacityIndicator and
+-- HardwareLoadIndicator FROM E2SM-COMMON-IEs, but neither type is
+-- defined in the E2SM-R004 v07.00 umbrella spec. Definitions below
+-- mirror the equivalent 3GPP F1AP types (TS 38.473) with the F1AP-
+-- specific iE-Extensions field removed (E2SM does not use the F1AP
+-- extension framework).
+--
+-- Remove this file once O-RAN ships a coherent E2SM-COMMON-IEs that
+-- defines these types.
+-- **************************************************************
+
+E2AP-Supplement {
+iso(1) identified-organization(3) dod(6) internet(1) private(4) enterprise(1) 53148 e2(1) version2 (2) e2ap(1) e2ap-Supplement (99) }
+
+DEFINITIONS AUTOMATIC TAGS ::=
+
+BEGIN
+
+TNLCapacityIndicator ::= SEQUENCE {
+    dLTNLOfferedCapacity   INTEGER (1.. 16777216, ...),
+    dLTNLAvailableCapacity INTEGER (0.. 100, ...),
+    uLTNLOfferedCapacity   INTEGER (1.. 16777216, ...),
+    uLTNLAvailableCapacity INTEGER (0.. 100, ...),
+    ...
+}
+
+HardwareLoadIndicator ::= SEQUENCE {
+    dLHardwareLoadIndicator INTEGER (0..100, ...),
+    uLHardwareLoadIndicator INTEGER (0..100, ...),
+    ...
+}
+
+END
+-- ASN1STOP

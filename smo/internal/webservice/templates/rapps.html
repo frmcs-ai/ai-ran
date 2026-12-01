@@ -1,0 +1,122 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">rApps (R1 surface)</h1>
+<p class="text-secondary small">
+  Per O-RAN.WG2.R1-GAP. rApps register with the SMO, subscribe to
+  R1 service categories, and consume events the SMO fans out
+  (alarms, policy status, intents, topology, EI).
+</p>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header py-2">
+        <strong>Registered</strong> · {{ rapps|length }}
+      </div>
+      {% if rapps %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr>
+            <th>Name</th><th>Services</th><th>Events</th><th>Dropped</th><th>Since</th><th></th>
+          </tr></thead>
+          <tbody>
+            {% for r in rapps %}
+            <tr>
+              <td class="fw-semibold">{{ r.name }} <span class="text-secondary small">#{{ r.id }}</span></td>
+              <td>{% for s in r.services %}<span class="badge text-bg-info me-1">{{ s }}</span>{% endfor %}</td>
+              <td class="mono">{{ r.events }}</td>
+              <td>{% if r.dropped %}<span class="badge text-bg-warning">{{ r.dropped }}</span>{% else %}<span class="text-secondary">0</span>{% endif %}</td>
+              <td class="mono small">{{ r.created_at }}</td>
+              <td>
+                <form method="post" action="/rapps/{{ r.id }}/unregister" onsubmit="return confirm('Unregister {{ r.name }}?');">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Unregister"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-card m-3">No rApps registered. Use the form on the right to register one.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header py-2">
+        <strong>Recent events</strong> · last {{ recent|length }}
+      </div>
+      {% if recent %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead><tr>
+            <th>At</th><th>Service</th><th>Type</th><th>Subs</th><th>Body</th>
+          </tr></thead>
+          <tbody>
+            {% for e in recent %}
+            <tr>
+              <td class="mono small">{{ e.at }}</td>
+              <td><span class="badge text-bg-secondary">{{ e.service }}</span></td>
+              <td class="mono">{{ e.type }}</td>
+              <td>{{ e.subscribers }}</td>
+              <td class="mono small text-secondary text-truncate" style="max-width:32rem;">{{ e.body }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-card m-3">
+        <i class="bi bi-broadcast me-2"></i>No events published yet.
+        Producers (alarms, policy status, intents, heartbeats) appear
+        here when the SMO emits them; you can also <strong>Publish
+        test event</strong> from the form on the right.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header py-2"><strong>Register</strong></div>
+      <div class="card-body">
+        <form method="post" action="/rapps/register">
+          <div class="mb-2">
+            <label class="form-label small mb-1">Name</label>
+            <input type="text" name="name" class="form-control form-control-sm" data-complete-placeholder placeholder="my-rapp" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Services (comma-separated)</label>
+            <input type="text" name="services" class="form-control form-control-sm font-monospace" value="alarms,policy-authoring,topology">
+            <div class="form-text small">Known: {% for s in services %}<code class="me-1">{{ s }}</code>{% endfor %}</div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-lg me-1"></i>Register rApp</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-2"><strong>Publish test event</strong></div>
+      <div class="card-body">
+        <form method="post" action="/rapps/publish">
+          <div class="mb-2">
+            <label class="form-label small mb-1">Service</label>
+            <select name="service" class="form-select form-select-sm">
+              {% for s in services %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Type</label>
+            <input type="text" name="type" class="form-control form-control-sm font-monospace" value="test">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Body</label>
+            <textarea name="body" rows="3" class="form-control form-control-sm font-monospace" data-complete-placeholder placeholder='{"hello":"world"}'>{"hello":"world"}</textarea>
+          </div>
+          <button type="submit" class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-broadcast me-1"></i>Publish</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

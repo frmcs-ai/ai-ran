@@ -1,0 +1,160 @@
+<section id="operations" data-gnb-id="{{ gnb_id }}" data-component-id="{{ component_id }}" data-component-base="/gnb/{{ gnb_id }}/components" data-endpoint="{% if component_workspace %}{{ component_path }}{% else %}/gnb/{{ gnb_id }}{% endif %}/operations.json" data-logs-endpoint="{% if component_workspace %}{{ component_path }}{% else %}/gnb/{{ gnb_id }}{% endif %}/logs.json" data-config-endpoint="/gnb/{{ gnb_id }}/configuration" data-refresh-ms="{{ ops_refresh_ms }}">
+  <div id="ops-refresh-error" class="alert alert-danger d-none" role="alert"></div>
+  {% if component_workspace %}
+  <div id="ops-component-unobserved" class="alert alert-warning small{% if component_observed %} d-none{% endif %}">No matching operational snapshot is available. Canonical membership is known; runtime health is not.</div>
+  <div class="gnb-ops mb-4 operations-workspace-panel" id="summary" data-workspace-panel="summary">
+    <div class="ops-section-heading" tabindex="0" role="group" aria-label="Component summary heading"><h2>{{ component_id }} summary</h2><span class="ops-scope-chip">Component scope</span><a class="btn btn-sm btn-outline-info" href="{{ component_path }}/operations.json">JSON</a><button class="btn btn-sm btn-primary" type="button" id="ops-refresh">Refresh</button></div>
+    <details class="ui-help mb-2"><summary>Scope and configuration</summary><p>Only this component's snapshots and log records appear here. Configuration edits are validated and persisted by the owning component; startup changes require its controlled restart.</p></details>
+    <div class="row g-3 mb-3"><div class="col-sm-4"><div class="ops-stat"><span class="ops-stat-label">Observed components</span><strong id="ops-total">{{ ops_total }}</strong></div></div><div class="col-sm-4"><div class="ops-stat"><span class="ops-stat-label">Healthy observations</span><strong><span id="ops-healthy">{{ ops_healthy }}</span>/<span id="ops-health-total">{{ ops_total }}</span></strong></div></div><div class="col-sm-4"><div class="ops-stat"><span class="ops-stat-label">Reported faults</span><strong id="ops-fault-count">{{ ops_faults|length }}</strong></div></div></div>
+    <details class="ui-help mt-2"><summary>Managed identities</summary><dl class="row small mb-0"><dt class="col-sm-3">Expected ManagedElement</dt><dd class="col-sm-9 mono">{{ component_expected_me }}</dd><dt class="col-sm-3">Expected function ID</dt><dd class="col-sm-9 mono">{{ component_expected_function }}</dd></dl></details>
+    <div class="mt-3" id="ops-selected-component">{% for c in ops_components %}{% include "_gnb_component_card.html" %}{% endfor %}</div>
+  </div>
+  {% else %}
+  <div class="gnb-ops mb-4 operations-workspace-panel" data-workspace-panel="summary">
+    <div class="ops-section-heading" tabindex="0" role="group" aria-label="gNB summary heading">
+      <h2>Execution and management relationships</h2><span class="ops-scope-chip">Logical gNB ownership</span><span class="ops-heading-note">Last assembled {{ ops_last_refresh|default:"n/a" }}</span>
+      <a class="btn btn-sm btn-outline-info" href="/gnb/{{ gnb_id }}/operations.json"><i class="bi bi-braces me-1"></i>JSON</a><button class="btn btn-sm btn-primary" type="button" id="ops-refresh"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+    </div>
+    <details class="ui-help mb-3"><summary>gNB ownership and shared services</summary><p>CU-CP, CU-UP, and DU are owned by this logical gNB. SMO and Near-RT RIC manage multiple gNBs and appear only as explicit relationships with links to their own workspaces.</p></details>
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-xl-3"><div class="ops-stat"><span class="ops-stat-label">Execution components</span><strong id="ops-total">{{ ops_total }}</strong></div></div>
+      <div class="col-6 col-xl-3"><div class="ops-stat ok"><span class="ops-stat-label">Execution healthy</span><strong><span id="ops-healthy">{{ ops_healthy }}</span>/<span id="ops-health-total">{{ ops_total }}</span></strong></div></div>
+      <div class="col-6 col-xl-3"><div class="ops-stat relationship"><span class="ops-stat-label">Relationships</span><strong><span id="ops-relationship-healthy">{{ ops_relationship_healthy }}</span>/<span id="ops-relationship-total">{{ ops_relationship_total }}</span></strong></div></div>
+      <div class="col-6 col-xl-3"><div class="ops-stat info"><span class="ops-stat-label">gNB active faults</span><strong id="ops-fault-count">{{ ops_faults|length }}</strong></div></div>
+    </div>
+    <div class="ops-section-heading" tabindex="0" role="group" aria-label="Shared-service relationships heading"><h3>Managing SMO and associated RIC domains</h3><span class="ops-heading-note">Relationship is configuration-owned</span></div>
+    <div class="ops-relationship-grid" id="ops-relationships">
+      {% for r in ops_relationships %}
+      <article class="ops-relationship scope-{{ r.scope }} {% if r.healthy %}is-healthy{% else %}is-attention{% endif %}">
+        <div class="d-flex justify-content-between align-items-start gap-2"><div><div class="fw-semibold">{{ r.name }}</div><div class="small text-secondary text-uppercase">{{ r.role }}</div></div><span class="status-dot"><span></span>{{ r.status }}</span></div>
+        <div class="mt-3 d-flex justify-content-between align-items-center gap-2"><span class="badge ops-scope-badge">{{ r.scope_label }}</span><span class="small">{{ r.gnb_count }} associated gNB{% if r.gnb_count != 1 %}s{% endif %}</span></div>
+        <div class="mono small text-secondary mt-2">{{ r.gnb_ids|default:"Estate only" }}</div><div class="ops-component-meta"><span>{{ r.latency }}</span><span>{{ r.last_poll }}</span></div>
+        {% if r.error %}<div class="small text-warning mt-2 text-break">{{ r.error }}</div>{% endif %}
+        <a class="small mt-2 d-inline-block" href="{% if r.scope == "ric-domain" %}/operations/ric/{{ r.name }}{% else %}/operations/smo/{{ r.name }}{% endif %}">Open {{ r.scope_label }} workspace <i class="bi bi-arrow-right"></i></a>
+      </article>
+      {% empty %}<div class="empty-card"><i class="bi bi-link-45deg me-2"></i>No SMO or RIC relationship is associated with this gNB.</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="gnb-ops mb-4 operations-workspace-panel" data-workspace-panel="components">
+    <div class="ops-section-heading" tabindex="0" role="group" aria-label="Execution components heading"><h2>CU and DU components</h2><span class="ops-scope-chip">gNB execution plane</span><a class="small" href="/gnb/{{ gnb_id }}/configuration">Full effective configuration <i class="bi bi-arrow-right"></i></a></div>
+    <div class="workspace-subtabs mb-3" id="ops-component-tabs" aria-label="gNB component instances">
+      <a class="active" href="/gnb/{{ gnb_id }}#components" data-component-tab="">All components</a>
+      {% for c in ops_components %}<a href="/gnb/{{ gnb_id }}/components/{{ c.name }}" data-component-tab="{{ c.name }}"><span class="text-uppercase">{{ c.role }}</span> · {{ c.name }}</a>{% endfor %}
+    </div>
+    <div id="ops-component-panels">
+      <div class="ops-component-grid" data-component-panel="">{% for c in ops_components %}{% include "_gnb_component_card.html" %}{% empty %}<div class="empty-card"><i class="bi bi-cpu me-2"></i>No CU/DU execution component is explicitly associated with this gNB.</div>{% endfor %}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="gnb-ops mb-4 operations-workspace-panel" id="ues" data-workspace-panel="ues">
+    <div class="ops-section-heading" tabindex="0" role="group" aria-label="Observed UEs heading"><h2>Observed UEs</h2><span class="ops-scope-chip">CU/DU bounded log window</span><span class="ops-heading-note">Structured log identities only · not current attachment status.</span></div>
+    <div class="card"><div class="table-responsive ops-table-scroll"><table class="table table-sm table-hover mb-0 align-middle"><thead><tr><th>UE / RNTI</th><th>Cell</th><th>CU/DU identifiers</th><th>Session / bearers</th><th>Components</th><th>Last seen</th></tr></thead><tbody id="ops-ue-body">
+      {% for ue in ops_ues %}<tr><td class="mono small">UE {{ ue.ue_id|default:"-" }} · RNTI {{ ue.rnti|default:"-" }}</td><td class="mono small">{{ ue.cell_id|default:"-" }}</td><td class="mono small">CU-F1 {{ ue.cu_ue_f1ap_id|default:"-" }} · DU-F1 {{ ue.du_ue_f1ap_id|default:"-" }} · NGAP {{ ue.ran_ue_ngap_id|default:"-" }}</td><td class="mono small">PDU {{ ue.pdu_session_id|default:"-" }} · SRB {{ ue.srb_id|default:"-" }} · DRB {{ ue.drb_id|default:"-" }}</td><td class="small">{{ ue.components }}</td><td class="mono small text-nowrap">{{ ue.last_seen }}</td></tr>{% empty %}<tr><td colspan="6" class="text-secondary text-center py-4">No structured UE entities are present in the retained CU/DU log window.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  </div>
+
+  <div class="gnb-ops mb-4 operations-workspace-panel" id="interfaces" data-workspace-panel="interfaces">
+    <div class="ops-section-heading" tabindex="0" role="group" aria-label="Interfaces heading"><h2>CU/DU interfaces</h2><span class="ops-scope-chip">Structured association events</span></div>
+    <section class="card mb-3" aria-labelledby="ops-connection-title">
+      <div class="card-header d-flex justify-content-between flex-wrap gap-2"><h3 id="ops-connection-title" class="h6 mb-0">Observed connection map</h3><span id="ops-connection-count" class="small text-secondary" role="status">Waiting for snapshot</span></div>
+      <div class="card-body">
+        <p class="small text-secondary mb-2">Component → reported peer. Select an interface for evidence. Lines show the last reported state in the retained log window, not packet flow or proof that Setup completed. Peer labels are not inferred deployment identities.</p>
+        <div class="ops-connection-legend mb-3" aria-label="Connection state legend"><span class="connection-connected">● Connected</span><span class="connection-connecting">◌ Connecting</span><span class="connection-down">× Down</span><span class="connection-unknown">◇ Other / unknown</span><span class="connection-stale">┄ Last-known / reporting unavailable</span></div>
+        <div id="ops-connection-warning" class="alert alert-warning small d-none" role="status"></div>
+        <div id="ops-connection-map"><p class="small text-secondary mb-0">Loading reported connections…</p></div>
+        <noscript><p class="small text-secondary">Enable JavaScript for the updating diagram. The interface details below remain available.</p></noscript>
+        <section id="ops-connection-evidence" class="ops-connection-evidence d-none" aria-labelledby="ops-connection-evidence-title"><h4 id="ops-connection-evidence-title" class="h6">Selected connection evidence</h4><dl id="ops-connection-fields" class="mb-0"></dl></section>
+      </div>
+    </section>
+    <h3 class="h6">Interface details · last reported states</h3>
+    <div class="card"><div class="table-responsive ops-table-scroll"><table class="table table-sm table-hover mb-0 align-middle"><thead><tr><th>Component</th><th>Interface</th><th>State</th><th>Transport</th><th>Peer / association</th><th>Procedure / event</th><th>Endpoints</th><th>Last seen</th></tr></thead><tbody id="ops-interface-body">
+      {% for interface in ops_interfaces %}<tr><td><span class="badge text-bg-secondary">{{ interface.component }}</span> / <span class="small text-secondary text-uppercase">{{ interface.role }}</span></td><td class="mono">{{ interface.interface }}</td><td><span class="badge {% if interface.state == "connected" %}text-bg-success{% elif interface.state == "down" %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ interface.state }}</span></td><td class="mono small">{{ interface.transport }}</td><td class="mono small">{{ interface.peer_node|default:"-" }} · {{ interface.association_id|default:"-" }}</td><td class="mono small">{{ interface.procedure|default:"-" }} · {{ interface.event }}</td><td class="mono small">{{ interface.local_endpoint|default:"-" }} → {{ interface.remote_endpoint|default:"-" }}</td><td class="mono small text-nowrap">{{ interface.last_seen }}</td></tr>{% empty %}<tr><td colspan="8" class="text-secondary text-center py-4">No structured CU/DU association events are present in the retained log window.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  </div>
+
+  <div class="gnb-ops mb-4 operations-workspace-panel" id="ops-kpis" data-workspace-panel="kpis">
+    <div class="ops-section-heading" tabindex="0" role="group" aria-label="KPIs heading">
+      <h2>{% if component_workspace %}{{ component_id }}{% else %}gNB{% endif %} KPIs</h2>
+      <span class="ops-scope-chip">CU/DU execution scope</span>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex justify-content-between"><span>Latest KPIs</span><span class="text-secondary small">selected execution scope only</span></div>
+      <div class="table-responsive ops-table-scroll"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Component</th><th>Metric</th><th class="text-end">Value</th></tr></thead><tbody id="ops-kpi-body">
+        {% for k in ops_kpis %}<tr><td><span class="badge text-bg-secondary">{{ k.component }}</span></td><td class="mono text-break">{{ k.name }}</td><td class="mono text-end">{{ k.value }}</td></tr>{% empty %}<tr><td colspan="3" class="text-secondary text-center py-4">No gNB KPI samples received</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+  </div>
+
+  <div class="gnb-ops mb-4 operations-workspace-panel" id="ops-faults" data-workspace-panel="faults">
+    <div class="ops-section-heading" tabindex="0" role="group" aria-label="Faults heading">
+      <h2>{% if component_workspace %}{{ component_id }}{% else %}gNB{% endif %} faults</h2>
+      <span class="ops-scope-chip">CU/DU execution scope</span>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex justify-content-between"><span>Reported faults</span><span class="text-secondary small">selected execution scope only</span></div>
+      <div class="table-responsive ops-table-scroll"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Severity</th><th>Component</th><th>Source</th><th>Problem</th><th>Last seen</th></tr></thead><tbody id="ops-fault-body">
+        {% for f in ops_faults %}<tr><td><span class="badge sev-{{ f.severity|lower }}">{{ f.severity }}</span></td><td>{{ f.component }}</td><td class="mono small">{{ f.source|default:"n/a" }}</td><td>{{ f.problem }}</td><td class="mono small text-nowrap">{{ f.at }}</td></tr>{% empty %}<tr><td colspan="5" class="text-success text-center py-4"><i class="bi bi-check-circle me-1"></i>No active gNB faults</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+  </div>
+
+  <div class="gnb-ops mb-4 operations-workspace-panel" id="ops-logs" data-workspace-panel="logs">
+    <div class="card">
+      <div class="card-header ops-log-heading" tabindex="0" aria-label="Log view heading">
+        <h2>{% if component_workspace %}{{ component_id }} live logs{% else %}gNB execution logs{% endif %}</h2>
+        {% if component_workspace %}<a class="btn btn-sm btn-outline-warning" href="{{ component_path }}/log-storage">Clear / manage logs</a>{% endif %}
+        <button class="btn btn-sm btn-outline-warning" type="button" id="ops-log-pause" aria-pressed="false" title="Stop the live tail from replacing the rows; Resume continues">Pause</button>
+        <span class="ops-log-heading-status" id="ops-log-sort-status" aria-live="polite">Seq: highest first · latest matching records</span>
+      </div>
+    {% if not component_workspace %}<div class="workspace-subtabs mx-3 mt-3 mb-0" id="ops-log-role-tabs" aria-label="gNB log component roles">
+      <button class="active" type="button" data-log-role="">All gNB logs</button>
+      <button type="button" data-log-role="o-cu-cp">CU-CP</button>
+      <button type="button" data-log-role="o-cu-up">CU-UP</button>
+      <button type="button" data-log-role="o-du">DU</button>
+    </div>{% endif %}
+    <form class="p-3 border-bottom" id="ops-log-filters">
+      <input type="hidden" id="ops-log-role" name="role" value="">
+      <div class="row g-2" data-log-primary-filters>
+        {% if not component_workspace %}<div class="col-6 col-xl-2"><label class="form-label small mb-1" for="ops-log-component">Component</label><select class="form-select form-select-sm" id="ops-log-component" name="component"><option value="">All components</option>{% for value in ops_log_facets.Components %}<option value="{{ value }}">{{ value }}</option>{% endfor %}</select></div>{% endif %}
+        <div class="col-6 col-xl-2"><label class="form-label small mb-1" for="ops-log-layer">Layer</label><select class="form-select form-select-sm" id="ops-log-layer" name="layer"><option value="">All layers</option>{% for value in ops_log_facets.Layers %}<option value="{{ value }}">{{ value }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-xl-2"><label class="form-label small mb-1" for="ops-log-module">Module</label><select class="form-select form-select-sm" id="ops-log-module" name="module"><option value="">All modules</option>{% for layer, modules in ops_log_facets.ModulesByLayer %}<optgroup label="{{ layer }}">{% for value in modules %}<option value="{{ value }}">{{ value }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+        <div class="col-6 col-xl-2"><label class="form-label small mb-1" for="ops-log-level">Level</label><select class="form-select form-select-sm" id="ops-log-level" name="level"><option value="">All levels</option><option>DEBUG</option><option>INFO</option><option>WARN</option><option>ERROR</option></select></div>
+        {% for field in ops_log_suggestions %}
+          {% if forloop.Counter <= ops_log_primary_suggestion_count %}{% include "_log_suggestion_field.html" %}{% endif %}
+        {% endfor %}
+      </div>
+      <div class="ops-filter-actions mt-3">
+      <details class="ops-additional-filters" id="ops-log-additional-filters">
+        <summary>Additional filters <span class="badge text-bg-info ms-2 d-none" id="ops-log-additional-count" aria-live="polite"></span><span class="small text-secondary fw-normal ms-3">Applies automatically · collapsed filters remain active</span></summary>
+        <div class="row g-2 mt-1">
+        {% for field in ops_log_suggestions %}
+          {% if forloop.Counter > ops_log_primary_suggestion_count %}{% include "_log_suggestion_field.html" %}{% endif %}
+        {% endfor %}
+        <div class="col-12 col-xl-5"><label class="form-label small mb-1" for="ops-log-query">Message contains</label><input class="form-control form-control-sm" id="ops-log-query" name="q" placeholder="Search message text"></div>
+        <div class="col-4 col-xl-2"><label class="form-label small mb-1" for="ops-log-limit">Rows</label><input class="form-control form-control-sm" id="ops-log-limit" name="limit" type="number" min="1" value="{{ ops_log_default_entries|default:100 }}"></div>
+        </div>
+      <div class="small text-secondary mt-2"><strong>Filter scope:</strong> layers and modules come from this component selection's effective logging policy and retained records. Selecting a layer narrows modules. A configured module may have no emitted records. Identity and association suggestions come only from observed records in the selected layer/module; they are not proof of an attached UE. You may type an exact value even when it is not suggested. Filters change this view, not logging thresholds.</div>
+      </details>
+      <button class="btn btn-sm btn-outline-secondary" type="reset">Clear</button>
+      </div>
+      <div class="small text-danger mt-2 d-none" id="ops-log-error" role="alert"></div>
+    </form>
+      <div class="table-responsive ops-log-scroll"><table class="table table-sm table-hover mb-0 align-middle ops-log-table"><thead class="sticky-top"><tr>
+        <th scope="col" aria-sort="descending" title="The record's sequence number in its component's log ring; a gap between consecutive records of one component means records were overwritten before retrieval or are outside the retained window"><button class="ops-log-sort" type="button" data-log-sort="sequence" disabled>Seq <span data-log-sort-indicator aria-hidden="true">↓</span></button></th>
+        <th scope="col" aria-sort="none" title="Stamped when the record is created in the emitting thread; records from different threads can cross in time, Seq is the ring-entry order"><button class="ops-log-sort" type="button" data-log-sort="time" disabled>Time (local) <span data-log-sort-indicator aria-hidden="true">↕</span></button></th>
+        <th scope="col" aria-sort="none" title="The emitting NF's radio time: the DU stamps the MAC's SFN/slot (latest SLOT.indication) on every record; CU records carry none"><button class="ops-log-sort" type="button" data-log-sort="radio" disabled>SFN/Slot <span data-log-sort-indicator aria-hidden="true">↕</span></button></th>
+        <th scope="col" aria-sort="none"><button class="ops-log-sort" type="button" data-log-sort="level" disabled>Level <span data-log-sort-indicator aria-hidden="true">↕</span></button></th>
+        <th scope="col" aria-sort="none"><button class="ops-log-sort" type="button" data-log-sort="component" disabled>Component / layer / module <span data-log-sort-indicator aria-hidden="true">↕</span></button></th>
+        <th scope="col" aria-sort="none"><button class="ops-log-sort" type="button" data-log-sort="entity" disabled>UE entity <span data-log-sort-indicator aria-hidden="true">↕</span></button></th>
+        <th scope="col" aria-sort="none"><button class="ops-log-sort" type="button" data-log-sort="message" disabled>Message <span data-log-sort-indicator aria-hidden="true">↕</span></button></th>
+      </tr></thead><tbody id="ops-log-body">
+      {% for l in ops_logs %}<tr><td class="mono small text-nowrap">{{ l.sequence }}</td><td class="mono small text-nowrap">{{ l.at }}</td><td class="mono small text-nowrap">{% if l.sfn %}{{ l.sfn }}/{{ l.slot }}{% endif %}</td><td><span class="badge lvl-{{ l.level|lower }}">{{ l.level }}</span></td><td class="ops-log-source text-nowrap"><span class="badge text-bg-secondary">{{ l.component }}</span><span class="mono small"> / {{ l.layer|default:"n/a" }} / {{ l.module|default:"n/a" }}</span></td>
+      <td class="mono small">{% if l.entity %}{% if l.entity.ue_id %}UE {{ l.entity.ue_id }} {% endif %}{% if l.entity.rnti %}RNTI {{ l.entity.rnti }} {% endif %}{% if l.entity.cell_id %}cell {{ l.entity.cell_id }} {% endif %}{% if l.entity.cu_ue_f1ap_id %}CU-F1 {{ l.entity.cu_ue_f1ap_id }} {% endif %}{% if l.entity.du_ue_f1ap_id %}DU-F1 {{ l.entity.du_ue_f1ap_id }} {% endif %}{% if l.entity.ran_ue_ngap_id %}NGAP {{ l.entity.ran_ue_ngap_id }} {% endif %}{% if l.entity.pdu_session_id %}PDU {{ l.entity.pdu_session_id }} {% endif %}{% if l.entity.srb_id %}SRB {{ l.entity.srb_id }} {% endif %}{% if l.entity.drb_id %}DRB {{ l.entity.drb_id }}{% endif %}{% else %}-{% endif %}</td>
+      <td class="ops-message">{{ l.message }}</td></tr>{% empty %}<tr><td colspan="7" class="text-secondary text-center py-4">No gNB log records received</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+  </div>
+</section>
+<script src="/static/gnb-operations.js"></script>

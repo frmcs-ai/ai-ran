@@ -1,0 +1,21 @@
+{{define "content"}}
+{{if .Groups}}
+  {{range .Groups}}
+  <div class="card">
+    <h2>{{.Label}}</h2>
+    <table>
+      <thead><tr><th>Counter</th><th>Value</th></tr></thead>
+      <tbody>
+        {{range .Rows}}
+        <tr><td>{{.Name}}</td><td class="mono">{{.Value}}</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+{{else}}
+<div class="card">
+  <div class="empty">No counters bound.</div>
+</div>
+{{end}}
+{{end}}{{template "_layout" .}}

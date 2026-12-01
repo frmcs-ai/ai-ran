@@ -1,0 +1,14 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+
+apiVersion: 1
+
+providers:
+  - name: mmt-studio-gnb
+    orgId: 1
+    folder: 'mmt-studio-gnb'
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards

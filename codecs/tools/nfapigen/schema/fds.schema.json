@@ -1,0 +1,939 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://makemytechnology.com/schema/fds-1.json",
+  "title": "FAPI Definition Schema (FDS) v1",
+  "description": "Normative format for the declarative FAPI/nFAPI definition files that drive codec generation. FAPI has no published machine-readable schema the way RRC has ASN.1 modules, so this file plays that role for our definitions: it is what makes them checkable rather than merely conventional. Every definition file must validate against exactly one of the file shapes below.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/pduFile"
+    },
+    {
+      "$ref": "#/$defs/msgFile"
+    },
+    {
+      "$ref": "#/$defs/p5File"
+    },
+    {
+      "$ref": "#/$defs/dciFile"
+    },
+    {
+      "$ref": "#/$defs/fapiFile"
+    }
+  ],
+  "$defs": {
+    "wireType": {
+      "description": "Scalar wire types. u24_of_u32 is the low 3 bytes of a u32 member, MSB first.",
+      "enum": [
+        "u8",
+        "u16",
+        "u32",
+        "u24_of_u32"
+      ]
+    },
+    "widthType": {
+      "enum": [
+        "u8",
+        "u16",
+        "u32"
+      ]
+    },
+    "fieldName": {
+      "type": "string",
+      "description": "Canonical field name. lower_snake_case; a trailing digit binds to its word (csi_part1, not csi_part_1). The SCF baseline owns the canonical name -- a vendor profile may alias it for emitted code but may not rename it, because a rename is what makes two transcriptions of the same PDU stop being comparable.",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Where these definitions came from. FAPI definitions are transcribed from reference implementations, not compiled from a normative source, so the reference and its version are part of the definition.",
+      "properties": {
+        "derived_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "NOT_derived_from": {
+          "type": "string"
+        },
+        "captured": {
+          "type": "string"
+        },
+        "verification": {
+          "type": "string"
+        },
+        "transport": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "build_profile": {
+          "type": "string"
+        },
+        "deviations_from_scf": {
+          "type": [
+            "string",
+            "object"
+          ]
+        },
+        "known_vendor_deviations": {
+          "type": "object"
+        },
+        "known_dialect_deviations": {
+          "type": "object"
+        },
+        "action_required": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "field": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "field",
+            "const",
+            "param",
+            "zeros",
+            "array",
+            "bytes",
+            "block",
+            "repeat",
+            "repeat_index",
+            "index",
+            "field_echo",
+            "if",
+            "octets",
+            "skip"
+          ]
+        },
+        "name": {
+          "$ref": "#/$defs/fieldName"
+        },
+        "type": {
+          "$ref": "#/$defs/wireType"
+        },
+        "note": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "param": {
+          "type": "string"
+        },
+        "len": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "block": {
+          "type": "string"
+        },
+        "count": {
+          "type": "string"
+        },
+        "count_pow2": {
+          "type": "boolean"
+        },
+        "count_popcount_of": {
+          "type": "string"
+        },
+        "array": {
+          "type": "string"
+        },
+        "elem_struct": {
+          "type": "string"
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "len_bits_field": {
+          "type": "string"
+        },
+        "cond_field": {
+          "type": "string"
+        },
+        "cond_mask": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "len_field": {
+          "type": "string"
+        },
+        "len_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "align": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bits_to_bytes": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "field",
+                  "field_echo",
+                  "index"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "name",
+              "type"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "const"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "type",
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "param"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "type",
+              "param"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "zeros"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "len"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "bytes"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "name",
+              "len_bits_field"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "block"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "block"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "octets"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "name",
+              "len_field"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "skip"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "len_field"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "if"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "cond_field",
+              "cond_mask",
+              "fields"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "repeat"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "count",
+              "max",
+              "array",
+              "elem_struct",
+              "fields"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "repeat_index"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "count",
+              "max",
+              "fields"
+            ]
+          }
+        },
+        {
+          "description": "array needs an element type as well as a length: the encoder emits len elements OF THAT TYPE, and an array without one silently emits nothing.",
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "array"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "type",
+              "len"
+            ]
+          }
+        }
+      ]
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "spec",
+        "fields"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "pduFile": {
+      "type": "object",
+      "description": "P7 PDU bodies and uplink indications (-kind pdu | decode).",
+      "required": [
+        "spec",
+        "pdus"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "dialect_delta": {
+          "type": "object"
+        },
+        "blocks": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/block"
+          },
+          "description": "Reusable field groups. Optional: a file whose PDUs share no group declares none (p7_indications.json)."
+        },
+        "pdus": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "struct",
+              "spec",
+              "fields"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/fieldName"
+              },
+              "struct": {
+                "type": "string"
+              },
+              "spec": {
+                "type": "string"
+              },
+              "doc": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/field"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "msgFile": {
+      "type": "object",
+      "description": "P7 message envelopes (-kind msg). The per-message width knobs below are where vendor dialects currently live inline; the overlay model moves them out.",
+      "required": [
+        "spec",
+        "prefix",
+        "messages"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "dialect_delta": {
+          "type": "object"
+        },
+        "messages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "msg_id",
+              "spec"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "msg_id": {
+                "type": "string"
+              },
+              "spec": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "field",
+                        "const",
+                        "count"
+                      ]
+                    },
+                    "type": {
+                      "$ref": "#/$defs/widthType"
+                    },
+                    "name": {
+                      "$ref": "#/$defs/fieldName"
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "counts": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "pdu_list": {
+                "type": "object",
+                "properties": {
+                  "type_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "size_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "size_includes_prefix": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "ue_group_list": {
+                "type": "object",
+                "properties": {
+                  "n_ue_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "pdu_index_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "tlv_payload": {
+                "type": "object",
+                "properties": {
+                  "pdu_length_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "pdu_index_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "num_tlv_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "num_tlv_value": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tag_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "tag_value": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tlv_len_width": {
+                    "$ref": "#/$defs/widthType"
+                  },
+                  "pdu_length_overhead": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "word_swapped": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "multi": {
+                    "type": "boolean",
+                    "description": "Emit an additional encoder taking an array of PDUs, for a message whose nPDUs is a real count. The single-PDU entry point is still emitted."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "p5File": {
+      "type": "object",
+      "description": "P5 configuration messages, TLV encoded (-kind p5).",
+      "required": [
+        "spec",
+        "package",
+        "func",
+        "tlvs"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "package": {
+          "type": "string"
+        },
+        "func": {
+          "type": "string"
+        },
+        "params_struct": {
+          "type": "string"
+        },
+        "num_tlv": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "dialect_delta": {
+          "type": "object"
+        },
+        "tlvs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "tag",
+              "name",
+              "kind"
+            ],
+            "properties": {
+              "tag": {
+                "type": "string",
+                "pattern": "^0[xX][0-9a-fA-F]+$"
+              },
+              "name": {
+                "$ref": "#/$defs/fieldName"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "const": {
+                "type": "integer"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "raw": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "dciFile": {
+      "type": "object",
+      "description": "DCI bit-field layouts, 3GPP TS 38.212 7.3.1 (-kind dci).",
+      "required": [
+        "spec",
+        "formats"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "prelude": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "dialect_delta": {
+          "type": "object"
+        },
+        "formats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "func",
+              "spec",
+              "fields"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "func": {
+                "type": "string"
+              },
+              "spec": {
+                "type": "string"
+              },
+              "doc": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "$ref": "#/$defs/fieldName"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "bits": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "bits_param": {
+                      "type": "string"
+                    },
+                    "const": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "ctype": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "fapiFile": {
+      "type": "object",
+      "description": "Vendor packed-struct layouts, e.g. NVIDIA Aerial cuPHY (-kind fapi). No framing: these mirror C structs exchanged over shared memory.",
+      "required": [
+        "spec",
+        "prefix",
+        "structs"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "dialect_delta": {
+          "type": "object"
+        },
+        "structs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "fields"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "c": {
+                "type": "string"
+              },
+              "doc": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "type"
+                  ],
+                  "properties": {
+                    "name": {
+                      "$ref": "#/$defs/fieldName"
+                    },
+                    "type": {
+                      "type": "string",
+                      "pattern": "^(u8|u16|i16|u32|flex_u8|flex_u16|(flex_)?struct:[A-Za-z_][A-Za-z0-9_]*)$",
+                      "description": "Emitted C type. i16 is int16_t -- signed fields exist (timing advance offsets). Keep in step with the type switch in pkg/codegen."
+                    },
+                    "len": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Fixed array length. Only meaningful for u8 and struct types -- the emitter ignores len for u16/i16/u32, so declaring it there would silently emit a scalar."
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "if": {
+                        "required": [
+                          "len"
+                        ]
+                      },
+                      "then": {
+                        "properties": {
+                          "type": {
+                            "pattern": "^(u8|(flex_)?struct:)"
+                          }
+                        }
+                      },
+                      "description": "len only pairs with a type whose emitter honours it."
+                    }
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

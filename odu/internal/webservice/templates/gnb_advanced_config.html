@@ -1,0 +1,219 @@
+<!-- templates/gnb_advanced_config.html — ported from ems-gnb. -->
+
+<style>
+    .param-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .param-table thead th {
+        background: #e9ecef; padding: 0.5rem 0.6rem; font-weight: 700; font-size: 0.72rem;
+        text-transform: uppercase; color: #343a40; border: 2px solid #adb5bd;
+        white-space: nowrap; text-align: center;
+    }
+    .param-table thead th:first-child { text-align: left; }
+    .param-table tbody td {
+        padding: 0.45rem 0.6rem; border: 1px solid #ced4da;
+        vertical-align: middle;
+    }
+    .param-table tbody tr:hover { background: #e8f0fe; }
+    .param-table tbody tr:nth-child(even) { background: #f8f9fa; }
+    .param-table .form-control, .param-table .form-select { font-size: 0.82rem; padding: 0.25rem 0.4rem; }
+    .param-table .form-check-input { width: 1.1em; height: 1.1em; }
+    .param-desc { font-size: 0.72rem; color: #6c757d; margin-top: 0.1rem; }
+    .group-header {
+        font-size: 0.8rem; font-weight: 700; color: #fff; text-transform: uppercase;
+        padding: 0.5rem 0.75rem; background: #495057; letter-spacing: 0.5px;
+        border-top: 2px solid #343a40;
+    }
+    .group-header:first-child { border-top: none; }
+    .file-badge { font-size: 0.65rem; padding: 0.1rem 0.35rem; border-radius: 3px; font-weight: 600; }
+    .file-cu { background: #cfe2ff; color: #084298; }
+    .file-du { background: #d1e7dd; color: #0f5132; }
+    .changed { background: #fff3cd !important; }
+</style>
+
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1>Advanced Configuration</h1>
+    <div>
+        <button class="btn btn-primary btn-sm" id="saveBtn" disabled>Save Changes</button>
+        <button class="btn btn-outline-secondary btn-sm" id="resetBtn">Reset</button>
+    </div>
+</div>
+
+<div id="configAlert" class="alert d-none" role="alert"></div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div id="configContent"><div style="padding:2rem;text-align:center;color:#6c757d;">Loading...</div></div>
+    </div>
+</div>
+
+<script>
+var originalValues = {};
+var pendingChanges = {};
+
+function esc(s) {
+    if (!s && s !== 0) return '';
+    var d = document.createElement('div');
+    d.textContent = String(s);
+    return d.innerHTML;
+}
+
+function showAlert(msg, type) {
+    var el = document.getElementById('configAlert');
+    el.className = 'alert alert-' + type;
+    el.textContent = msg;
+    el.classList.remove('d-none');
+    setTimeout(function() { el.classList.add('d-none'); }, 5000);
+}
+
+function markChanged(key, target) {
+    var id = key + '-' + target;
+    var el = document.getElementById('input-' + id);
+    if (!el) return;
+
+    var orig = originalValues[id];
+    var current = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value;
+
+    var row = el.closest('tr');
+    if (current !== orig) {
+        pendingChanges[id] = {key: key, value: current, target: target};
+        if (row) row.classList.add('changed');
+    } else {
+        delete pendingChanges[id];
+        if (row) row.classList.remove('changed');
+    }
+
+    document.getElementById('saveBtn').disabled = Object.keys(pendingChanges).length === 0;
+}
+
+function renderConfig(params) {
+    var groups = {};
+    params.forEach(function(p) {
+        var g = p.group || 'General';
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(p);
+    });
+
+    var html = '';
+    originalValues = {};
+
+    Object.keys(groups).forEach(function(groupName) {
+        html += '<div class="group-header">' + esc(groupName) + '</div>';
+        html += '<table class="param-table"><thead><tr>';
+        html += '<th style="width:30%">Parameter</th><th style="width:15%">CU Value</th><th style="width:15%">DU Value</th><th>Applies To</th>';
+        html += '</tr></thead><tbody>';
+
+        groups[groupName].forEach(function(p) {
+            html += '<tr>';
+
+            // Parameter name + description
+            html += '<td><strong>' + esc(p.label) + '</strong>';
+            html += '<div class="param-desc">' + esc(p.description) + '</div>';
+            html += '<code style="font-size:0.7rem;color:#6c757d;">' + esc(p.key) + '</code></td>';
+
+            // CU value
+            if (p.files === 'cu' || p.files === 'both') {
+                var cuVal = p.cu_value !== null && p.cu_value !== undefined ? String(p.cu_value) : p.default;
+                originalValues[p.key + '-cu'] = cuVal;
+                html += '<td style="text-align:center">' + renderInput(p, cuVal, 'cu') + '</td>';
+            } else {
+                html += '<td style="text-align:center;color:#ccc;">N/A</td>';
+            }
+
+            // DU value
+            if (p.files === 'du' || p.files === 'both') {
+                var duVal = p.du_value !== null && p.du_value !== undefined ? String(p.du_value) : p.default;
+                originalValues[p.key + '-du'] = duVal;
+                html += '<td style="text-align:center">' + renderInput(p, duVal, 'du') + '</td>';
+            } else {
+                html += '<td style="text-align:center;color:#ccc;">N/A</td>';
+            }
+
+            // Files badge
+            html += '<td style="text-align:center">';
+            if (p.files === 'both' || p.files === 'cu') html += '<span class="file-badge file-cu">CU</span> ';
+            if (p.files === 'both' || p.files === 'du') html += '<span class="file-badge file-du">DU</span>';
+            html += '</td>';
+
+            html += '</tr>';
+        });
+
+        html += '</tbody></table>';
+    });
+
+    document.getElementById('configContent').innerHTML = html;
+    pendingChanges = {};
+    document.getElementById('saveBtn').disabled = true;
+}
+
+function renderInput(param, value, target) {
+    var id = 'input-' + param.key + '-' + target;
+    var onChange = 'markChanged(\'' + param.key + '\',\'' + target + '\')';
+
+    if (param.type === 'bool') {
+        var checked = value === '1' ? 'checked' : '';
+        return '<input type="checkbox" class="form-check-input" id="' + id + '" ' + checked +
+               ' onchange="' + onChange + '">';
+    }
+    if (param.type === 'select' && param.options && param.options.length) {
+        var sel = '<select class="form-select form-select-sm" id="' + id + '" onchange="' + onChange + '">';
+        param.options.forEach(function(opt) {
+            var selected = String(opt.value) === value ? 'selected' : '';
+            sel += '<option value="' + esc(opt.value) + '" ' + selected + '>' + esc(opt.label) + '</option>';
+        });
+        sel += '</select>';
+        return sel;
+    }
+    // int / text
+    return '<input type="text" class="form-control form-control-sm" id="' + id + '" value="' + esc(value) +
+           '" style="width:100px;text-align:center" onchange="' + onChange + '">';
+}
+
+function loadConfig() {
+    fetch('/api/advanced-config')
+        .then(function(r) { return r.json(); })
+        .then(function(data) { renderConfig(data.params); })
+        .catch(function(err) {
+            console.error('Config load error:', err);
+            document.getElementById('configContent').innerHTML = '<div style="padding:2rem;text-align:center;color:#dc3545;">Failed to load configuration</div>';
+        });
+}
+
+// Save changes
+document.getElementById('saveBtn').addEventListener('click', function() {
+    var changes = Object.values(pendingChanges);
+    if (changes.length === 0) return;
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    fetch('/api/advanced-config', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({params: changes})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        var failed = (data.results || []).filter(function(r) { return !r.ok; });
+        if (failed.length > 0) {
+            showAlert('Some parameters failed to save', 'warning');
+        } else {
+            showAlert('Configuration saved. Reboot required to apply.', 'success');
+        }
+        if (data.params) renderConfig(data.params);
+    })
+    .catch(function(err) {
+        console.error('Save error:', err);
+        showAlert('Failed to save configuration', 'danger');
+    })
+    .finally(function() {
+        btn.textContent = 'Save Changes';
+    });
+});
+
+// Reset
+document.getElementById('resetBtn').addEventListener('click', function() {
+    loadConfig();
+});
+
+document.addEventListener('DOMContentLoaded', loadConfig);
+</script>

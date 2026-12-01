@@ -1,0 +1,45 @@
+bin/
+packaging/bin/
+c/build/
+**/c/build/
+**/c/build-asan/
+**/c/build-tsan/
+deps/
+*.o
+*.a
+.cache/
+.vscode/
+go.sum
+
+# Per-session agent memory.
+.claude/
+
+# SQLite runtime artifacts.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Scratch dirs.
+tmp/
+.tmp/
+artifacts/
+.codex-*.tar
+
+# Built codegen tooling and Python caches.
+codecs/tools/asn1go/asn1go
+**/__pycache__/
+
+# Third-party 3GPP OpenAPI YAMLs (fetched via Makefile, copyright-
+# restricted, not committed). And the prance-dereferenced O1 bundle.
+codecs/api/openapi/3gpp/
+codecs/api/openapi/o1-interface/.bundled/
+codecs/api/openapi/o2/.bundled/
+codecs/api/openapi/a1/.bundled/
+
+# Third-party YANG (fetched via `make fetch-yang-deps`): IETF base
+# types from IANA registry, IANA hardware, 3GPP SA5 MnS modules.
+codecs/api/yang/ietf/
+codecs/api/yang/iana/
+codecs/api/yang/3gpp/
+smoctl

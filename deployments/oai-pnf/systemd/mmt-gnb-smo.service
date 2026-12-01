@@ -1,0 +1,25 @@
+[Unit]
+Description=MMT SMO and Non-RT RIC
+After=network-online.target mmt-gnb-ric.service
+Wants=network-online.target
+Requires=mmt-gnb-ric.service
+
+[Service]
+Type=exec
+User=mmt-gnb
+Group=mmt-gnb
+EnvironmentFile=/etc/mmt-gnb/smo.env
+ExecStart=/opt/mmt/smo/current/bin/smo -config /var/lib/gnb/smo/startup.yaml
+Restart=on-failure
+RestartSec=2s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/gnb/smo /var/log/gnb/smo
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

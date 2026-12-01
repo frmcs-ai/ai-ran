@@ -1,0 +1,144 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3"><i class="bi bi-sliders text-secondary me-2"></i>System</h1>
+<p class="text-secondary small">
+  SMO runtime: process info, wired modules, configuration overview,
+  audit summary.
+</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-2">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Uptime</div>
+      <div class="fs-5 mono">{{ uptime }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-2">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Version</div>
+      <div class="fs-5 mono">{{ version }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-2">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Go</div>
+      <div class="fs-5 mono">{{ go_version }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-2">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Goroutines</div>
+      <div class="fs-5 mono">{{ goroutines }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card"><div class="card-body py-2 small">
+      <div><span class="text-secondary">Listen:</span> <span class="mono">{{ listen_addr }}</span></div>
+      <div><span class="text-secondary">Started:</span> <span class="mono">{{ started_at }}</span></div>
+    </div></div>
+  </div>
+</div>
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-3 mb-2">Modules</h2>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Module</th><th>State</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for m in modules %}
+        <tr>
+          <td class="fw-semibold">{{ m.name }}</td>
+          <td>
+            {% if m.on %}<span class="badge text-bg-success">on</span>
+            {% else %}<span class="badge text-bg-secondary">off</span>{% endif %}
+          </td>
+          <td class="small text-secondary">{{ m.note }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <a href="/system/config" class="card text-decoration-none">
+      <div class="card-body">
+        <h6 class="card-title"><i class="bi bi-file-earmark-text me-2"></i>Config</h6>
+        <div class="small text-secondary">
+          Effective dashboard configuration, paths, intervals, redacted secrets.
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="/system/audit" class="card text-decoration-none">
+      <div class="card-body">
+        <h6 class="card-title"><i class="bi bi-journal-text me-2"></i>Audit log</h6>
+        <div class="small text-secondary">
+          {% if audit_total %}
+          <span class="mono">{{ audit_total }}</span> events in ring
+          <span class="text-secondary">·</span>
+          <span class="mono">{{ audit_24h }}</span> last 24 h
+          <span class="text-secondary">·</span>
+          <span class="mono {% if audit_errors_24h > 0 %}text-danger{% endif %}">{{ audit_errors_24h }}</span> errors
+          {% else %}
+          No events recorded.
+          {% endif %}
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title"><i class="bi bi-bar-chart-line me-2"></i>Activity (24h)</h6>
+        {% if audit_subsystems %}
+        <div class="small">
+          {% for row in audit_subsystems %}
+          <div><span class="mono">{{ row.subsystem }}</span> <span class="text-secondary">— {{ row.count }}</span></div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="small text-secondary">No activity in the last 24 h.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if audit_recent %}
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Recent audit events</h2>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr>
+        <th>At</th><th>Actor</th><th>Subsystem</th><th>Action</th>
+        <th>Resource</th><th>Status</th><th>Message</th>
+      </tr></thead>
+      <tbody>
+        {% for e in audit_recent %}
+        <tr>
+          <td class="mono small">{{ e.at }}</td>
+          <td class="mono small">{{ e.actor }}</td>
+          <td><span class="badge text-bg-secondary">{{ e.subsystem }}</span></td>
+          <td class="mono small">{{ e.action }}</td>
+          <td class="mono small">{{ e.resource }}</td>
+          <td>
+            {% if e.status == "ok" %}<span class="badge text-bg-success">ok</span>
+            {% elif e.status == "error" %}<span class="badge text-bg-danger">error</span>
+            {% else %}<span class="badge text-bg-info">{{ e.status }}</span>{% endif %}
+          </td>
+          <td class="small">{{ e.message }}{% if e.error %} <span class="text-danger">{{ e.error }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer text-secondary small">
+    Persisted to <span class="mono">{{ audit_file }}</span>.
+    <a href="/system/audit" class="ms-2">Full log →</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

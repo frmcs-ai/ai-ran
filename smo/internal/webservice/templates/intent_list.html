@@ -1,0 +1,90 @@
+{% extends "_layout.html" %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h1 class="h3 mb-0">
+      <i class="bi bi-bullseye text-warning me-2"></i>Intent (desired state)
+    </h1>
+    <div class="text-secondary small mt-1">
+      Per-target desired Managed Element. The reconciler diffs each
+      intent against its last-applied hash and pushes via
+      &lt;edit-config&gt;+&lt;commit&gt; when drift is detected.
+    </div>
+  </div>
+</div>
+
+{% if addable %}
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" action="" class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="text-secondary small">Add intent for:</span>
+      {% for n in addable %}
+        <a href="/intent/{{ n }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-plus-lg me-1"></i>{{ n }}
+        </a>
+      {% endfor %}
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if rows %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr>
+        <th>Target</th><th>Drift</th><th>Updated</th><th>Last applied</th>
+        <th>Apply status</th><th>SHA / applied</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a href="/intent/{{ r.target }}" class="fw-semibold text-decoration-none mono">{{ r.target }}</a></td>
+          <td>
+            {% if r.drift %}<span class="badge text-bg-warning">drift</span>
+            {% else %}<span class="badge text-bg-success">in sync</span>{% endif %}
+          </td>
+          <td class="mono small">{{ r.updated_at }}</td>
+          <td class="mono small">{{ r.last_apply }}</td>
+          <td>
+            {% if r.last_apply_ok %}<span class="badge text-bg-success">ok</span>
+            {% elif r.last_apply %}<span class="badge text-bg-danger">failed</span>
+            {% else %}<span class="badge text-bg-secondary">pending</span>{% endif %}
+          </td>
+          <td class="mono small text-secondary">
+            <div title="current">{{ r.sha }}</div>
+            <div title="applied">{{ r.applied_sha }}</div>
+          </td>
+          <td>
+            <div class="btn-group btn-group-sm">
+              <a href="/intent/{{ r.target }}" class="btn btn-outline-primary" title="Edit"><i class="bi bi-pencil-square"></i></a>
+              <form method="post" action="/intent/{{ r.target }}/apply" class="d-inline">
+                <button type="submit" class="btn btn-outline-success" title="Apply now"><i class="bi bi-play-fill"></i></button>
+              </form>
+              {% if r.operator_fragment %}<form method="post" action="/intent/{{ r.target }}/delete" class="d-inline" onsubmit="return confirm('Remove the operator-owned fragment for {{ r.target }}? Profile, cell and slice fragments remain.');">
+                <input type="hidden" name="intent_revision" value="{{ r.revision }}">
+                <button type="submit" class="btn btn-outline-danger" title="Remove"><i class="bi bi-trash"></i></button>
+              </form>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">
+  <i class="bi bi-bullseye me-2"></i>No intent declared yet.
+  {% if addable %}Use the row above to attach intent to an active topology-projected component.{% endif %}
+</div>
+{% endif %}
+
+{% if rows %}
+<div class="mt-3 small text-secondary">
+  <strong>Drift</strong>: current intent hash differs from the
+  last-applied hash. <strong>In sync</strong>: reconciler has pushed
+  this body and the device accepted it.
+</div>
+{% endif %}
+{% endblock %}

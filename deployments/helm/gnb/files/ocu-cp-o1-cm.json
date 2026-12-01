@@ -1,0 +1,135 @@
+{
+  "_3gpp-common-managed-element:ManagedElement": [
+    {
+      "_3gpp-nr-nrm-gnbcucpfunction:GNBCUCPFunction": [
+        {
+          "_3gpp-nr-nrm-gnbcucpfunction:attributes": {
+            "gNBCUName": "CU1",
+            "gNBId": "25",
+            "gNBIdLength": 32,
+            "pLMNId": [
+              {
+                "mcc": "001",
+                "mnc": "01"
+              }
+            ],
+            "userLabel": "O-CU-CP"
+          },
+          "_3gpp-nr-nrm-nrcellcu:NRCellCU": [
+            {
+              "_3gpp-nr-nrm-nrcellcu:attributes": {
+                "cellLocalId": 1,
+                "pLMNInfoList": [
+                  {
+                    "mcc": "001",
+                    "mnc": "01",
+                    "sd": "FF:FF:FF",
+                    "sst": 1
+                  }
+                ],
+                "userLabel": "n78 100 MHz 2x2 cell"
+              },
+              "id": "NRCellCU-1"
+            }
+          ],
+          "id": "1",
+          "vendor-mmt-ocu-extension:mmtMobilityPolicy": {
+            "choCandidateTtlMs": 5000,
+            "ranPagingCycle": "rf128",
+            "choTriggerEvent": "none",
+            "choTriggerSsbArfcn": 0,
+            "choD1DistanceThresh1": 0,
+            "choD1DistanceThresh2": 0,
+            "choD1ReferenceLocation1": "",
+            "choD1ReferenceLocation2": "",
+            "choD1HysteresisLocation": 0,
+            "choD1TimeToTrigger": 0,
+            "choT1Threshold": "0",
+            "choT1Duration": 0
+          },
+          "vendor-mmt-ocu-extension:mmtNgSetupPolicy": {
+            "pagingDrx": "v32",
+            "tas": [
+              {
+                "idx": 0,
+                "plmn": "00101",
+                "slices": [
+                  {
+                    "idx": 0,
+                    "sst": 1
+                  }
+                ],
+                "tac": "000001"
+              }
+            ]
+          },
+          "vendor-mmt-ocu-extension:mmtOrchestratorPolicy": {
+            "cipheringAlgorithmPriority": [
+              "nea2"
+            ],
+            "e1ActivityNotificationLevel": "ue",
+            "integrityAlgorithmPriority": [
+              "nia2"
+            ],
+            "pdcpDiscardTimerMs": 100,
+            "pdcpDuplication": false,
+            "pdcpSnSizeDl": 18,
+            "pdcpSnSizeUl": 18,
+            "pdcpTReorderingMs": 240,
+            "rejectUnknownSlices": true,
+            "rlcMode": "am",
+            "sdapHeaderDl": "present",
+            "sdapHeaderUl": "present",
+            "sliceBudgets": [
+              {
+                "idx": 0,
+                "maxBearers": 4000,
+                "maxFlows": 8000,
+                "maxUes": 1000,
+                "sst": 1,
+                "unlimited": [
+                  "prbs",
+                  "gbr_dl",
+                  "gbr_ul"
+                ]
+              },
+              {
+                "idx": 1,
+                "maxBearers": 200,
+                "maxFlows": 500,
+                "maxUes": 100,
+                "sst": 2,
+                "unlimited": [
+                  "prbs",
+                  "gbr_dl",
+                  "gbr_ul"
+                ]
+              },
+              {
+                "idx": 2,
+                "maxBearers": 50000,
+                "maxFlows": 50000,
+                "maxUes": 50000,
+                "sst": 3,
+                "unlimited": [
+                  "prbs",
+                  "gbr_dl",
+                  "gbr_ul"
+                ]
+              }
+            ],
+            "upConfidentialityProtection": "not-needed",
+            "upIntegrityProtection": "required"
+          },
+          "vendor-mmt-ocu-extension:mmtRrcProcedureTimers": {
+            "t300GuardMs": 10000,
+            "t301GuardMs": 1000,
+            "t304GuardMs": 1000,
+            "t319GuardMs": 1000
+          }
+        }
+      ],
+      "id": "o-cu-cp-1"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+# TS numbers to fetch, one per line (XX.YYY).
+#
+# The specs the scheduler cites most and could not be checked against a
+# document: MAC, DCI coding, control procedures, data procedures.
+38.211
+38.321
+38.212
+38.213
+38.214
+
+# Cited by the RRC, RLC, PDCP, F1 and NR-U paths. These were the
+# sixteen citations check-specs could only report as unverifiable:
+# a clause nobody can look up is a claim nobody can check.
+38.331
+38.322
+38.323
+38.304
+38.425
+38.473
+38.472
+
+# Multi-PART specification: the PRB-count-to-bandwidth table the DL
+# bandwidth part is sized from lives in part 1.
+38.101-1
+38.104
+
+# The 5QI characteristics the QoS scheduler reads (Table 5.7.4-1). Held
+# because spec-coverage.py flagged that table as unverifiable: values
+# nobody can check are values nobody should rely on.
+23.501
+
+# The CU's corpus. ocu/c cites all of these and none was held, so every
+# citation to them was unverifiable -- 23 of them carried a clause
+# number that nothing could resolve.
+23.003
+37.324
+37.483
+38.415
+38.423
+33.401
+33.220
+33.501
+29.281
+29.060
+24.587
+
+# The NGAP corpus. The gNB CU cites TS 38.413 fifty-four times and the
+# gNB repo held no copy, so every one of those clause numbers was
+# unverifiable -- including the UE Security Capabilities bit ordering
+# the AS algorithm selection depends on. It was held all along on the
+# CORE side (mmt-studio-5g6g-ha/specs/3gpp/ran), which nothing here
+# looked at.
+38.413
+
+# UE NAS rejected the live PDU-session request when configured NSSAI carried
+# SST 1 / SD 1 while the observed CM/core allowed slice carried SST 1 with no
+# SD (serialized FF:FF:FF). Hold TS 24.501 locally so NAS NSSAI encoding,
+# comparison, and rejection handling can be checked before changing config.
+24.501
+38.101-2

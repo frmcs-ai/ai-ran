@@ -1,0 +1,40 @@
+<!-- templates/gnb_logdump.html — diagnostic archive + tcpdump capture -->
+
+<style>
+.dump-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 1rem;
+  margin-bottom: .75rem; }
+.dump-title { font-weight: 700; color: #212529; font-size: .95rem; margin-bottom: .25rem; }
+.dump-desc  { color: #6c757d; font-size: .82rem; margin-bottom: .65rem; }
+</style>
+
+<div class="alert alert-info small mb-3">
+  Log dump bundles <code>/logdump</code>, <code>/coredump</code>,
+  <code>/cu/config</code>, <code>/du/config</code> into a single
+  <code>tar.gz</code>. The gNB process is killed before archiving so
+  in-flight log files flush. Tcpdump capture is bounded to 5 minutes.
+</div>
+
+<div class="dump-card">
+  <div class="dump-title">Diagnostic archive</div>
+  <div class="dump-desc">
+    Stops the gNB, packages config + log + coredump folders, returns a
+    <code>logdump.tar.gz</code> download. The archive is removed from
+    the host as soon as the stream completes.
+  </div>
+  <a class="btn btn-primary btn-sm" href="/create-log-dump"
+     onclick="this.classList.add('disabled'); this.textContent='Building…';
+              setTimeout(function(){location.reload();}, 4000);">
+    Build & download log dump
+  </a>
+</div>
+
+<div class="dump-card">
+  <div class="dump-title">tcpdump capture (NGAP/F1AP)</div>
+  <div class="dump-desc">
+    Live pcap of NGAP (port 38412) and F1AP (port 38472) traffic.
+    Saves as <code>capture.pcap</code>. Open in Wireshark for analysis.
+  </div>
+  <a class="btn btn-secondary btn-sm" href="/api/tcpdump-logs">
+    Capture pcap (max 5 min)
+  </a>
+</div>

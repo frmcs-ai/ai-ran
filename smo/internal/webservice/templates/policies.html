@@ -1,0 +1,59 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Non-RT RIC · Policies</h1>
+{% include "_nonrtric_tabs.html" with subactive="policies" %}
+<p class="text-secondary small mt-2">
+  One row per (intent, Near-RT RIC). The enforcement status is the
+  PolicyStatusObject (O-RAN.WG2.TS.A1TD clause 7.1.2.2) last observed
+  for the policy: notified by the producer to this SMO's
+  notificationDestination (A1AP clause 5.2.4.8) or read back after the
+  PUT (clause 5.2.4.7). The reconciler re-PUTs every intent each
+  <code>intent_reconcile_every</code>.
+</p>
+
+{% if rows %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr>
+        <th>Intent</th>
+        <th>RIC</th>
+        <th>Policy type</th>
+        <th>Policy ID</th>
+        <th>enforceStatus</th>
+        <th>enforceReason</th>
+        <th title="Consecutive NOT_ENFORCED observations">Fails</th>
+        <th>Last status</th>
+        <th>Last PUT</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="mono">{{ r.intent_id }}</td>
+          <td class="mono small">{{ r.ric }}</td>
+          <td class="mono">{{ r.policy_type_id }}</td>
+          <td class="mono">{{ r.policy_id }}</td>
+          <td>
+            {% if r.status == "ENFORCED" %}<span class="badge text-bg-success">ENFORCED</span>
+            {% elif r.status == "NOT_ENFORCED" %}<span class="badge text-bg-warning">NOT_ENFORCED</span>
+            {% elif r.status == "pending" %}<span class="badge text-bg-secondary">not observed</span>
+            {% else %}<span class="badge text-bg-info">{{ r.status }}</span>{% endif %}
+          </td>
+          <td class="small text-secondary mono">{{ r.reason }}</td>
+          <td>{% if r.fails %}<span class="badge text-bg-danger">{{ r.fails }}</span>{% else %}<span class="text-secondary">—</span>{% endif %}</td>
+          <td class="mono small">{{ r.status_at }}</td>
+          <td class="small">{% if r.push_error %}<span class="badge text-bg-danger">rejected</span> <span class="text-secondary mono">{{ r.push_error }}</span>{% else %}<span class="badge text-bg-success">accepted</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">
+  <i class="bi bi-shield-slash me-2"></i>No policies yet.
+  Declare an <a href="/nonrtric/intents">intent</a> and the
+  reconciler will realise it on every configured Near-RT RIC.
+</div>
+{% endif %}
+{% endblock %}

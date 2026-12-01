@@ -1,0 +1,5 @@
+<div class="col-6 col-xl-2"><label class="form-label small mb-1" for="ops-log-{{ field.name }}">{{ field.label }}</label>
+  <input type="text" class="form-control form-control-sm mono" id="ops-log-{{ field.name }}" name="{{ field.name }}" list="ops-log-values-{{ field.name }}" data-log-suggestion="{{ field.name }}" aria-describedby="ops-log-hint-{{ field.name }}" autocomplete="off" placeholder="Choose or type exact value"{% if field.name == 'rnti' %} pattern="0x[0-9a-fA-F]{4}"{% endif %}>
+  <datalist id="ops-log-values-{{ field.name }}">{% for value in field.values %}<option value="{{ value }}"></option>{% endfor %}</datalist>
+  <div class="small text-secondary" id="ops-log-hint-{{ field.name }}">{% if field.values %}{{ field.values|length }} observed values{% else %}Not observed in this scope{% endif %}</div>
+</div>

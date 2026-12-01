@@ -1,0 +1,19 @@
+{{/* Copyright (c) 2026 MakeMyTechnology. All rights reserved. */}}
+{{- if and .Values.components.smo.enabled (not .Values.smo.state.existingClaim) }}
+{{- $ctx := merge (dict "Component" "smo" "Bin" .Values.components.smo.bin) . }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "gnb.smoStateClaim" . }}
+  labels:
+    {{- include "gnb.labels" $ctx | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .Values.smo.state.accessModes | nindent 4 }}
+  resources:
+    requests:
+      storage: {{ required "smo.state.size is required" .Values.smo.state.size }}
+  {{- with .Values.smo.state.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+{{- end }}

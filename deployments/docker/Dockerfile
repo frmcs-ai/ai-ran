@@ -1,0 +1,86 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+#
+# Multi-stage build for the gNB network functions. One image per NF,
+# selected by the TARGET build arg (a Makefile target):
+#
+#   docker build -f deployments/docker/Dockerfile \
+#     --build-arg TARGET=odu -t gnb-odu:dev .
+#
+# TARGET ∈ {odu, ocu-cp, ocu-up, ric, smo}. odu/ocu-up link the C
+# data path via cgo (OpenSSL-backed PDCP), so the builder carries
+# gcc + libssl-dev; the runtime carries libssl3.
+ARG GO_VERSION=1.25
+
+FROM golang:${GO_VERSION}-bookworm AS build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+		build-essential libssl-dev zlib1g-dev cmake && \
+    rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+# Prime the module cache first for layer reuse.
+COPY go.mod go.work go.work.sum ./
+COPY codecs/tools/asn1go/go.mod codecs/tools/asn1go/go.mod
+COPY codecs/tools/nfapigen/go.mod codecs/tools/nfapigen/go.mod
+COPY libs/fsm/go.mod libs/fsm/go.mod
+RUN go mod download || true
+COPY . .
+# `make <TARGET>` builds the C archive (when the target needs it) and
+# links the Go binary into bin/<TARGET>.
+ARG TARGET=odu
+ARG ODU_USE_DPDK
+ARG ODU_BUILD_MAX_UES
+ARG ODU_BUILD_RA_CHURN
+ARG ODU_BUILD_HARQ_DEPTH
+ARG ODU_BUILD_RLC_INFLIGHT_PER_DRB
+ARG ODU_BUILD_PDCP_REORDER_PER_DRB
+ARG ODU_BUILD_SCHED_RING_DEPTH
+ARG ODU_BUILD_NFAPI_RING_DEPTH
+ARG ODU_BUILD_MEMPOOL_MARGIN_PCT
+ARG ODU_BUILD_MBUF_HEADROOM
+ARG ODU_BUILD_MBUF_DATAROOM
+ARG ODU_BUILD_MBUF_CACHE_SIZE
+ARG ODU_BUILD_UE_CFG_BYTES
+ARG ODU_BUILD_RING_SLOT_BYTES
+ARG ODU_BUILD_RLC_UM_SLOTS
+ARG ODU_BUILD_RLC_AM_RX_SLOTS
+ARG ODU_BUILD_RLC_AM_TX_SLOTS
+ARG ODU_BUILD_SCHED_PDU_BYTES
+ARG ODU_BUILD_EVENT_RRC_PDU_BYTES
+ARG ODU_BUILD_HARQ_TB_BYTES
+ARG ODU_BUILD_RLC_SDU_BYTES
+ARG ODU_BUILD_GTP_PACKET_BYTES
+ARG ODU_BUILD_GTP_KEEPALIVE_PEERS
+ARG ODU_BUILD_TEID_ENTRIES
+ARG ODU_BUILD_NFAPI_PDUS
+ARG ODU_BUILD_NFAPI_BODY_BYTES
+ARG ODU_BUILD_NFAPI_RACH_PREAMBLES
+ARG ODU_BUILD_MAC_SI_PAYLOAD_BYTES
+ARG ODU_BUILD_PRB_GRID_SLICES
+RUN make ODU_USE_DPDK=${ODU_USE_DPDK} ODU_BUILD_MAX_UES=${ODU_BUILD_MAX_UES} \
+    ODU_BUILD_RA_CHURN=${ODU_BUILD_RA_CHURN} ODU_BUILD_HARQ_DEPTH=${ODU_BUILD_HARQ_DEPTH} \
+    ODU_BUILD_RLC_INFLIGHT_PER_DRB=${ODU_BUILD_RLC_INFLIGHT_PER_DRB} \
+    ODU_BUILD_PDCP_REORDER_PER_DRB=${ODU_BUILD_PDCP_REORDER_PER_DRB} \
+    ODU_BUILD_SCHED_RING_DEPTH=${ODU_BUILD_SCHED_RING_DEPTH} ODU_BUILD_NFAPI_RING_DEPTH=${ODU_BUILD_NFAPI_RING_DEPTH} \
+    ODU_BUILD_MEMPOOL_MARGIN_PCT=${ODU_BUILD_MEMPOOL_MARGIN_PCT} ODU_BUILD_MBUF_HEADROOM=${ODU_BUILD_MBUF_HEADROOM} \
+    ODU_BUILD_MBUF_DATAROOM=${ODU_BUILD_MBUF_DATAROOM} ODU_BUILD_MBUF_CACHE_SIZE=${ODU_BUILD_MBUF_CACHE_SIZE} \
+    ODU_BUILD_UE_CFG_BYTES=${ODU_BUILD_UE_CFG_BYTES} ODU_BUILD_RING_SLOT_BYTES=${ODU_BUILD_RING_SLOT_BYTES} \
+    ODU_BUILD_RLC_UM_SLOTS=${ODU_BUILD_RLC_UM_SLOTS} ODU_BUILD_RLC_AM_RX_SLOTS=${ODU_BUILD_RLC_AM_RX_SLOTS} \
+    ODU_BUILD_RLC_AM_TX_SLOTS=${ODU_BUILD_RLC_AM_TX_SLOTS} ODU_BUILD_SCHED_PDU_BYTES=${ODU_BUILD_SCHED_PDU_BYTES} \
+    ODU_BUILD_EVENT_RRC_PDU_BYTES=${ODU_BUILD_EVENT_RRC_PDU_BYTES} ODU_BUILD_HARQ_TB_BYTES=${ODU_BUILD_HARQ_TB_BYTES} \
+    ODU_BUILD_RLC_SDU_BYTES=${ODU_BUILD_RLC_SDU_BYTES} ODU_BUILD_GTP_PACKET_BYTES=${ODU_BUILD_GTP_PACKET_BYTES} \
+    ODU_BUILD_GTP_KEEPALIVE_PEERS=${ODU_BUILD_GTP_KEEPALIVE_PEERS} ODU_BUILD_TEID_ENTRIES=${ODU_BUILD_TEID_ENTRIES} \
+    ODU_BUILD_NFAPI_PDUS=${ODU_BUILD_NFAPI_PDUS} ODU_BUILD_NFAPI_BODY_BYTES=${ODU_BUILD_NFAPI_BODY_BYTES} \
+    ODU_BUILD_NFAPI_RACH_PREAMBLES=${ODU_BUILD_NFAPI_RACH_PREAMBLES} \
+    ODU_BUILD_MAC_SI_PAYLOAD_BYTES=${ODU_BUILD_MAC_SI_PAYLOAD_BYTES} ODU_BUILD_PRB_GRID_SLICES=${ODU_BUILD_PRB_GRID_SLICES} \
+    ${TARGET} && cp bin/${TARGET} /out-bin
+
+FROM debian:bookworm-slim AS runtime
+ARG TARGET=odu
+RUN apt-get update && apt-get install -y --no-install-recommends \
+		libssl3 zlib1g ca-certificates && \
+    rm -rf /var/lib/apt/lists/* && \
+    useradd -r -u 10001 gnb && \
+    mkdir -p /var/log/gnb /etc/gnb && chown -R gnb /var/log/gnb /etc/gnb
+COPY --from=build /out-bin /usr/local/bin/gnb-nf
+USER gnb
+ENTRYPOINT ["/usr/local/bin/gnb-nf"]
+CMD ["-config", "/etc/gnb/config.yaml"]

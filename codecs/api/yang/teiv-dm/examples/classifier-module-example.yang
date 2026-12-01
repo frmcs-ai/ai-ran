@@ -1,0 +1,27 @@
+module classifier-module-example { 
+  
+    yang-version 1.1; 
+    namespace "urn:classifier-module-example"; 
+    prefix module; 
+     
+    import o-ran-smo-teiv-common-yang-types { prefix module; } 
+    import o-ran-smo-teiv-common-yang-extensions {prefix or-teiv-yext; } 
+     
+    revision "2025-05-10" { 
+        description 
+        "Initial revision."; 
+        or-teiv-yext:label 1.0.0; 
+    } 
+     
+    identity classifier1 { 
+        base module:classifiers; 
+    } 
+  
+    identity classifier2 { 
+        base module:classifiers; 
+    } 
+     
+    identity classifier3 { 
+        base module:classifiers; 
+    } 
+}

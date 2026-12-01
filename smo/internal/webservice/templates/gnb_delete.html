@@ -1,0 +1,96 @@
+{% extends "_layout.html" %}
+{% block content %}
+
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/gnb/">gNBs</a></li>
+    <li class="breadcrumb-item"><a href="/gnb/{{ gnb_id }}">gNB-ID {{ gnb_id }}</a></li>
+    <li class="breadcrumb-item active">Delete registration</li>
+  </ol>
+</nav>
+
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <div class="eyebrow text-danger">Destructive topology change</div>
+    <h1 class="h3 mb-1">Delete gNB registration</h1>
+    <div class="text-secondary">gNB-ID <span class="mono">{{ gnb_id }}</span>{% if user_label %} · {{ user_label }}{% endif %}</div>
+  </div>
+  {% if expected_revision %}<span class="ops-scope-chip"><i class="bi bi-git me-1"></i>Revision {{ expected_revision }}</span>{% endif %}
+</div>
+
+<div class="alert alert-danger">
+  <div class="fw-semibold mb-1"><i class="bi bi-exclamation-octagon me-1"></i>This removes the SMO desired-topology registration only</div>
+  <div class="small">
+    It does not stop CU/DU/RIC processes, terminate cloud instances, remove volumes, withdraw NFO deployments,
+    or modify component-local startup files. Those actions remain separate and require their own explicit workflow.
+  </div>
+</div>
+
+{% if blockers %}
+<section class="danger-zone mb-3" aria-labelledby="delete-blockers-title">
+  <h2 class="h5" id="delete-blockers-title">Deletion is blocked</h2>
+  <p class="small text-secondary">Resolve every blocking dependency and reload this page. The POST handler must re-check them before deleting.</p>
+  <ul class="dependency-list mb-0">
+    {% for blocker in blockers %}
+    <li class="dependency-item is-blocking">
+      <i class="bi bi-slash-circle"></i>
+      <div><strong>{{ blocker.title }}</strong><span>{{ blocker.detail }}</span></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card mb-3" aria-labelledby="delete-impact-title">
+  <div class="card-header py-2"><strong id="delete-impact-title">Registration impact</strong></div>
+  <div class="card-body">
+    {% if impacts %}
+    <div class="impact-grid">
+      {% for impact in impacts %}
+      <div class="impact-item {% if impact.blocking %}is-blocking{% endif %}">
+        <i class="bi {% if impact.blocking %}bi-exclamation-triangle{% else %}bi-info-circle{% endif %}"></i>
+        <div>
+          <strong>{{ impact.title }}</strong>
+          <span>{{ impact.detail }}</span>
+          {% if impact.count %}<span class="mono mt-1">{{ impact.count }} affected</span>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-secondary small">No dependent SMO records were reported. Dependencies are checked again at submission.</div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="delete-retained-title">
+  <div class="card-header py-2"><strong id="delete-retained-title">Explicitly retained</strong></div>
+  <div class="card-body">
+    <div class="impact-grid">
+      <div class="impact-item is-retained"><i class="bi bi-cloud-check"></i><div><strong>Cloud resources</strong><span>EC2 instances, networks, and volumes are untouched.</span></div></div>
+      <div class="impact-item is-retained"><i class="bi bi-hdd-stack"></i><div><strong>Component-local configuration</strong><span>CU/DU/RIC startup files and effective configuration are untouched.</span></div></div>
+      <div class="impact-item is-retained"><i class="bi bi-diagram-3"></i><div><strong>Shared services</strong><span>SMO and shared Near-RT RIC services are not deleted; only this explicit association is removed.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="danger-zone" aria-labelledby="delete-confirm-title">
+  <h2 class="h5" id="delete-confirm-title">Confirm registration deletion</h2>
+  <p class="small text-secondary">Type <code>{{ gnb_id }}</code> exactly. The server validates this value, the expected revision, authorization, CSRF token, and current dependencies.</p>
+  <form method="post" action="{% if delete_action %}{{ delete_action }}{% else %}/gnb/{{ gnb_id }}/delete{% endif %}">
+    {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+    {% if expected_revision %}<input type="hidden" name="expected_revision" value="{{ expected_revision }}">{% endif %}
+    <div class="row g-3 align-items-end">
+      <div class="col-lg-7">
+        <label class="form-label" for="confirm-id">gNB ID confirmation</label>
+        <input class="form-control font-monospace" id="confirm-id" name="confirm_id" autocomplete="off" required {% if blockers %}disabled{% endif %}>
+      </div>
+      <div class="col-lg-5 d-flex gap-2 justify-content-lg-end">
+        <a class="btn btn-outline-secondary" href="/gnb/{{ gnb_id }}">Cancel</a>
+        <button class="btn btn-danger" type="submit" {% if blockers %}disabled{% endif %}><i class="bi bi-trash me-1"></i>Delete registration</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+{% endblock %}

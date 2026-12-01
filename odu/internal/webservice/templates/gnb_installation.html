@@ -1,0 +1,73 @@
+<!-- templates/gnb_installation.html — Installation (ported from ems-gnb). -->
+
+<style>
+    .install-section {
+        background: #f8f9fa; border: 2px solid #dee2e6; border-radius: 6px;
+        padding: 1.5rem; margin-bottom: 1.5rem;
+    }
+    .install-section h4 {
+        font-size: 1rem; font-weight: 700; color: #343a40;
+        border-bottom: 2px solid #adb5bd; padding-bottom: 0.5rem; margin-bottom: 1rem;
+    }
+    .step-list { padding-left: 1.2rem; }
+    .step-list li { margin-bottom: 0.6rem; font-size: 0.88rem; color: #495057; line-height: 1.6; }
+    .step-list code { background: #e9ecef; padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.82rem; }
+    .note-box {
+        background: #fff3cd; border-left: 4px solid #ffc107; padding: 0.75rem 1rem;
+        font-size: 0.82rem; color: #664d03; margin-top: 1rem; border-radius: 0 4px 4px 0;
+    }
+</style>
+
+<div class="page-header">
+    <h1>Installation</h1>
+</div>
+
+<!-- JTAG Installation -->
+<div class="install-section">
+    <h4>Installation over JTAG</h4>
+    <p style="font-size:0.88rem;color:#495057;">
+        JTAG-based installation is used for initial board bring-up and recovery scenarios
+        where the board does not have a bootable image.
+    </p>
+    <ol class="step-list">
+        <li>Connect the JTAG debug probe (e.g., Segger J-Link or Xilinx Platform Cable) to the board's JTAG header.</li>
+        <li>Launch the JTAG programming tool and verify connectivity to the target FPGA/SoC.</li>
+        <li>Load the FPGA bitstream: <code>program_flash -f bitstream.bit -flash_type qspi-x4-single</code></li>
+        <li>Program the bootloader (U-Boot) to flash: <code>program_flash -f u-boot.bin -offset 0x0 -flash_type qspi-x4-single</code></li>
+        <li>Program the kernel and root filesystem images to their respective flash partitions.</li>
+        <li>Reset the board and verify boot from flash.</li>
+    </ol>
+    <div class="note-box">
+        <strong>Note:</strong> Ensure the JTAG clock frequency is set appropriately for the target device.
+        Typical values are 10&ndash;15 MHz for Zynq UltraScale+ devices.
+    </div>
+</div>
+
+<!-- TFTP Installation -->
+<div class="install-section">
+    <h4>Installation using TFTP</h4>
+    <p style="font-size:0.88rem;color:#495057;">
+        TFTP-based installation is the standard method for deploying firmware updates
+        over the network once the board has a working bootloader.
+    </p>
+    <ol class="step-list">
+        <li>Set up a TFTP server on the host machine and place the firmware images in the TFTP root directory.</li>
+        <li>Connect the board's Ethernet port to the same network as the TFTP server.</li>
+        <li>Access the U-Boot console via serial and configure network settings:
+            <br><code>setenv ipaddr 192.168.1.10</code>
+            <br><code>setenv serverip 192.168.1.1</code>
+        </li>
+        <li>Download the kernel image: <code>tftpboot 0x10000000 Image</code></li>
+        <li>Download the root filesystem: <code>tftpboot 0x20000000 rootfs.cpio.gz</code></li>
+        <li>Write images to flash:
+            <br><code>sf probe 0 0 0</code>
+            <br><code>sf erase 0x100000 0x1000000</code>
+            <br><code>sf write 0x10000000 0x100000 ${filesize}</code>
+        </li>
+        <li>Reset the board: <code>reset</code></li>
+    </ol>
+    <div class="note-box">
+        <strong>Note:</strong> Ensure the TFTP server is reachable from the board.
+        Use <code>ping ${serverip}</code> in U-Boot to verify connectivity before transferring files.
+    </div>
+</div>

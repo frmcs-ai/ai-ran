@@ -1,0 +1,125 @@
+{
+  "schema_version": "mmt.smo.topology/v3",
+  "revision": 0,
+  "components": [
+    {
+      "id": "near-rt-ric-1",
+      "role": "near-rt-ric",
+      "expected_function": {
+        "managed_element_id": "near-rt-ric-1",
+        "function_id": "1"
+      },
+      "o1": {
+        "address": "127.0.0.2:8833"
+      },
+      "observability": {
+        "scope": "ric-domain",
+        "snapshot_url": "http://127.0.0.2:9999/api/v1/observability",
+        "effective_config_url": "",
+        "effective_config_instance": "",
+        "auth_mode": "bearer-file",
+        "bearer_token_file": "/var/lib/gnb/ric/xapp.token"
+      },
+      "local_operator": {
+        "url": "",
+        "maintenance_credential_file": ""
+      }
+    },
+    {
+      "id": "o-cu-cp-1",
+      "role": "o-cu-cp",
+      "expected_function": {
+        "managed_element_id": "o-cu-cp-1",
+        "function_id": "1"
+      },
+      "o1": {
+        "address": "127.0.0.3:8831"
+      },
+      "observability": {
+        "scope": "gnb",
+        "snapshot_url": "http://127.0.0.3:5080/api/v1/observability",
+        "effective_config_url": "http://127.0.0.3:5080/api/v1/effective-config",
+        "effective_config_instance": "dev-cu-cp",
+        "auth_mode": "none",
+        "bearer_token_file": ""
+      },
+      "local_operator": {
+        "url": "http://127.0.0.3:5080/local-config/",
+        "maintenance_credential_file": "/var/lib/gnb/ocu-cp/local-config.token"
+      }
+    },
+    {
+      "id": "o-cu-up-1",
+      "role": "o-cu-up",
+      "expected_function": {
+        "managed_element_id": "o-cu-up-1",
+        "function_id": "1"
+      },
+      "o1": {
+        "address": "127.0.0.4:8832"
+      },
+      "observability": {
+        "scope": "gnb",
+        "snapshot_url": "http://127.0.0.4:5080/api/v1/observability",
+        "effective_config_url": "http://127.0.0.4:5080/api/v1/effective-config",
+        "effective_config_instance": "dev-cu-up",
+        "auth_mode": "none",
+        "bearer_token_file": ""
+      },
+      "local_operator": {
+        "url": "http://127.0.0.4:5080/local-config/",
+        "maintenance_credential_file": "/var/lib/gnb/ocu-up/local-config.token"
+      }
+    },
+    {
+      "id": "o-du-1",
+      "role": "o-du",
+      "expected_function": {
+        "managed_element_id": "o-du-1",
+        "function_id": "1"
+      },
+      "o1": {
+        "address": "127.0.0.5:8830"
+      },
+      "observability": {
+        "scope": "gnb",
+        "snapshot_url": "http://127.0.0.5:5080/api/v1/observability",
+        "effective_config_url": "http://127.0.0.5:5080/api/v1/effective-config",
+        "effective_config_instance": "oai-du-1",
+        "auth_mode": "none",
+        "bearer_token_file": ""
+      },
+      "local_operator": {
+        "url": "http://127.0.0.5:5080/local-config/",
+        "maintenance_credential_file": "/var/lib/gnb/odu/local-config.token"
+      }
+    }
+  ],
+  "gnbs": [
+    {
+      "id": "25",
+      "id_length": 32,
+      "label": "OAI L1 integrated 2x2 gNB",
+      "lifecycle": "active",
+      "deployment_manager_id": "aws-gnb-host-1",
+      "vnfd_id": "aws-oai-rfsim-2x2",
+      "desired_run_state": "running",
+      "plmns": [
+        {
+          "mcc": "001",
+          "mnc": "01"
+        }
+      ],
+      "cu_cp": "o-cu-cp-1",
+      "cu_ups": [
+        "o-cu-up-1"
+      ],
+      "dus": [
+        "o-du-1"
+      ],
+      "rics": [
+        "near-rt-ric-1"
+      ]
+    }
+  ]
+}

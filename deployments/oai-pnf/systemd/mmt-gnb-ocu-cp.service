@@ -1,0 +1,24 @@
+[Unit]
+Description=MMT O-CU-CP
+After=network-online.target mmt-gnb-smo.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=mmt-gnb
+Group=mmt-gnb
+EnvironmentFile=/etc/mmt-gnb/ocu-cp.env
+ExecStart=/opt/mmt/ocu-cp/current/bin/ocu-cp -config /var/lib/gnb/ocu-cp/startup.yaml
+Restart=on-failure
+RestartSec=2s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/gnb/ocu-cp /var/log/gnb/ocu-cp
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

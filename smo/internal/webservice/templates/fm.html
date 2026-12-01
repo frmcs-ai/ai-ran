@@ -1,0 +1,42 @@
+{% extends "_layout.html" %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0">Fault Management</h1>
+  <form method="get" action="/fm" class="d-flex align-items-center gap-2">
+    <label for="severity" class="text-secondary small mb-0">Severity:</label>
+    <select name="severity" id="severity" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+      {% for s in severities %}
+        <option value="{{ s }}" {% if s == filter %}selected{% endif %}>{{ s|default:"all" }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if alarms %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr>
+        <th>Severity</th><th>Source</th><th>Type</th><th>Cause</th>
+        <th>Count</th><th>First</th><th>Last</th>
+      </tr></thead>
+      <tbody>
+        {% for a in alarms %}
+        <tr>
+          <td><span class="badge sev-{{ a.severity }}">{{ a.severity }}</span></td>
+          <td>{{ a.source }}</td>
+          <td>{{ a.type }}</td>
+          <td>{{ a.cause }}</td>
+          <td>{{ a.count }}</td>
+          <td class="mono small">{{ a.first_at }}</td>
+          <td class="mono small">{{ a.last_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No alarms matching filter.</div>
+{% endif %}
+{% endblock %}

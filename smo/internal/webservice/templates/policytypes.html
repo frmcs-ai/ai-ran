@@ -1,0 +1,62 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Non-RT RIC · Policy Types</h1>
+{% include "_nonrtric_tabs.html" with subactive="policytypes" %}
+<p class="text-secondary small mt-2">
+  Policy types are defined by the A1-P Producer, not registered by the
+  consumer: each Near-RT RIC offers the identifiers it supports
+  (<code>GET /A1-P/v2/policytypes</code>, O-RAN.WG2.TS.A1AP clause
+  5.2.3.2) and the policy and policy status schemas of each
+  (<code>GET /A1-P/v2/policytypes/{policyTypeId}</code>, clause 5.2.3.3).
+  The identifiers and schemas are those of O-RAN.WG2.TS.A1TD clause 7.2.
+  This page reads the configured RICs live.
+</p>
+
+{% if rows %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr>
+        <th>RIC</th><th>Policy type</th><th>Schema $id</th><th>Schemas</th><th>Reachable</th><th>Last error</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="mono small">{{ r.ric }}</td>
+          <td class="mono">
+            {% if r.policy_type_id %}{{ r.policy_type_id }}{% else %}<span class="text-secondary fst-italic">no policy types offered</span>{% endif %}
+          </td>
+          <td class="mono small">{{ r.schema_id }}</td>
+          <td>
+            {% if r.policy_schema %}
+            <details>
+              <summary class="small">policySchema</summary>
+              <pre class="small mb-1" style="max-height: 24rem; overflow: auto;">{{ r.policy_schema }}</pre>
+            </details>
+            {% endif %}
+            {% if r.status_schema %}
+            <details>
+              <summary class="small">statusSchema</summary>
+              <pre class="small mb-0" style="max-height: 24rem; overflow: auto;">{{ r.status_schema }}</pre>
+            </details>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.reachable %}<span class="badge text-bg-success">up</span>
+            {% else %}<span class="badge text-bg-danger">down</span>{% endif %}
+          </td>
+          <td class="small text-secondary mono">{{ r.error }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">
+  <i class="bi bi-tags me-2"></i>No Near-RT RICs configured for A1.
+  List the RIC's A1 apiRoot under <code>a1.rics</code> to read the
+  policy types it offers.
+</div>
+{% endif %}
+{% endblock %}

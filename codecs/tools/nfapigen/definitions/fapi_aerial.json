@@ -1,0 +1,1444 @@
+{
+  "spec": "SCF 5G FAPI 222.10.02 (+ SCF_FAPI_10_04_SRS), NVIDIA Aerial cuPHY default build",
+  "note": "Aerial FAPI is a packed-struct format carried over nvIPC shared memory (host byte order, memcpy \u2014 NOT the big-endian nFAPI wire). The struct IS the wire format, so this generates packed C structs, field-exact against cuPHY's scf_5g_fapi.h, not serialize functions.",
+  "profile": "aerial",
+  "prefix": "fapi_aerial",
+  "provenance": {
+    "derived_from": [
+      "NVIDIA aerial-cuda-accelerated-ran cuPHY-CP/scfl2adapter/lib/scf_5g_fapi/scf_5g_fapi.h (Apache-2.0), transcribed field-for-field",
+      "OAI aerial adapter nfapi/oai_integration/aerial/ (nvIPC transport confirmation)"
+    ],
+    "verification": "Layout-verified: generated structs are compiled alongside cuPHY's real header and static_assert'd to have identical sizeof + per-field offsetof. NOT yet wire-verified against a live cuPHY (no capture available).",
+    "transport": "nvIPC shared memory (fapi_nvIPC.c), host-endian, no nFAPI transport header / no CRC. This is why there is no framing here.",
+    "deviations_from_scf": "Per cuPHY: PDSCH PDU carries NO v3-maintenance / v4 spatial-stream tail (ends at num_symbols); PUSCH does carry maintenance v3. Vendor CONFIG TLVs 0xA010+ (digital beam table, precoding matrix, ...) are cuPHY-specific and not modelled here yet.",
+    "build_profile": "cuPHY DEFAULT build (make build_aerial): FAPI 10.02 base + SCF_FAPI_10_04_SRS=ON. Consequences encoded here: rx_beamforming HAS trp_scheme (SRS on); TLV length is u16 and tx_data has NO cw_index (SCF_FAPI_10_04 OFF); no testMode (ENABLE_CONFORMANCE_TM off). The fapi_10_04 profile (SCF_FAPI_10_04=ON) differs: u32 TLV length + cw_index \u2014 a future profile variant.",
+    "scope": "P7 slot interface (DL/UL_TTI, UL_DCI, TX_Data, all indications) + P5 CONFIG request/response. PARAM/START/STOP requests are body-less (generic body_header). Vendor cv_mem_bank_config not modelled."
+  },
+  "structs": [
+    {
+      "name": "bwp",
+      "c": "scf_fapi_bwp_ts38_213_sec_12_t",
+      "doc": "BWP descriptor [TS38.213 sec 12]",
+      "fields": [
+        {
+          "name": "bwp_size",
+          "type": "u16"
+        },
+        {
+          "name": "bwp_start",
+          "type": "u16"
+        },
+        {
+          "name": "scs",
+          "type": "u8"
+        },
+        {
+          "name": "cyclic_prefix",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "rx_beamforming",
+      "c": "scf_fapi_rx_beamforming_t",
+      "doc": "Rx beamforming [Table 3-53]. trp_scheme present under SCF_FAPI_10_04_SRS (cuPHY default).",
+      "fields": [
+        {
+          "name": "trp_scheme",
+          "type": "u8",
+          "note": "set 0; present when SCF_FAPI_10_04_SRS"
+        },
+        {
+          "name": "num_prgs",
+          "type": "u16"
+        },
+        {
+          "name": "prg_size",
+          "type": "u16"
+        },
+        {
+          "name": "dig_bf_interfaces",
+          "type": "u8"
+        },
+        {
+          "name": "beam_idx",
+          "type": "flex_u16"
+        }
+      ]
+    },
+    {
+      "name": "tx_precoding_beamforming",
+      "c": "scf_fapi_tx_precoding_beamforming_t",
+      "doc": "Tx precoding + beamforming [Table 3-43]; pm/beam idx follow as a flexible u16 array",
+      "fields": [
+        {
+          "name": "num_prgs",
+          "type": "u16"
+        },
+        {
+          "name": "prg_size",
+          "type": "u16"
+        },
+        {
+          "name": "dig_bf_interfaces",
+          "type": "u8"
+        },
+        {
+          "name": "pm_idx_and_beam_idx",
+          "type": "flex_u16"
+        }
+      ]
+    },
+    {
+      "name": "pdsch_codeword",
+      "c": "scf_fapi_pdsch_codeword_t",
+      "doc": "One PDSCH codeword",
+      "fields": [
+        {
+          "name": "target_code_rate",
+          "type": "u16"
+        },
+        {
+          "name": "qam_mod_order",
+          "type": "u8"
+        },
+        {
+          "name": "mcs_index",
+          "type": "u8"
+        },
+        {
+          "name": "mcs_table",
+          "type": "u8"
+        },
+        {
+          "name": "rv_index",
+          "type": "u8"
+        },
+        {
+          "name": "tb_size",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "pusch_data",
+      "c": "scf_fapi_pusch_data_t",
+      "doc": "PUSCH data section [Table 3-47].",
+      "fields": [
+        {
+          "name": "rv_index",
+          "type": "u8"
+        },
+        {
+          "name": "harq_process_id",
+          "type": "u8"
+        },
+        {
+          "name": "new_data_indicator",
+          "type": "u8"
+        },
+        {
+          "name": "tb_size",
+          "type": "u32"
+        },
+        {
+          "name": "num_cb",
+          "type": "u16"
+        },
+        {
+          "name": "cb_present_and_position",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "pusch_maintenance",
+      "c": "scf_fapi_pusch_maintenance_t",
+      "doc": "PUSCH maintenance FAPIv3 [Table 3-94, FAPI 10.04].",
+      "fields": [
+        {
+          "name": "pusch_trans_type",
+          "type": "u8"
+        },
+        {
+          "name": "delta_bwp0_start_from_active_bwp",
+          "type": "u16"
+        },
+        {
+          "name": "initial_ul_bwp_size",
+          "type": "u16"
+        },
+        {
+          "name": "group_or_sequence_hopping",
+          "type": "u8"
+        },
+        {
+          "name": "pusch_second_hop_prb",
+          "type": "u16"
+        },
+        {
+          "name": "ldpc_base_graph",
+          "type": "u8"
+        },
+        {
+          "name": "tb_size_lbrm_bytes",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "body_header",
+      "c": "scf_fapi_body_header_t",
+      "doc": "Per-message body header (nFAPI msg hdr).",
+      "fields": [
+        {
+          "name": "type_id",
+          "type": "u16"
+        },
+        {
+          "name": "length",
+          "type": "u32"
+        },
+        {
+          "name": "data",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "tl",
+      "c": "scf_fapi_tl_t",
+      "doc": "Config TLV head; length u16 under 10.02 (u32 under 10.04).",
+      "fields": [
+        {
+          "name": "tag",
+          "type": "u16"
+        },
+        {
+          "name": "length",
+          "type": "u16"
+        },
+        {
+          "name": "val",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "tx_data_pdu_info",
+      "c": "scf_fapi_tx_data_pdu_info_t",
+      "doc": "TX_Data.request per-PDU info (no cw_index under 10.02).",
+      "fields": [
+        {
+          "name": "pdu_len",
+          "type": "u32"
+        },
+        {
+          "name": "pdu_index",
+          "type": "u16"
+        },
+        {
+          "name": "num_tlv",
+          "type": "u32"
+        },
+        {
+          "name": "tlvs",
+          "type": "flex_struct:tl"
+        }
+      ]
+    },
+    {
+      "name": "generic_pdu_info",
+      "c": "scf_fapi_generic_pdu_info_t",
+      "doc": "UL/DL_TTI PDU-list element wrapper: type + size then the PDU body.",
+      "fields": [
+        {
+          "name": "pdu_type",
+          "type": "u16"
+        },
+        {
+          "name": "pdu_size",
+          "type": "u16"
+        },
+        {
+          "name": "pdu_config",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "ssb_pdu",
+      "c": "scf_fapi_ssb_pdu_t",
+      "doc": "SSB PDU. mib_pdu is a 4-byte union (phy-generated fields | mac bch_payload | agg); modelled as its u32 aggregate for layout fidelity. pc_and_bf is a flexible tx_precoding_beamforming.",
+      "fields": [
+        {
+          "name": "phys_cell_id",
+          "type": "u16"
+        },
+        {
+          "name": "beta_pss",
+          "type": "u8"
+        },
+        {
+          "name": "ssb_block_index",
+          "type": "u8"
+        },
+        {
+          "name": "ssb_subcarrier_offset",
+          "type": "u8"
+        },
+        {
+          "name": "ssb_offset_point_a",
+          "type": "u16"
+        },
+        {
+          "name": "bch_payload_flag",
+          "type": "u8"
+        },
+        {
+          "name": "mib_pdu",
+          "type": "u32"
+        },
+        {
+          "name": "pc_and_bf",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "pdsch_pdu",
+      "c": "scf_fapi_pdsch_pdu_t",
+      "doc": "PDSCH PDU head: bwp is nested by value, codewords follow as a flexible array; the PDSCH data section (pdsch_pdu_end) + optional PTRS + precoding follow the codewords in the buffer.",
+      "fields": [
+        {
+          "name": "pdu_bitmap",
+          "type": "u16"
+        },
+        {
+          "name": "rnti",
+          "type": "u16"
+        },
+        {
+          "name": "pdu_index",
+          "type": "u16"
+        },
+        {
+          "name": "bwp",
+          "type": "struct:bwp"
+        },
+        {
+          "name": "nr_of_codewords",
+          "type": "u8"
+        },
+        {
+          "name": "codewords",
+          "type": "flex_struct:pdsch_codeword"
+        }
+      ]
+    },
+    {
+      "name": "pdsch_pdu_end",
+      "c": "scf_fapi_pdsch_pdu_end_t",
+      "doc": "PDSCH data section following the codewords.",
+      "fields": [
+        {
+          "name": "data_scrambling_id",
+          "type": "u16"
+        },
+        {
+          "name": "nr_of_layers",
+          "type": "u8"
+        },
+        {
+          "name": "transmission_scheme",
+          "type": "u8"
+        },
+        {
+          "name": "ref_point",
+          "type": "u8"
+        },
+        {
+          "name": "dl_dmrs_symb_pos",
+          "type": "u16"
+        },
+        {
+          "name": "dmrs_config_type",
+          "type": "u8"
+        },
+        {
+          "name": "dl_dmrs_scrambling_id",
+          "type": "u16"
+        },
+        {
+          "name": "scid",
+          "type": "u8"
+        },
+        {
+          "name": "num_dmrs_cdm_grps_no_data",
+          "type": "u8"
+        },
+        {
+          "name": "dmrs_ports",
+          "type": "u16"
+        },
+        {
+          "name": "resource_alloc",
+          "type": "u8"
+        },
+        {
+          "name": "rb_bitmap",
+          "type": "u8",
+          "len": 36
+        },
+        {
+          "name": "rb_start",
+          "type": "u16"
+        },
+        {
+          "name": "rb_size",
+          "type": "u16"
+        },
+        {
+          "name": "vrb_to_prb_mapping",
+          "type": "u8"
+        },
+        {
+          "name": "start_symbol_index",
+          "type": "u8"
+        },
+        {
+          "name": "nr_of_symbols",
+          "type": "u8"
+        },
+        {
+          "name": "next",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "dl_dci",
+      "c": "scf_fapi_dl_dci_t",
+      "doc": "DL DCI descriptor; payload = precoding/beamforming then tx-power then the packed DCI bits (from nfapi_dci.c).",
+      "fields": [
+        {
+          "name": "rnti",
+          "type": "u16"
+        },
+        {
+          "name": "scrambling_id",
+          "type": "u16"
+        },
+        {
+          "name": "scrambling_rnti",
+          "type": "u16"
+        },
+        {
+          "name": "cce_index",
+          "type": "u8"
+        },
+        {
+          "name": "aggregation_level",
+          "type": "u8"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "pusch_pdu",
+      "c": "scf_fapi_pusch_pdu_t",
+      "doc": "PUSCH PDU. Nested BWP by value; optional data/uci/ptrs/dfts + beamforming follow in payload.",
+      "fields": [
+        {
+          "name": "pdu_bitmap",
+          "type": "u16"
+        },
+        {
+          "name": "rnti",
+          "type": "u16"
+        },
+        {
+          "name": "handle",
+          "type": "u32"
+        },
+        {
+          "name": "bwp",
+          "type": "struct:bwp"
+        },
+        {
+          "name": "target_code_rate",
+          "type": "u16"
+        },
+        {
+          "name": "qam_mod_order",
+          "type": "u8"
+        },
+        {
+          "name": "mcs_index",
+          "type": "u8"
+        },
+        {
+          "name": "mcs_table",
+          "type": "u8"
+        },
+        {
+          "name": "transform_precoding",
+          "type": "u8"
+        },
+        {
+          "name": "data_scrambling_id",
+          "type": "u16"
+        },
+        {
+          "name": "nr_of_layers",
+          "type": "u8"
+        },
+        {
+          "name": "ul_dmrs_symb_pos",
+          "type": "u16"
+        },
+        {
+          "name": "dmrs_config_type",
+          "type": "u8"
+        },
+        {
+          "name": "ul_dmrs_scrambling_id",
+          "type": "u16"
+        },
+        {
+          "name": "pusch_identity",
+          "type": "u16"
+        },
+        {
+          "name": "scid",
+          "type": "u8"
+        },
+        {
+          "name": "num_dmrs_cdm_grps_no_data",
+          "type": "u8"
+        },
+        {
+          "name": "dmrs_ports",
+          "type": "u16"
+        },
+        {
+          "name": "resource_alloc",
+          "type": "u8"
+        },
+        {
+          "name": "rb_bitmap",
+          "type": "u8",
+          "len": 36
+        },
+        {
+          "name": "rb_start",
+          "type": "u16"
+        },
+        {
+          "name": "rb_size",
+          "type": "u16"
+        },
+        {
+          "name": "vrb_to_prb_mapping",
+          "type": "u8"
+        },
+        {
+          "name": "frequency_hopping",
+          "type": "u8"
+        },
+        {
+          "name": "tx_direct_current_location",
+          "type": "u16"
+        },
+        {
+          "name": "uplink_frequency_shift_7p5khz",
+          "type": "u8"
+        },
+        {
+          "name": "start_symbol_index",
+          "type": "u8"
+        },
+        {
+          "name": "nr_of_symbols",
+          "type": "u8"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "prach_pdu",
+      "c": "scf_fapi_prach_pdu_t",
+      "doc": "PRACH occasion PDU; embeds rx_beamforming by value (flex beam_idx tail).",
+      "fields": [
+        {
+          "name": "phys_cell_id",
+          "type": "u16"
+        },
+        {
+          "name": "num_prach_ocas",
+          "type": "u8"
+        },
+        {
+          "name": "prach_format",
+          "type": "u8"
+        },
+        {
+          "name": "num_ra",
+          "type": "u8"
+        },
+        {
+          "name": "prach_start_symbol",
+          "type": "u8"
+        },
+        {
+          "name": "num_cs",
+          "type": "u16"
+        },
+        {
+          "name": "beam_index",
+          "type": "struct:rx_beamforming"
+        }
+      ]
+    },
+    {
+      "name": "dl_tti_req",
+      "c": "scf_fapi_dl_tti_req_t",
+      "doc": "DL_TTI.request wrapper (no testMode in default build).",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "num_pdus",
+          "type": "u8"
+        },
+        {
+          "name": "n_group",
+          "type": "u8"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "ul_tti_req",
+      "c": "scf_fapi_ul_tti_req_t",
+      "doc": "UL_TTI.request wrapper.",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "num_pdus",
+          "type": "u8"
+        },
+        {
+          "name": "rach_present",
+          "type": "u8"
+        },
+        {
+          "name": "num_ulsch",
+          "type": "u8"
+        },
+        {
+          "name": "num_ulcch",
+          "type": "u8"
+        },
+        {
+          "name": "n_group",
+          "type": "u8"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "ul_dci_req",
+      "c": "scf_fapi_ul_dci_t",
+      "doc": "UL_DCI.request wrapper.",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "num_pdus",
+          "type": "u8"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "tx_data_req",
+      "c": "scf_fapi_tx_data_req_t",
+      "doc": "TX_Data.request wrapper.",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "num_pdus",
+          "type": "u16"
+        },
+        {
+          "name": "payload",
+          "type": "flex_struct:tx_data_pdu_info"
+        }
+      ]
+    },
+    {
+      "name": "prach_preamble_info",
+      "c": "scf_fapi_prach_preamble_info_t",
+      "doc": "One detected PRACH preamble.",
+      "fields": [
+        {
+          "name": "preamble_index",
+          "type": "u8"
+        },
+        {
+          "name": "timing_advance",
+          "type": "u16"
+        },
+        {
+          "name": "preamble_power",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "srs_tl",
+      "c": "scf_fapi_srs_tl_t",
+      "doc": "SRS report TLV (fixed).",
+      "fields": [
+        {
+          "name": "tag",
+          "type": "u16"
+        },
+        {
+          "name": "length",
+          "type": "u32"
+        },
+        {
+          "name": "value",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "crc_end_info",
+      "c": "scf_fapi_crc_end_info_t",
+      "doc": "CRC.ind per-PDU measurement tail (10.02).",
+      "fields": [
+        {
+          "name": "ul_cqi",
+          "type": "u8"
+        },
+        {
+          "name": "timing_advance",
+          "type": "u16"
+        },
+        {
+          "name": "rssi",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "crc_info",
+      "c": "scf_fapi_crc_info_t",
+      "doc": "CRC.indication per-PDU (10.02: no rapid).",
+      "fields": [
+        {
+          "name": "handle",
+          "type": "u32"
+        },
+        {
+          "name": "rnti",
+          "type": "u16"
+        },
+        {
+          "name": "harq_id",
+          "type": "u8"
+        },
+        {
+          "name": "tb_crc_status",
+          "type": "u8"
+        },
+        {
+          "name": "num_cb",
+          "type": "u16"
+        },
+        {
+          "name": "cb_crc_status",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "rx_data_pdu",
+      "c": "scf_fapi_rx_data_pdu_t",
+      "doc": "RX_Data.indication per-PDU (10.02 layout).",
+      "fields": [
+        {
+          "name": "handle",
+          "type": "u32"
+        },
+        {
+          "name": "rnti",
+          "type": "u16"
+        },
+        {
+          "name": "harq_id",
+          "type": "u8"
+        },
+        {
+          "name": "pdu_len",
+          "type": "u32"
+        },
+        {
+          "name": "ul_cqi",
+          "type": "u8"
+        },
+        {
+          "name": "timing_advance",
+          "type": "u16"
+        },
+        {
+          "name": "rssi",
+          "type": "u16"
+        },
+        {
+          "name": "pdu",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "prach_ind_pdu",
+      "c": "scf_fapi_prach_ind_pdu_t",
+      "doc": "RACH.indication per-occasion PDU.",
+      "fields": [
+        {
+          "name": "phys_cell_id",
+          "type": "u16"
+        },
+        {
+          "name": "symbol_index",
+          "type": "u8"
+        },
+        {
+          "name": "slot_index",
+          "type": "u8"
+        },
+        {
+          "name": "freq_index",
+          "type": "u8"
+        },
+        {
+          "name": "avg_rssi",
+          "type": "u8"
+        },
+        {
+          "name": "avg_snr",
+          "type": "u8"
+        },
+        {
+          "name": "num_preamble",
+          "type": "u8"
+        },
+        {
+          "name": "preamble_info",
+          "type": "flex_struct:prach_preamble_info"
+        }
+      ]
+    },
+    {
+      "name": "srs_info",
+      "c": "scf_fapi_srs_info_t",
+      "doc": "SRS.indication per-PDU (SCF_FAPI_10_04_SRS layout \u2014 cuPHY default).",
+      "fields": [
+        {
+          "name": "handle",
+          "type": "u32"
+        },
+        {
+          "name": "rnti",
+          "type": "u16"
+        },
+        {
+          "name": "timing_advance",
+          "type": "u16"
+        },
+        {
+          "name": "timing_advance_ns",
+          "type": "i16"
+        },
+        {
+          "name": "srs_usage",
+          "type": "u8"
+        },
+        {
+          "name": "report_type",
+          "type": "u8"
+        },
+        {
+          "name": "srs_report_tlv",
+          "type": "struct:srs_tl"
+        }
+      ]
+    },
+    {
+      "name": "uci_pdu",
+      "c": "scf_fapi_uci_pdu_t",
+      "doc": "UCI.indication PDU wrapper (type+size then UCI body).",
+      "fields": [
+        {
+          "name": "pdu_type",
+          "type": "u16"
+        },
+        {
+          "name": "pdu_size",
+          "type": "u16"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "pucch_pdu",
+      "c": "scf_fapi_pucch_pdu_t",
+      "doc": "PUCCH PDU; nested BWP; beamforming follows in payload.",
+      "fields": [
+        {
+          "name": "rnti",
+          "type": "u16"
+        },
+        {
+          "name": "handle",
+          "type": "u32"
+        },
+        {
+          "name": "bwp",
+          "type": "struct:bwp"
+        },
+        {
+          "name": "format_type",
+          "type": "u8"
+        },
+        {
+          "name": "multi_slot_tx_indicator",
+          "type": "u8"
+        },
+        {
+          "name": "pi_2bpsk",
+          "type": "u8"
+        },
+        {
+          "name": "prb_start",
+          "type": "u16"
+        },
+        {
+          "name": "prb_size",
+          "type": "u16"
+        },
+        {
+          "name": "start_symbol_index",
+          "type": "u8"
+        },
+        {
+          "name": "nr_of_symbols",
+          "type": "u8"
+        },
+        {
+          "name": "freq_hop_flag",
+          "type": "u8"
+        },
+        {
+          "name": "second_hop_prb",
+          "type": "u16"
+        },
+        {
+          "name": "group_hop_flag",
+          "type": "u8"
+        },
+        {
+          "name": "seq_hop_flag",
+          "type": "u8"
+        },
+        {
+          "name": "hopping_id",
+          "type": "u16"
+        },
+        {
+          "name": "initial_cyclic_shift",
+          "type": "u16"
+        },
+        {
+          "name": "data_scrambling_id",
+          "type": "u16"
+        },
+        {
+          "name": "time_domain_occ_idx",
+          "type": "u8"
+        },
+        {
+          "name": "pre_dft_occ_idx",
+          "type": "u8"
+        },
+        {
+          "name": "pre_dft_occ_len",
+          "type": "u8"
+        },
+        {
+          "name": "add_dmrs_flag",
+          "type": "u8"
+        },
+        {
+          "name": "dmrs_scrambling_id",
+          "type": "u16"
+        },
+        {
+          "name": "dmrs_cyclic_shift",
+          "type": "u8"
+        },
+        {
+          "name": "sr_flag",
+          "type": "u8"
+        },
+        {
+          "name": "bit_len_harq",
+          "type": "u16"
+        },
+        {
+          "name": "bit_len_csi_part1",
+          "type": "u16"
+        },
+        {
+          "name": "bit_len_csi_part2",
+          "type": "u16"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "srs_pdu",
+      "c": "scf_fapi_srs_pdu_t",
+      "doc": "SRS PDU; nested BWP; beamforming follows in payload.",
+      "fields": [
+        {
+          "name": "rnti",
+          "type": "u16"
+        },
+        {
+          "name": "handle",
+          "type": "u32"
+        },
+        {
+          "name": "bwp",
+          "type": "struct:bwp"
+        },
+        {
+          "name": "num_ant_ports",
+          "type": "u8"
+        },
+        {
+          "name": "num_symbols",
+          "type": "u8"
+        },
+        {
+          "name": "num_repetitions",
+          "type": "u8"
+        },
+        {
+          "name": "time_start_position",
+          "type": "u8"
+        },
+        {
+          "name": "config_index",
+          "type": "u8"
+        },
+        {
+          "name": "sequence_id",
+          "type": "u16"
+        },
+        {
+          "name": "bandwidth_index",
+          "type": "u8"
+        },
+        {
+          "name": "comb_size",
+          "type": "u8"
+        },
+        {
+          "name": "comb_offset",
+          "type": "u8"
+        },
+        {
+          "name": "cyclic_shift",
+          "type": "u8"
+        },
+        {
+          "name": "frequency_position",
+          "type": "u8"
+        },
+        {
+          "name": "frequency_shift",
+          "type": "u16"
+        },
+        {
+          "name": "frequency_hopping",
+          "type": "u8"
+        },
+        {
+          "name": "group_or_sequence_hopping",
+          "type": "u8"
+        },
+        {
+          "name": "resource_type",
+          "type": "u8"
+        },
+        {
+          "name": "t_srs",
+          "type": "u16"
+        },
+        {
+          "name": "t_offset",
+          "type": "u16"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "slot_ind",
+      "c": "scf_fapi_slot_ind_t",
+      "doc": "SLOT.indication (fixed, no PDU list).",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "rx_data_ind",
+      "c": "scf_fapi_rx_data_ind_t",
+      "doc": "RX_Data.indication (10.02: no control_length).",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "num_pdus",
+          "type": "u16"
+        },
+        {
+          "name": "pdus",
+          "type": "flex_struct:rx_data_pdu"
+        }
+      ]
+    },
+    {
+      "name": "crc_ind",
+      "c": "scf_fapi_crc_ind_t",
+      "doc": "CRC.indication.",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "num_crcs",
+          "type": "u16"
+        },
+        {
+          "name": "crc_info",
+          "type": "flex_struct:crc_info"
+        }
+      ]
+    },
+    {
+      "name": "rach_ind",
+      "c": "scf_fapi_rach_ind_t",
+      "doc": "RACH.indication.",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "num_pdus",
+          "type": "u8"
+        },
+        {
+          "name": "pdu_info",
+          "type": "flex_struct:prach_ind_pdu"
+        }
+      ]
+    },
+    {
+      "name": "uci_ind",
+      "c": "scf_fapi_uci_ind_t",
+      "doc": "UCI.indication (payload = uci_pdu list).",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "num_ucis",
+          "type": "u16"
+        },
+        {
+          "name": "payload",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "srs_ind",
+      "c": "scf_fapi_srs_ind_t",
+      "doc": "SRS.indication (control_length present under SCF_FAPI_10_04_SRS).",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "control_length",
+          "type": "u16"
+        },
+        {
+          "name": "num_pdus",
+          "type": "u8"
+        },
+        {
+          "name": "srs_info",
+          "type": "flex_struct:srs_info"
+        }
+      ]
+    },
+    {
+      "name": "error_ind",
+      "c": "scf_fapi_error_ind_t",
+      "doc": "ERROR.indication (no extension, ENABLE_L2_SLT_RSP off).",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "sfn",
+          "type": "u16"
+        },
+        {
+          "name": "slot",
+          "type": "u16"
+        },
+        {
+          "name": "msg_id",
+          "type": "u8"
+        },
+        {
+          "name": "err_code",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "param_response_header",
+      "c": "scf_fapi_param_response_header_t",
+      "doc": "PARAM.response header.",
+      "fields": [
+        {
+          "name": "error_code",
+          "type": "u8"
+        },
+        {
+          "name": "tlv_count",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "config_request_body",
+      "c": "scf_fapi_config_request_body_t",
+      "doc": "CONFIG.request body: TLV list.",
+      "fields": [
+        {
+          "name": "num_tlvs",
+          "type": "u8"
+        },
+        {
+          "name": "tlvs",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "config_request_msg",
+      "c": "scf_fapi_config_request_msg_t",
+      "doc": "CONFIG.request message (hdr + body).",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "msg_body",
+          "type": "struct:config_request_body"
+        }
+      ]
+    },
+    {
+      "name": "config_response_body",
+      "c": "scf_fapi_config_response_body_t",
+      "doc": "CONFIG.response body.",
+      "fields": [
+        {
+          "name": "error_code",
+          "type": "u8"
+        },
+        {
+          "name": "num_invalid_tlvs",
+          "type": "u8"
+        },
+        {
+          "name": "num_idle_only_tlvs",
+          "type": "u8"
+        },
+        {
+          "name": "num_running_only_tlvs",
+          "type": "u8"
+        },
+        {
+          "name": "num_missing_tlvs",
+          "type": "u8"
+        },
+        {
+          "name": "tlvs",
+          "type": "flex_u8"
+        }
+      ]
+    },
+    {
+      "name": "config_response_msg",
+      "c": "scf_fapi_config_response_msg_t",
+      "doc": "CONFIG.response message.",
+      "fields": [
+        {
+          "name": "msg_hdr",
+          "type": "struct:body_header"
+        },
+        {
+          "name": "msg_body",
+          "type": "struct:config_response_body"
+        }
+      ]
+    }
+  ]
+}

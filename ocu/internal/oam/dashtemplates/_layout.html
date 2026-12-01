@@ -1,0 +1,63 @@
+{{define "_layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{.Node}} — {{.Page}}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         margin: 0; background: #0f1419; color: #d9e3f1; font-size: 14px; }
+  header { background: #1a2030; padding: 12px 24px; display: flex;
+           justify-content: space-between; align-items: center; border-bottom: 1px solid #2c3548; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header h1 .kind { color: #6c7790; font-weight: 400; margin-left: 8px; }
+  header .meta { font-size: 12px; color: #6c7790; font-family: monospace; }
+  nav { background: #161c2a; padding: 8px 24px; border-bottom: 1px solid #2c3548; }
+  nav a { color: #9aaccc; text-decoration: none; margin-right: 20px; font-size: 13px; }
+  nav a:hover, nav a.active { color: #4fc3f7; }
+  main { padding: 20px 24px; max-width: 1200px; }
+  h2 { font-size: 16px; font-weight: 600; margin-top: 0; }
+  .card { background: #1a2030; border: 1px solid #2c3548; border-radius: 6px;
+          padding: 16px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-family: monospace; font-size: 13px; }
+  th { text-align: left; padding: 8px 12px; background: #1f2738; color: #9aaccc;
+       font-weight: 500; font-size: 12px; }
+  td { padding: 8px 12px; border-bottom: 1px solid #2c3548; }
+  tr:hover td { background: #1f2738; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 3px;
+           font-size: 11px; font-weight: 500; }
+  .badge-major  { background: #ff6b6b; color: white; }
+  .badge-critical { background: #c92a2a; color: white; }
+  .badge-minor  { background: #fab005; color: black; }
+  .badge-warning { background: #4dabf7; color: black; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+          gap: 16px; }
+  .stat { background: #1a2030; border: 1px solid #2c3548; border-radius: 6px;
+          padding: 16px; text-align: center; }
+  .stat .label { color: #6c7790; font-size: 12px; }
+  .stat .value { font-family: monospace; font-size: 28px; font-weight: 600;
+                 color: #4fc3f7; margin-top: 6px; }
+  .mono { font-family: monospace; }
+  .muted { color: #6c7790; }
+  .empty { color: #6c7790; padding: 20px; text-align: center; font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{.Node}} <span class="kind">{{.Kind}}</span></h1>
+  <div class="meta">build {{.BuildSHA}} · {{.At}}</div>
+</header>
+<nav>
+  <a href="/" class="{{if eq .Page "overview"}}active{{end}}">Overview</a>
+  <a href="/counters" class="{{if eq .Page "counters"}}active{{end}}">Counters</a>
+  <a href="/alarms" class="{{if eq .Page "alarms"}}active{{end}}">Alarms</a>
+  <a href="/ues" class="{{if eq .Page "ues"}}active{{end}}">UEs</a>
+  <a href="/bearers" class="{{if eq .Page "bearers"}}active{{end}}">Bearers</a>
+  <a href="/slices" class="{{if eq .Page "slices"}}active{{end}}">Slices</a>
+  <a href="/logs" class="{{if eq .Page "logs"}}active{{end}}">Logs</a>
+  <a href="/local-config/">Local configuration</a>
+  <a href="/api/healthz">healthz</a>
+</nav>
+<main>{{template "content" .}}</main>
+</body>
+</html>{{end}}

@@ -1,0 +1,13 @@
+.git
+.codex-*.tar
+bin
+specs
+third_party
+tmp
+/ocu-up
+*.exe
+*.pptx
+*.log
+*.pcap
+*.pcapng
+coverage*

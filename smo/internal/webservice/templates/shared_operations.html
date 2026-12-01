@@ -1,0 +1,66 @@
+{% extends "_layout.html" %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb"><li class="breadcrumb-item"><a href="/operations">Estate Operations</a></li><li class="breadcrumb-item active mono">{{ target_name }}</li></ol>
+</nav>
+
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+  <div><h1 class="h3 mb-1">{{ shared_title }} · <span class="mono">{{ target_name }}</span></h1><details class="ui-help"><summary>Shared-service scope</summary><p>{{ shared_plane }} · {{ target_scope }}. Its gNB associations are deployment-owned and no gNB execution telemetry is copied into this view.</p></details></div>
+  <a class="btn btn-sm btn-primary" href="/operations/{{ shared_route_kind }}/{{ target_name }}"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</a>
+</div>
+
+<nav class="section-tabs operations-workspace-tabs" aria-label="{{ target_name }} workspace sections" data-workspace-tabs data-default-tab="summary">
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}#summary" data-workspace-tab="summary"><i class="bi bi-speedometer2 me-1"></i>Summary</a>
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}#gnbs" data-workspace-tab="gnbs"><i class="bi bi-broadcast-pin me-1"></i>Associated gNBs <span class="badge text-bg-secondary ms-1">{{ target_gnb_ids|length }}</span></a>
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}#logs" data-workspace-tab="logs"><i class="bi bi-terminal me-1"></i>Logs <span class="badge text-bg-secondary ms-1">{{ target_logs|length }}</span></a>
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}/protocols">Protocol traces</a>
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}/log-control">Log control</a>
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}/log-storage">Clear / manage logs</a>
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}#kpis" data-workspace-tab="kpis"><i class="bi bi-activity me-1"></i>KPIs <span class="badge text-bg-secondary ms-1">{{ target_kpis|length }}</span></a>
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}#faults" data-workspace-tab="faults"><i class="bi bi-exclamation-diamond me-1"></i>Faults <span class="badge text-bg-secondary ms-1">{{ target_faults|length }}</span></a>
+  <a href="/operations/{{ shared_route_kind }}/{{ target_name }}#configuration" data-workspace-tab="configuration"><i class="bi bi-sliders me-1"></i>Configuration</a>
+</nav>
+
+<section class="operations-workspace-panel" id="summary" data-workspace-panel="summary">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="Shared-service summary heading"><h2>{{ target_name }} summary</h2><span class="ops-scope-chip">{{ target_scope }}</span><span class="ops-heading-note">Exact target snapshot · CU/DU signals stay in their gNB workspaces.</span></div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="ops-stat {% if target_healthy and target_status == 'healthy' %}ok{% endif %}"><span class="ops-stat-label">Status</span><strong class="fs-5">{{ target_status }}</strong></div></div>
+    <div class="col-6 col-xl-3"><div class="ops-stat info"><span class="ops-stat-label">Associated gNBs</span><strong>{{ target_gnb_ids|length }}</strong></div></div>
+    <div class="col-6 col-xl-3"><div class="ops-stat"><span class="ops-stat-label">Log records</span><strong>{{ target_logs|length }}</strong></div></div>
+    <div class="col-6 col-xl-3"><div class="ops-stat relationship"><span class="ops-stat-label">Active faults</span><strong>{{ target_faults|length }}</strong></div></div>
+  </div>
+  <div class="card"><div class="card-body"><dl class="row small mb-0"><dt class="col-sm-3">Role / scope</dt><dd class="col-sm-9 mono">{{ target_role }} / {{ target_scope }}</dd><dt class="col-sm-3">Source</dt><dd class="col-sm-9 mono">{{ target_source }}</dd><dt class="col-sm-3">Last poll / latency</dt><dd class="col-sm-9 mono">{{ target_last_poll }} · {{ target_latency }}</dd>{% if target_error %}<dt class="col-sm-3 text-warning">Collector error</dt><dd class="col-sm-9 text-warning text-break">{{ target_error }}</dd>{% endif %}</dl></div></div>
+</section>
+
+<section class="operations-workspace-panel" id="gnbs" data-workspace-panel="gnbs">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="Associated gNBs heading"><h2>Associated logical gNBs</h2><span class="ops-scope-chip">{{ target_scope }}</span><span class="ops-heading-note">Configuration-owned relationships</span></div>
+  <div class="ops-association-list fs-5">{% for id in target_gnb_ids %}<a href="/gnb/{{ id }}">gNB {{ id }} <i class="bi bi-arrow-right"></i></a>{% empty %}<span class="empty-card">No gNB association is declared for this shared service.</span>{% endfor %}</div>
+</section>
+
+<section class="operations-workspace-panel" id="logs" data-workspace-panel="logs">
+  <div class="card"><div class="card-header ops-log-heading" tabindex="0" aria-label="Log view heading"><span class="eyebrow">Target-owned telemetry</span><h2>{{ target_name }} logs</h2><span class="ops-scope-chip">exact target only</span></div><div class="table-responsive ops-log-scroll"><table class="table table-sm table-hover mb-0 align-middle ops-log-table"><thead class="sticky-top"><tr><th>Time</th><th>Level</th><th>Layer / module</th><th>Run / correlation</th><th>Structured context</th><th>Message</th></tr></thead><tbody>
+  {% for l in target_logs %}<tr><td class="mono small text-nowrap">{{ l.at }}</td><td><span class="badge lvl-{{ l.level|lower }}">{{ l.level }}</span></td><td class="mono small">{{ l.layer }} / {{ l.module }}</td><td class="mono small">{% if l.run_id %}run {{ l.run_id }}{% endif %}{% if l.run_id and l.correlation_id %} · {% endif %}{% if l.correlation_id %}correlation {{ l.correlation_id }}{% endif %}{% if not l.run_id and not l.correlation_id %}-{% endif %}</td><td class="mono small">{% if l.association %}{{ l.association.Interface }} · {{ l.association.State }} · {{ l.association.Procedure }} · {{ l.association.PeerNode }}{% elif l.entity %}UE {{ l.entity.UEID|default:"-" }} · RNTI {{ l.entity.RNTI|default:"-" }} · cell {{ l.entity.CellID|default:"-" }}{% else %}-{% endif %}</td><td class="ops-message">{{ l.message }}</td></tr>{% empty %}<tr><td colspan="6" class="text-center text-secondary py-4">No log records from this target</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</section>
+
+<section class="operations-workspace-panel" id="kpis" data-workspace-panel="kpis">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="Shared-service KPIs heading"><h2>{{ target_name }} KPIs</h2><span class="ops-scope-chip">exact target only</span></div>
+  <div class="card"><div class="table-responsive ops-table-scroll"><table class="table table-sm mb-0"><thead><tr><th>Metric</th><th class="text-end">Value</th></tr></thead><tbody>{% for k in target_kpis %}<tr><td class="mono">{{ k.name }}</td><td class="mono text-end">{{ k.value }}</td></tr>{% empty %}<tr><td colspan="2" class="text-center text-secondary py-4">No KPI samples from this target</td></tr>{% endfor %}</tbody></table></div></div>
+</section>
+
+<section class="operations-workspace-panel" id="faults" data-workspace-panel="faults">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="Shared-service faults heading"><h2>{{ target_name }} faults</h2><span class="ops-scope-chip">exact target only</span></div>
+  <div class="card"><div class="table-responsive ops-table-scroll"><table class="table table-sm mb-0"><thead><tr><th>Severity</th><th>ID / source</th><th>Problem</th><th>Last seen</th></tr></thead><tbody>{% for f in target_faults %}<tr><td><span class="badge sev-{{ f.severity|lower }}">{{ f.severity }}</span></td><td class="mono small">{{ f.id }} · {{ f.source }}</td><td>{{ f.problem }}</td><td class="mono small">{{ f.at }}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-success py-4">No active faults from this target</td></tr>{% endfor %}</tbody></table></div></div>
+</section>
+
+<section class="operations-workspace-panel" id="configuration" data-workspace-panel="configuration">
+  <div class="ops-section-heading" tabindex="0" role="group" aria-label="Shared-service configuration heading"><h2>{{ target_name }} configuration</h2><span class="badge text-bg-secondary">{{ target_config.status }}</span><span class="ops-heading-note">Read-only effective snapshot</span></div>
+  <details class="ui-help mb-3"><summary>Configuration details</summary><p>This is the complete redacted configuration reported by the owning shared service. Missing fields are not synthesized, and this page does not route edits through an arbitrary gNB.</p></details>
+  {% if target_config.groups %}
+  <div class="small text-secondary mb-3">{{ target_config.parameter_count }} scalar fields · generated {{ target_config.generated_at }} · digest <span class="mono">{{ target_config.digest }}</span></div>
+  {% for group in target_config.groups %}<div class="card mb-3"><div class="card-header d-flex justify-content-between"><strong class="mono">{{ group.name }}</strong><span class="badge text-bg-secondary">{{ group.count }}</span></div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Parameter path</th><th>Value</th><th>Type</th></tr></thead><tbody>{% for row in group.rows %}<tr><td class="mono small">{{ row.path }}</td><td class="mono small text-break">{% if row.redacted %}<span class="badge text-bg-warning">redacted</span>{% else %}{{ row.value }}{% endif %}</td><td class="small text-secondary">{{ row.kind }}</td></tr>{% endfor %}</tbody></table></div></div>{% endfor %}
+  {% else %}<div class="empty-card">No effective configuration document is available. Status: <span class="mono">{{ target_config.status }}</span>{% if target_config.error %} · {{ target_config.error }}{% endif %}</div>{% endif %}
+</section>
+
+<script src="/static/workspace-tabs.js"></script>
+{% endblock %}

@@ -1,0 +1,205 @@
+# O-RAN.WG2.TS.A1AP-R005-v06.00 Annex A: ML model management API (OpenAPI 3.0.1, API version 1.0.0).
+# Extracted verbatim from the PDF (sha256 b10afbda30b87a863b27417e21d2d3be21b022196988919e2f1b75c9425ffaf0) by codecs/tools/a1gen/extract_openapi_from_pdf.py;
+# only page chrome and layout line wraps were removed. Do not edit.
+openapi: 3.0.1
+info:
+  title: 'A1 Model Management Service'
+  version: 1.0.0
+  description: |
+    This module is for API for A1 Model Management service.
+    Copyright 2026 O-RAN ALLIANCE e.V.
+    Licensed under the Standards Collaboration, Copyright License Version 1.0 (the \"License\");
+    You may not use this file except in compliance with the License.
+    You may obtain a copy of the License at https://www.o-ran.org/sccl
+
+externalDocs:
+  description: 'O-RAN.WG2.TS.A1AP-R005-v06.00 A1 interface: Application Protocol'
+  url: 'https://www.o-ran.org/specifications'
+servers:
+  - url: '{apiRoot}/a1-ml/v1'
+    variables:
+      apiRoot:
+        description: 'apiRoot as defined in clause 6.4 in O-RAN.WG2.TS.A1AP'
+        default: https://example.com
+paths:
+  /training-capabilities:
+    get:
+      summary: Query AI/ML model training capabilities
+      tags: [All AI/ML model training capabilities]
+      parameters:
+        - name: minMemory
+          in: query
+          schema:
+          type: integer
+        - name: environmentType
+          in: query
+          schema:
+          type: string
+        - name: depedendency
+          in: query
+
+          schema:
+          type: string
+      responses:
+        '200':
+          description: All AI/ML model training capabilities that match the given filter criteria
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrainingCapabilityInfo'
+
+  /training-jobs:
+  post:
+      summary: Create an AI/ML model training job
+      tags: [Training Jobs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainingJobInfo'
+      responses:
+        '201':
+          description: Training job created
+          headers:
+            Location:
+              description: URI of the created training job resource
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobInfo'
+        '400':
+          $ref: '#/components/responses/400-BadRequest'
+  callbacks:
+        trainingJobStatusNotification:
+          '{$request.body#/trainingJobStatusNotificationUri}':
+            post:
+              summary: Training job status notification
+              requestBody:
+                required: true
+                content:
+                  application/json:
+
+                    schema:
+                      $ref: '#/components/schemas/TrainingJobStatus'
+              responses:
+                '204':
+                  description: No Content
+                '400':
+                  $ref: '#/components/responses/400-BadRequest'
+
+  /training-jobs/{trainingJobId}:
+      delete:
+        summary: 'Delete an AI/ML model training job'
+        tags:
+          - Delete AI/ML model training job
+      responses:
+        '204':
+          description:'The AI/ML model training job was AI/ML deleted'
+        '404':
+          $ref: '#/components/responses/404-NotFound'
+
+  /training-jobs/{trainingJobId}/status:
+    get:
+      summary: Get the status of an AI/ML model training job
+      tags:
+        - Query AI/ML model training job status
+      responses:
+        '200':
+          description: 'Training job status retrieved successfully'
+          content:
+            application/json:
+              schema:
+                 type: array
+                 items:
+                    $ref: '#/components/schemas/TrainingJobStatus'
+        '404':
+          $ref: '#/components/responses/404-NotFound'
+
+components:
+  schemas:
+    TrainingCapabilityInfo:
+      type: object
+      properties:
+        environmentInfo:
+          type: object
+          description: Environment information about the AI/ML model training software environment
+        resourceInfo:
+          type: object
+          description: The resource information
+      required: [environmentInfo]
+
+    ModelId:
+      type: object
+      description: Information identifying an AI/ML model
+      properties:
+        modelName:
+          type: string
+          description: Name of the model
+        modelVersion:
+          type: string
+          description: Version of the model
+        artifactVersion:
+          type: string
+          description: Artifact version of the model
+      required: [modelName, modelVersion]
+
+    TrainingJobInfo:
+      type: object
+      description: Information related to the creation of an AI/ML model training job
+      properties:
+        modelId:
+          $ref: '#/components/schemas/ModelId'
+        modelLocation:
+
+          type: string
+          format: uri
+          description: Location of the AI/ML model
+        trainingDataset:
+          type: string
+          format: uri
+          description: Reference to the training dataset
+        trainingConfig:
+          type: object
+          description: Training configuration (producer-specific schema)
+        trainingJobStatusNotificationUri:
+          type: string
+          format: uri
+          description: Callback URI where notifications should be delivered
+      required: [modelId]
+
+    TrainingJobStatus:
+      type: object
+      description: Information related to the status of an AI/ML model training job
+
+    ProblemDetails:
+      description: 'A problem detail to carry details in an HTTP response according to RFC 7807'
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: number
+        detail:
+          type: string
+        instance:
+          type: string
+
+  responses:
+    400-BadRequest:
+      description: Object in payload not properly formulated or not related to the method
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    404-NotFound:
+      description: No resource found at the URI
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }

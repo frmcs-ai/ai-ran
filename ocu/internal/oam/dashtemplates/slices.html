@@ -1,0 +1,33 @@
+{{define "content"}}
+<div class="card">
+  <h2>Per-slice admission</h2>
+  {{if .slices}}
+  <table>
+    <thead>
+      <tr>
+        <th>Slice</th>
+        <th>S-NSSAI</th>
+        <th>UEs</th>
+        <th>Bearers</th>
+        <th>Flows</th>
+        <th>Utilisation</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .slices}}
+      <tr>
+        <td><b>{{.Label}}</b></td>
+        <td class="mono">SST={{.SST}}{{if .SDPresent}} SD=0x{{printf "%06x" .SD}}{{end}}</td>
+        <td class="mono">{{.UEs}}{{if .UEsMax}} / {{.UEsMax}}{{end}}</td>
+        <td class="mono">{{.Bearers}}{{if .BearersMax}} / {{.BearersMax}}{{end}}</td>
+        <td class="mono">{{.Flows}}{{if .FlowsMax}} / {{.FlowsMax}}{{end}}</td>
+        <td class="mono">{{if .UEUtilPct}}{{.UEUtilPct}}%{{else}}—{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <div class="empty">No slice activity observed in the admission table.</div>
+  {{end}}
+</div>
+{{end}}{{template "_layout" .}}

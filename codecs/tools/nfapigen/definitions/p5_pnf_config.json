@@ -1,0 +1,30 @@
+{
+  "spec": "SCF 222.10.04 \u00a73.3.1.4 PNF_CONFIG.request",
+  "note": "PNF-level configuration: the PHY instances the VNF asks the PNF to bring up. One PHY (id 1) on RF chain 0.",
+  "provenance": {
+    "derived_from": [
+      "OAI open-nFAPI reference implementation (nfapi/open-nFAPI/fapi/src/nr_fapi_p7.c pack_* functions, commit 2b69bde6)",
+      "Live wire capture of a stock OAI VNF -> PNF session (golden frames kept as test vectors)"
+    ],
+    "NOT_derived_from": "The SCF 222.10 specification document itself \u2014 no copy is present in this repository. Section references below are the ones OAI cites; they are UNVERIFIED against the published spec.",
+    "profile": "oai",
+    "known_vendor_deviations": {
+      "nvidia-aerial": "OAI guards ~12 sites with ENABLE_AERIAL. Under Aerial: the TX_Data TLV length field is u16 (not u32), and the Rel-15 v3 maintenance + v4 spatial-stream tails are OMITTED. The definitions here encode the NON-Aerial layout, so an 'aerial' profile must drop the maintenance_v3 / spatial_stream_v4 blocks and narrow that length field before this codec can drive cuPHY.",
+      "edgeq": "Not yet characterised."
+    },
+    "action_required": "Re-verify every field against the published SCF 222.10 tables before this codec is used outside the OAI-PNF lab, and add per-profile overrides rather than forking the emitted code."
+  },
+  "package": "nfapi",
+  "func": "BuildPNFConfigRequest",
+  "params_struct": "PNFConfigParams",
+  "num_tlv": 0,
+  "tlvs": [
+    {
+      "tag": "0x1003",
+      "name": "pnf_phy_config",
+      "kind": "raw",
+      "from": "PHYConfig",
+      "note": "numPHY=2 entries: PHY id 1, config index 0, remaining reserved"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{% extends "_layout.html" %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0">
+    <i class="bi bi-journal-text text-info me-2"></i>Logs
+  </h1>
+  <div class="d-flex align-items-center gap-2">
+    <span class="text-secondary small">Latest {{ entries|length }} of {{ limit }}.</span>
+    <div class="btn-group btn-group-sm" role="group">
+      <a class="btn btn-outline-secondary" href="?limit=50">50</a>
+      <a class="btn btn-outline-secondary" href="?limit=200">200</a>
+      <a class="btn btn-outline-secondary" href="?limit=1000">1000</a>
+    </div>
+    {% if local_config_name %}
+    <a class="btn btn-sm btn-outline-warning" href="/operations/smo/{{ local_config_name }}/log-storage">Clear / manage logs</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if file_path %}
+<details class="ui-help mb-2"><summary>Storage details</summary><div class="small d-flex justify-content-between align-items-center py-2">
+  <div>
+    <i class="bi bi-file-earmark-text me-1"></i>
+    Disk file: <span class="mono">{{ file_path }}</span>
+    &nbsp;·&nbsp; {{ file_size }} bytes
+  </div>
+  <div class="text-secondary">
+    Tail with <span class="mono">tail -f {{ file_path }}</span>
+  </div>
+</div></details>
+{% endif %}
+
+<form method="GET" class="row g-2 mb-3" id="logs-auto-filters">
+  <input type="hidden" name="limit" value="{{ limit }}">
+  <div class="col-6 col-lg-2"><select name="layer" class="form-select form-select-sm">
+    <option value="">All layers</option>
+    {% for layer in layers %}<option value="{{ layer }}" {% if layer == filterLayer %}selected{% endif %}>{{ layer }}</option>{% endfor %}
+  </select></div>
+  <div class="col-6 col-lg-2"><select name="module" class="form-select form-select-sm">
+    <option value="">All modules</option>
+    {% for m in modules %}
+    <option value="{{ m }}" {% if m == filterModule %}selected{% endif %}>{{ m }}</option>
+    {% endfor %}
+  </select></div>
+  <div class="col-6 col-lg-2"><select name="level" class="form-select form-select-sm">
+    <option value="">All levels</option>
+    <option value="DEBUG" {% if filterLevel == "DEBUG" %}selected{% endif %}>DEBUG</option>
+    <option value="INFO"  {% if filterLevel == "INFO"  %}selected{% endif %}>INFO</option>
+    <option value="WARN"  {% if filterLevel == "WARN"  %}selected{% endif %}>WARN</option>
+    <option value="ERROR" {% if filterLevel == "ERROR" %}selected{% endif %}>ERROR</option>
+  </select></div>
+  <details class="col-12 ui-help" {% if filterGNBID or filterRunID or filterUE or filterCorrelation or filterQuery %}open{% endif %}><summary>More filters{% if filterGNBID or filterRunID or filterUE or filterCorrelation or filterQuery %} · active{% endif %}</summary><div class="row g-2 mt-1">
+  <div class="col-6 col-lg-2"><input class="form-control form-control-sm mono" name="gnb_id" value="{{ filterGNBID }}" placeholder="gNB ID"></div>
+  <div class="col-6 col-lg-2"><input class="form-control form-control-sm mono" name="run_id" value="{{ filterRunID }}" placeholder="Run ID"></div>
+  <div class="col-6 col-lg-2"><input class="form-control form-control-sm mono" name="ue" value="{{ filterUE }}" placeholder="UE / RNTI / UE-ID"></div>
+  <div class="col-6 col-lg-2"><input class="form-control form-control-sm mono" name="correlation_id" value="{{ filterCorrelation }}" placeholder="Correlation ID"></div>
+  <div class="col-9"><input class="form-control form-control-sm" name="q" value="{{ filterQuery }}" placeholder="Search message and structured identity fields"></div>
+  </div></details>
+  <div class="col-3 d-flex align-items-center justify-content-end gap-2"><span class="small text-secondary">Applies automatically</span>
+  {% if filterLayer or filterModule or filterLevel or filterGNBID or filterRunID or filterUE or filterCorrelation or filterQuery %}
+  <a href="?limit={{ limit }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+  {% endif %}
+  </div>
+</form>
+<script src="/static/logs.js"></script>
+
+{% if entries %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0 ops-log-table">
+      <thead><tr><th>At (local)</th><th>Level</th><th>Service / layer / module</th><th>gNB / run</th><th>UE entity</th><th>Correlation</th><th>Message</th></tr></thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td class="mono small text-nowrap" data-at="{{ e.at }}" title="{{ e.at }}">{{ e.at }}</td>
+          <td><span class="badge lvl-{{ e.level|lower }}">{{ e.level }}</span></td>
+          <td class="mono small">{{ e.service|default:"smo" }} / {{ e.layer|default:"-" }} / {{ e.module|default:"-" }}</td>
+          <td class="mono small">{{ e.gnb_id|default:"-" }} / {{ e.run_id|default:"-" }}</td>
+          <td class="mono small">{% if e.ue_id %}UE {{ e.ue_id }} {% endif %}{% if e.rnti %}RNTI {{ e.rnti }} {% endif %}{% if e.ran_ue_ngap_id %}NG {{ e.ran_ue_ngap_id }} {% endif %}{% if e.cu_ue_f1ap_id %}CU-F1 {{ e.cu_ue_f1ap_id }} {% endif %}{% if e.du_ue_f1ap_id %}DU-F1 {{ e.du_ue_f1ap_id }}{% endif %}{% if not e.ue_id and not e.rnti and not e.ran_ue_ngap_id and not e.cu_ue_f1ap_id and not e.du_ue_f1ap_id %}-{% endif %}</td>
+          <td class="mono small">{{ e.correlation_id|default:"-" }}</td>
+          <td>{{ e.message }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No log entries to display{% if filterLayer or filterModule or filterLevel or filterGNBID or filterRunID or filterUE or filterCorrelation or filterQuery %} for the current filter{% endif %}.</div>
+{% endif %}
+{% endblock %}

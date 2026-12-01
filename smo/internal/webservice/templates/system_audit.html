@@ -1,0 +1,95 @@
+{% extends "_layout.html" %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/system/">System</a></li>
+    <li class="breadcrumb-item active">Audit log</li>
+  </ol>
+</nav>
+<h1 class="h3 mb-3"><i class="bi bi-journal-text me-2"></i>Audit log</h1>
+
+<form method="get" action="/system/audit" class="card mb-3">
+  <div class="card-body py-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Subsystem</label>
+        <select name="subsystem" class="form-select form-select-sm">
+          <option value="">— any —</option>
+          {% for s in subsystems %}<option value="{{ s }}" {% if s == filter.subsystem %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Actor</label>
+        <select name="actor" class="form-select form-select-sm">
+          <option value="">— any —</option>
+          {% for a in actors %}<option value="{{ a }}" {% if a == filter.actor %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Action</label>
+        <select name="action" class="form-select form-select-sm">
+          <option value="">— any —</option>
+          {% for a in actions %}<option value="{{ a }}" {% if a == filter.action %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">— any —</option>
+          <option value="ok" {% if filter.status == "ok" %}selected{% endif %}>ok</option>
+          <option value="error" {% if filter.status == "error" %}selected{% endif %}>error</option>
+          <option value="info" {% if filter.status == "info" %}selected{% endif %}>info</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Limit</label>
+        <input type="number" name="limit" value="{{ limit }}" min="10" max="2000" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-1">
+        <button class="btn btn-sm btn-primary w-100">Filter</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if events %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr>
+        <th>ID</th><th>At</th><th>Actor</th><th>Subsystem</th><th>Action</th>
+        <th>Resource</th><th>Status</th><th>Message / change</th>
+      </tr></thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td class="mono small text-secondary">{{ e.id }}</td>
+          <td class="mono small">{{ e.at }}</td>
+          <td class="mono small">{{ e.actor }}</td>
+          <td><span class="badge text-bg-secondary">{{ e.subsystem }}</span></td>
+          <td class="mono small">{{ e.action }}</td>
+          <td class="mono small">{{ e.resource }}</td>
+          <td>
+            {% if e.status == "ok" %}<span class="badge text-bg-success">ok</span>
+            {% elif e.status == "error" %}<span class="badge text-bg-danger">error</span>
+            {% else %}<span class="badge text-bg-info">{{ e.status }}</span>{% endif %}
+          </td>
+          <td class="small">
+            {% if e.message %}<div>{{ e.message }}</div>{% endif %}
+            {% if e.error %}<div class="text-danger">{{ e.error }}</div>{% endif %}
+            {% if e.after %}<pre class="mb-0 mt-1 font-monospace small text-secondary">{{ e.after }}</pre>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer text-secondary small d-flex justify-content-between">
+    <span>Showing {{ events|length }} of {{ total }} ring entries.</span>
+    <span>Persisted to <span class="mono">{{ audit_file }}</span></span>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No events match the current filter.</div>
+{% endif %}
+{% endblock %}

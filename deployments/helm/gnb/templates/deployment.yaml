@@ -1,0 +1,139 @@
+{{/* Copyright (c) 2026 MakeMyTechnology. All rights reserved. */}}
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+{{- $ctx := merge (dict "Component" $name "Bin" $c.bin) $ }}
+{{- if and (eq $name "smo") (gt (len $.Values.smo.topologySeed.components) 0) (not $.Values.smo.o1CredentialsSecretName) }}
+{{- fail "smo.o1CredentialsSecretName is required when smo.topologySeed contains managed components" }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gnb.fullname" $ctx }}
+  labels:
+    {{- include "gnb.labels" $ctx | nindent 4 }}
+spec:
+  replicas: {{ $c.replicas | default $.Values.podDefaults.replicas }}
+  selector:
+    matchLabels:
+      {{- include "gnb.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "gnb.selectorLabels" $ctx | nindent 8 }}
+      annotations:
+        # Roll pods when their config changes.
+        checksum/config: {{ include (printf "gnb.config.%s" $name) $ | sha256sum }}
+        {{- if eq $name "smo" }}
+        checksum/topology-seed: {{ toJson $.Values.smo.topologySeed | sha256sum }}
+        {{- end }}
+        {{- if or (eq $name "odu") (eq $name "ocu-cp") (eq $name "ocu-up") }}
+        checksum/o1-seed: {{ $.Files.Get (printf "files/%s-o1-cm.json" $name) | sha256sum }}
+        {{- end }}
+    spec:
+      securityContext:
+        {{- toYaml $.Values.podDefaults.podSecurityContext | nindent 8 }}
+      {{- if eq $name "smo" }}
+      initContainers:
+        - name: initialize-topology
+          image: {{ include "gnb.image" $ctx }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              install -d -m 0700 /var/lib/gnb/smo
+              if [ ! -e /var/lib/gnb/smo/topology.json ]; then
+                install -m 0600 /etc/gnb-seed/topology.json /var/lib/gnb/smo/topology.json
+              fi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gnb-seed
+              readOnly: true
+            - name: state
+              mountPath: /var/lib/gnb
+      {{- end }}
+      {{- if or (eq $name "odu") (eq $name "ocu-cp") (eq $name "ocu-up") }}
+      initContainers:
+        # Day-0: install the O1 datastore from the seed only when absent,
+        # never overwriting a datastore the SMO has managed since.
+        - name: initialize-o1-datastore
+          image: {{ include "gnb.image" $ctx }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              install -d -m 0700 /var/lib/gnb/{{ $name }}
+              if [ ! -e /var/lib/gnb/{{ $name }}/o1-cm.json ]; then
+                install -m 0600 /etc/gnb-seed/o1-cm.json /var/lib/gnb/{{ $name }}/o1-cm.json
+              fi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gnb-seed
+              readOnly: true
+            - name: state
+              mountPath: /var/lib/gnb
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "gnb.image" $ctx }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          args: ["-config", "/etc/gnb/config.yaml"]
+          ports:
+            {{- range $c.ports }}
+            - name: {{ .name }}
+              containerPort: {{ .port }}
+              protocol: {{ .protocol }}
+            {{- end }}
+          resources:
+            {{- toYaml ($c.resources | default $.Values.podDefaults.resources) | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gnb
+              readOnly: true
+            - name: state
+              mountPath: /var/lib/gnb
+            - name: logs
+              mountPath: /var/log/gnb
+            {{- if or (eq $name "ric") (eq $name "smo") }}
+            - name: ric-http-token
+              mountPath: /var/run/secrets/gnb
+              readOnly: true
+            {{- end }}
+            {{- if and (eq $name "smo") $.Values.smo.o1CredentialsSecretName }}
+            - name: smo-o1-credentials
+              mountPath: /var/run/secrets/gnb/o1
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "gnb.fullname" $ctx }}-config
+        - name: state
+          {{- if eq $name "smo" }}
+          persistentVolumeClaim:
+            claimName: {{ include "gnb.smoStateClaim" $ }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: logs
+          emptyDir: {}
+        {{- if or (eq $name "ric") (eq $name "smo") }}
+        - name: ric-http-token
+          secret:
+            secretName: {{ required "ric.httpBearerTokenSecretName is required" $.Values.ric.httpBearerTokenSecretName }}
+            items:
+              - key: ric-http-token
+                path: ric-http-token
+                mode: 0400
+              - key: a1-callback-token
+                path: a1-callback-token
+                mode: 0400
+        {{- end }}
+        {{- if and (eq $name "smo") $.Values.smo.o1CredentialsSecretName }}
+        - name: smo-o1-credentials
+          secret:
+            secretName: {{ $.Values.smo.o1CredentialsSecretName }}
+            defaultMode: 0440
+        {{- end }}
+{{- end }}
+{{- end }}

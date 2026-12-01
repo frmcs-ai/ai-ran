@@ -1,0 +1,33 @@
+{{define "content"}}
+<div class="grid">
+  <div class="stat">
+    <div class="label">Counter series</div>
+    <div class="value">{{.CounterCount}}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Active alarms</div>
+    <div class="value">{{.AlarmCount}}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Node kind</div>
+    <div class="value" style="font-size:20px;">{{.Kind}}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Snapshot at</div>
+    <div class="value" style="font-size:18px;">{{.At}}</div>
+  </div>
+</div>
+<div class="card">
+  <h2>Endpoints</h2>
+  <p class="muted">
+    JSON API: <span class="mono">/api/healthz</span>,
+    <span class="mono">/api/counters</span>,
+    <span class="mono">/api/alarms</span>.
+  </p>
+  <p class="muted">
+    This is the vendor-side dashboard for {{.Node}}. The
+    O-RAN compliant O1 surface lives on the NETCONF listener
+    (typically :8831); operator-managed config goes there.
+  </p>
+</div>
+{{end}}{{template "_layout" .}}

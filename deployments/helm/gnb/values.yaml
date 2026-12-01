@@ -1,0 +1,764 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+#
+# One release deploys the five gNB NFs. Each NF renders a Deployment,
+# a Service and a ConfigMap (its YAML config). Endpoints between NFs
+# are built from the release's Service names via the tpl function, so
+# F1 (DU→CU-CP), F1-U (DU→CU-UP), E2 (DU/CU→RIC) and the O1/A1
+# surfaces stay consistent regardless of the release name or
+# namespace.
+
+image:
+  registry: ""            # e.g. "registry.example.com/"; "" = local
+  tag: dev
+  pullPolicy: IfNotPresent
+
+# Common pod settings applied to every NF unless overridden per-NF.
+podDefaults:
+  replicas: 1
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    fsGroupChangePolicy: OnRootMismatch
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+# SCTP ports (F1-C, E2) and the user-plane GTP-U ports.
+ports:
+  f1c: 38472       # CU-CP F1-C listener (DUs dial in)
+  e2: 36421        # RIC E2 listener (DU + CU dial in)
+  e1: 38462        # CU-CP E1 listener (CU-UPs dial in)
+  f1u: 2152        # CU-UP F1-U GTP-U
+  netconf: 830     # O1 NETCONF/SSH
+
+ric:
+  # Name of an operator-managed Secret containing distinct "ric-http-token"
+  # and "a1-callback-token" keys. Token material is never a chart value.
+  httpBearerTokenSecretName: ""
+  # Deployment-owned process identity used in logs/config fingerprints. The
+  # E2AP wire identity below is intentionally separate and exact.
+  instanceID: "ric-1"
+  logging:
+    level: INFO
+    format: json
+    moduleLevels: {}
+    file: /var/log/gnb/ric/ric.log
+    maxBytes: 10485760
+    maxBackups: 3
+    ringEntries: 2048
+  diagnostics:
+    schema_version: mmt.gnb.capture/v1
+    enabled: false
+  e2ap:
+    enable: true
+    bindHost: 0.0.0.0
+    plmnIdentityHex: "00f110"
+    ricID: 1
+    ppid: 70
+    sctpStreams: 4
+    maxAssociations: 256
+    subscriptionTimeout: 5s
+    subscriptionDeleteTimeout: 2s
+    subscriptionFSMQueueEntries: 64
+    acceptedRANFunctions: [147, 3]
+  # Decoder names and function IDs are deployment data. Each ID must also be
+  # present in acceptedRANFunctions; unlisted decoders are not started.
+  serviceModels:
+    kpm: 147
+    rc: 3
+  xapp:
+    hub:
+      event_ring_entries: 256
+      max_inbox_entries: 1024
+    http:
+      enable: true
+      bind_addr: 0.0.0.0:9999
+      bearer_token_file: /var/run/secrets/gnb/ric-http-token
+      tls_cert_file: ""
+      tls_key_file: ""
+      read_header_timeout: 5s
+      read_timeout: 15s
+      write_timeout: 30s
+      idle_timeout: 60s
+      shutdown_timeout: 5s
+      operation_timeout: 5s
+      policy_event_queue_entries: 128
+      log_default_limit: 200
+      log_max_limit: 5000
+    grpc:
+      enable: false
+  conflict:
+    incumbency_ttl: 30s
+    sweep_interval: 5s
+    history_entries: 512
+    history_default_limit: 100
+    history_max_limit: 500
+  a1:
+    enable: false
+  oam:
+    notification_queue_entries: 64
+    alarm_history_entries: 256
+    netconf:
+      enable: false
+    ves:
+      enable: false
+# Shared local SCTP resource/reconnect policy. Each rendered protocol section
+# receives these keys explicitly; the transport contains no fallback values.
+sctp:
+  receiveFragmentBytes: 65536
+  maxMessageBytes: 4194304
+  receiveQueueEntries: 256
+  sendQueueEntries: 256
+  maxAssociations: 16
+  dialTimeout: 5s
+  reconnectMin: 250ms
+  reconnectMax: 30s
+  reconnectFactor: 2
+  reconnectJitterMinFactor: 0.5
+  reconnectResetAfter: 60s
+
+# Per-NF toggles. `bin` is the Makefile/Docker TARGET and image name
+# suffix (image = <registry>gnb-<bin>:<tag>).
+components:
+  ric:
+    enabled: true
+    bin: ric
+    ports:
+      - { name: e2, port: 36421, protocol: SCTP }
+      - { name: xapp-http, port: 9999, protocol: TCP }
+      - { name: xapp-grpc, port: 9998, protocol: TCP }
+      - { name: a1, port: 9081, protocol: TCP }
+  ocu-cp:
+    enabled: true
+    bin: ocu-cp
+    ports:
+      - { name: f1c, port: 38472, protocol: SCTP }
+      - { name: e1, port: 38462, protocol: SCTP }
+      - { name: netconf, port: 830, protocol: TCP }
+      - { name: dash, port: 5080, protocol: TCP }
+  ocu-up:
+    enabled: true
+    bin: ocu-up
+    ports:
+      - { name: f1u, port: 2152, protocol: UDP }
+      - { name: n3, port: 2153, protocol: UDP }
+      - { name: dash, port: 5082, protocol: TCP }
+  odu:
+    enabled: true
+    bin: odu
+    ports:
+      - { name: netconf, port: 830, protocol: TCP }
+      - { name: o1rest, port: 7980, protocol: TCP }
+      - { name: dash, port: 5081, protocol: TCP }
+  smo:
+    enabled: true
+    bin: smo
+    ports:
+      - { name: http, port: 7090, protocol: TCP }
+
+# Complete SMO runtime policy. The template evaluates this block with tpl so
+# release-qualified service names remain values-owned rather than code literals.
+smo:
+  # A writable topology is initialized from this document only when the SMO
+  # state volume has no topology.json. The empty default is intentional: a
+  # generic chart cannot safely invent managed identities, reachable endpoints,
+  # pinned host keys, or secret-file references.
+  topologySeed:
+    schema_version: mmt.smo.topology/v3
+    revision: 0
+    components: []
+    gnbs: []
+  # Required when topologySeed contains managed components. The Secret is
+  # mounted read-only at /var/run/secrets/gnb/o1; topology password_file or
+  # private_key_file values must reference an explicit key below that path.
+  o1CredentialsSecretName: ""
+  state:
+    # Leave empty to create a release-owned PVC. Set to an operator-managed
+    # claim name to reuse an existing volume; the chart never replaces data.
+    existingClaim: ""
+    storageClassName: ""
+    accessModes: [ReadWriteOnce]
+    size: 1Gi
+  config: |
+    smo_id: {{ .Release.Name }}
+    log_level: INFO
+    log_format: json
+    log_module_levels: {}
+    log_file: /var/log/gnb/smo/smo.log
+    log_ring_entries: 2048
+    log_file_max_bytes: 10485760
+    log_file_max_backups: 5
+    o1:
+      enable: false
+      ves_collector_url: ""
+      redial_every: 5s
+      dial_timeout: 10s
+      read_buffer_bytes: 65536
+      ves_shutdown_timeout: 2s
+      ves_max_body_bytes: 1048576
+      # notifyO1Registration receiver (O-RAN WG10 O1) is not enabled in the
+      # chart: NF pods cannot reach a loopback recipient and the NFs only
+      # send plain HTTP to loopback; an HTTPS recipient is required here.
+      notification_recipient_address: ""
+      registrations_file: ""
+      registration_max_body_bytes: 0
+      # NETCONF access policy applied to every registered NF (the registration
+      # carries endpoint and host key; how the SMO authenticates is policy) and
+      # the explicit per-NF policy for the vendor surfaces it announces, keyed
+      # by ManagedElement id. An NF without an entry cannot be validated.
+      access:
+        username: netconf
+        auth_mode: password-file
+        password_file: /var/lib/gnb/smo/netconf.password
+        private_key_file: ""
+        nfs:
+          o-cu-cp-1:
+            observability_auth_mode: none
+            observability_bearer_token_file: ""
+            local_config_maintenance_credential_file: /var/lib/gnb/ocu-cp/local-config.token
+          o-cu-up-1:
+            observability_auth_mode: none
+            observability_bearer_token_file: ""
+            local_config_maintenance_credential_file: /var/lib/gnb/ocu-up/local-config.token
+          o-du-1:
+            observability_auth_mode: none
+            observability_bearer_token_file: ""
+            local_config_maintenance_credential_file: /var/lib/gnb/odu/local-config.token
+          near-rt-ric-1:
+            observability_auth_mode: bearer-file
+            observability_bearer_token_file: /var/lib/gnb/ric/xapp.token
+            local_config_maintenance_credential_file: /var/lib/gnb/ric/maintenance.credential
+    o2:
+      enable: false
+      api_root: ""
+      http_timeout: 10s
+      inventory_sync_interval: 30s
+      lcm_poll_interval: 2s
+    a1:
+      enable: true
+      rics:
+        - "http://{{ .Release.Name }}-ric:9081"
+      http_timeout: 10s
+      bearer_token_file: /var/run/secrets/gnb/ric-http-token
+      status_callback_url: "http://{{ .Release.Name }}-smo:7090/a1/status"
+      status_callback_listener_mode: dashboard-auth-none
+      status_callback_listen_addr: ""
+      status_callback_bearer_token_file: /var/run/secrets/gnb/a1-callback-token
+      status_callback_max_body_bytes: 65536
+      ei_types: []
+      ei_state_file: ""
+    nonrtric:
+      enable: true
+      intent_reconcile_every: 10s
+      status_gc_interval: 15m
+      status_retention: 1h
+      closed_loop_failure_threshold: 3
+      state_file: /var/lib/gnb/smo/nonrtric-state.json
+    rapp:
+      enable: false
+      http_bind: ""
+      grpc_bind: ""
+      auth:
+        enable: false
+      state_file: /var/lib/gnb/smo/rapp-state.json
+      replay_buffer: 256
+      default_inbox_entries: 256
+      recent_event_entries: 50
+      max_request_body_bytes: 1048576
+      http_read_header_timeout: 5s
+      http_read_timeout: 10s
+      http_write_timeout: 30s
+      shutdown_timeout: 2s
+      intent_poll_interval: 5s
+    nfo:
+      enable: false
+      reconcile_every: 15s
+      retry_initial: 5s
+      retry_max: 5m
+      retry_multiplier: 2
+    oam:
+      enable: true
+      http_bind: ""
+      audit_ring_entries: 1024
+      kpi_series_entries: 4096
+      shutdown_timeout: 2s
+      alarm_correlation_window: 5m
+      retry:
+        max_attempts: 5
+        initial_wait: 500ms
+        max_wait: 30s
+    dashboard:
+      enable: true
+      listen_addr: 0.0.0.0:7090
+      topology_file: /var/lib/gnb/smo/topology.json
+      topology_reconcile_interval: 30s
+      topology_preflight_workers: 4
+      topology_preflight_max_redirects: 10
+      topology_form_max_bytes: 262144
+      topology_delete_form_max_bytes: 32768
+      nf_deployment_enable: false
+      nf_deployment_request_timeout: 0s
+      local_config_proxy_max_body_bytes: 262144
+      local_config_proxy_target_timeout: 8s
+      cm_store_dir: /var/lib/gnb/smo/cm
+      cm_reconcile_interval: 30s
+      cm_request_timeout: 30s
+      intent_dir: /var/lib/gnb/smo/intents
+      intent_reconcile_interval: 1m
+      intent_request_timeout: 8s
+      audit_file: /var/lib/gnb/smo/audit.log.jsonl
+      audit_scanner_initial_bytes: 65536
+      audit_scanner_max_bytes: 1048576
+      audit_ring_entries: 5000
+      request_timeout: 10s
+      short_request_timeout: 5s
+      target_request_timeout: 8s
+      shutdown_timeout: 2s
+      http_read_header_timeout: 5s
+      http_read_timeout: 15s
+      http_write_timeout: 24h
+      stream_heartbeat_interval: 5s
+      stream_buffer_entries: 256
+      log_default_entries: 200
+      log_max_entries: 5000
+      observability:
+        enable: true
+        poll_interval: 5s
+        request_timeout: 2s
+        response_max_bytes: 1048576
+        log_entries: 500
+        targets:
+          - { name: smo, role: smo, scope: estate, gnb_ids: [], source: local }
+      radio_catalog:
+        # Local operator UI policy, not a standards table. The workspace does not
+        # contain the governing BS/FR2 specifications for these band/range values.
+        # Higher match_priority wins when configured DL NR-ARFCN ranges overlap.
+        fr1:
+          channel_bandwidths_mhz: [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100]
+          ssb_subcarrier_spacings_khz: [15, 30]
+        fr2:
+          channel_bandwidths_mhz: [50, 100, 200, 400]
+          ssb_subcarrier_spacings_khz: [120, 240]
+        bands:
+          - { name: n1,  duplex: FDD, frequency_range: FR1, dl_arfcn_min: 422000, dl_arfcn_max: 434000, match_priority: 180 }
+          - { name: n2,  duplex: FDD, frequency_range: FR1, dl_arfcn_min: 386000, dl_arfcn_max: 398000, match_priority: 170 }
+          - { name: n3,  duplex: FDD, frequency_range: FR1, dl_arfcn_min: 361000, dl_arfcn_max: 376000, match_priority: 160 }
+          - { name: n5,  duplex: FDD, frequency_range: FR1, dl_arfcn_min: 173800, dl_arfcn_max: 178800, match_priority: 150 }
+          - { name: n7,  duplex: FDD, frequency_range: FR1, dl_arfcn_min: 524000, dl_arfcn_max: 538000, match_priority: 140 }
+          - { name: n8,  duplex: FDD, frequency_range: FR1, dl_arfcn_min: 185000, dl_arfcn_max: 192000, match_priority: 130 }
+          - { name: n12, duplex: FDD, frequency_range: FR1, dl_arfcn_min: 145800, dl_arfcn_max: 149200, match_priority: 120 }
+          - { name: n20, duplex: FDD, frequency_range: FR1, dl_arfcn_min: 158200, dl_arfcn_max: 164200, match_priority: 110 }
+          - { name: n25, duplex: FDD, frequency_range: FR1, dl_arfcn_min: 386000, dl_arfcn_max: 399000, match_priority: 100 }
+          - { name: n28, duplex: FDD, frequency_range: FR1, dl_arfcn_min: 151600, dl_arfcn_max: 160600, match_priority: 90 }
+          - { name: n66, duplex: FDD, frequency_range: FR1, dl_arfcn_min: 422000, dl_arfcn_max: 440000, match_priority: 80 }
+          - { name: n71, duplex: FDD, frequency_range: FR1, dl_arfcn_min: 123400, dl_arfcn_max: 130400, match_priority: 70 }
+          - { name: n38, duplex: TDD, frequency_range: FR1, dl_arfcn_min: 514000, dl_arfcn_max: 524000, match_priority: 60 }
+          - { name: n40, duplex: TDD, frequency_range: FR1, dl_arfcn_min: 460000, dl_arfcn_max: 480000, match_priority: 50 }
+          - { name: n41, duplex: TDD, frequency_range: FR1, dl_arfcn_min: 499200, dl_arfcn_max: 537999, match_priority: 40 }
+          - { name: n78, duplex: TDD, frequency_range: FR1, channel_raster_khz: 30, dl_arfcn_min: 620000, dl_arfcn_max: 653332, match_priority: 30 }
+          - { name: n79, duplex: TDD, frequency_range: FR1, dl_arfcn_min: 693334, dl_arfcn_max: 733333, match_priority: 20 }
+          - { name: n77, duplex: TDD, frequency_range: FR1, dl_arfcn_min: 620000, dl_arfcn_max: 680000, match_priority: 10 }
+      auth:
+        mode: none
+        users_file: ""
+        tokens_file: ""
+        realm: "mmt-studio-gnb SMO"
+      tls_cert_file: ""
+      tls_key_file: ""
+# O-CU-CP F1-C marking is an explicit local deployment choice.
+ocuCp:
+  logging:
+    level: INFO
+    format: json
+    moduleLevels: {}
+    file: /var/log/gnb/ocu-cp/ocu-cp.log
+    ringEntries: 2048
+    fileMaxBytes: 10485760
+    fileMaxBackups: 5
+  diagnostics:
+    schemaVersion: mmt.gnb.capture/v1
+    enabled: false
+  oam:
+    netconf_bind: "0.0.0.0:8832"
+    netconf_store_path: /var/lib/gnb/ocu-cp/o1-cm.json
+    rest_bind: "0.0.0.0:18181"
+    dash_bind: "0.0.0.0:5080"
+    node_name: ocu-cp
+    vendor_name: MakeMyTechnology
+    netconf_enable: true
+    netconf_host_key_path: /var/lib/gnb/ocu-cp/netconf_host_ed25519_key
+    netconf_users_file: /var/lib/gnb/ocu-cp/netconf.users
+    netconf_accept_retry_delay: 100ms
+    netconf_notification_queue_entries: 64
+    rest_enable: true
+    rest_read_header_timeout: 5s
+    rest_read_timeout: 10s
+    rest_write_timeout: 10s
+    rest_idle_timeout: 60s
+    rest_shutdown_timeout: 2s
+    dash_enable: true
+    dash_read_header_timeout: 5s
+    dash_read_timeout: 10s
+    dash_write_timeout: 10s
+    dash_idle_timeout: 60s
+    dash_shutdown_timeout: 2s
+    dash_log_default_entries: 200
+    dash_log_max_entries: 5000
+    pm: { enable: false, output_dir: /var/log/gnb/ocu-cp/pm, granularity_sec: 900 }
+    ves:
+      enable: false
+      url: ""
+      bearer_token: ""
+      http_timeout: 5s
+      publish_period_sec: 30
+      alarm_queue_entries: 32
+      measurement_event_type: cuCpMeasurement
+      slice_measurement_event_type: ocuSliceMeasurement
+  rrc:
+    fsmQueueEntries: 64
+  f1:
+    enable: true
+    bindHost: 0.0.0.0
+    dscp: 0 # explicit lab policy; zero is a configured value, not a default
+    rrcVersionEnhanced: [19, 3, 0]
+    sctpStreams: 8
+    ueTimers:
+      setupTimeout: 5s
+      releaseTimeout: 2s
+      modificationTimeout: 5s
+      fsmQueueEntries: 64
+  ngap:
+    enable: false
+    sctpStreams: 8
+    setupResponseTimeout: 5s
+    fsmQueueEntries: 64
+    ueTimers:
+      initialContextSetupTimeout: 5s
+      contextReleaseTimeout: 2s
+      contextModificationTimeout: 5s
+      fsmQueueEntries: 64
+  xnap:
+    enable: false
+    localAddr: "0.0.0.0:38422"
+    upTransportAddr: ""
+    sctpStreams: 4
+    setupResponseTimeout: 5s
+    fsmQueueEntries: 64
+    handoverTimers:
+      preparationTimeout: 5s
+      executionTimeout: 10s
+      fsmQueueEntries: 64
+  e1:
+    enable: true
+    role: 0
+    bindHost: 0.0.0.0
+    sctpStreams: 4
+    setupResponseTimeout: 5s
+    fsmQueueEntries: 64
+    bearerTimers:
+      setupTimeout: 5s
+      modificationTimeout: 5s
+      releaseTimeout: 2s
+      fsmQueueEntries: 64
+  e2:
+    enable: true
+    ricServiceSuffix: ric
+    localAddr: ""
+    sctpStreams: 4
+    procedureTimeout: 5s
+    fsmQueueEntries: 64
+    kpmIndicationPeriod: 10s
+    ranFunctions:
+      - { id: 147, oid: "1.3.6.1.4.1.53148.1.2.2.2", revision: 0 }
+      - { id: 3, oid: "1.3.6.1.4.1.53148.1.1.2.3", revision: 0 }
+  # The identities (gNB ID, PLMN, CU names), the RRC procedure guards, the
+  # orchestrator policy and the NG Setup content are the O1 datastore the
+  # chart seeds from files/ocu-cp-o1-cm.json (the shipped package
+  # datastore), not values (ocu/internal/config/o1scope.go).
+
+# O-CU-UP host-side queue policy. These values preserve the prior local
+# loopback profile; they are deployment configuration, not protocol constants.
+ocuUp:
+  logging:
+    level: INFO
+    format: json
+    moduleLevels: {}
+    file: /var/log/gnb/ocu-up/ocu-up.log
+    ringEntries: 2048
+    fileMaxBytes: 10485760
+    fileMaxBackups: 5
+  diagnostics: { schemaVersion: mmt.gnb.capture/v1, enabled: false }
+  e1:
+    enable: true
+    role: 1
+    localAddr: ""
+    cuCPServiceSuffix: ocu-cp
+    sctpStreams: 4
+    setupResponseTimeout: 5s
+    fsmQueueEntries: 64
+    bearerTimers: { setupTimeout: 5s, modificationTimeout: 5s, releaseTimeout: 2s, fsmQueueEntries: 64 }
+  e2:
+    enable: true
+    localAddr: ""
+    ricServiceSuffix: ric
+    sctpStreams: 4
+    procedureTimeout: 5s
+    fsmQueueEntries: 64
+    kpmIndicationPeriod: 10s
+    ranFunctions:
+      - { id: 147, oid: "1.3.6.1.4.1.53148.1.2.2.2", revision: 0 }
+  oam:
+    netconf_bind: "0.0.0.0:8832"
+    netconf_store_path: /var/lib/gnb/ocu-up/o1-cm.json
+    rest_bind: "0.0.0.0:18182"
+    dash_bind: "0.0.0.0:5082"
+    node_name: ocu-up
+    vendor_name: MakeMyTechnology
+    netconf_enable: true
+    netconf_host_key_path: /var/lib/gnb/ocu-up/netconf_host_ed25519_key
+    netconf_users_file: /var/lib/gnb/ocu-up/netconf.users
+    netconf_accept_retry_delay: 100ms
+    netconf_notification_queue_entries: 64
+    rest_enable: true
+    rest_read_header_timeout: 5s
+    rest_read_timeout: 10s
+    rest_write_timeout: 10s
+    rest_idle_timeout: 60s
+    rest_shutdown_timeout: 2s
+    dash_enable: true
+    dash_read_header_timeout: 5s
+    dash_read_timeout: 10s
+    dash_write_timeout: 10s
+    dash_idle_timeout: 60s
+    dash_shutdown_timeout: 2s
+    dash_log_default_entries: 200
+    dash_log_max_entries: 5000
+    pm: { enable: false, output_dir: /var/log/gnb/ocu-up/pm, granularity_sec: 900 }
+    ves:
+      enable: false
+      url: ""
+      bearer_token: ""
+      http_timeout: 5s
+      publish_period_sec: 30
+      alarm_queue_entries: 32
+      measurement_event_type: cuUpMeasurement
+      slice_measurement_event_type: ocuSliceMeasurement
+  runtime:
+    counterCheckInterval: 60s
+    cmdRingSlots: 64
+    eventRingSlots: 256
+    dlInRingSlots: 256
+    ulOutRingSlots: 256
+    f1uRxRingSlots: 256
+    n3RxRingSlots: 256
+    maxActiveUEs: 1024
+    ringSlotBytes: 4096
+    maxUserPlaneSDUBytes: 2000
+    teidTableEntries: 4096
+    teidAllocationAttempts: 64
+    pdcpTXSlots: 128
+    pdcpRXSlots: 128
+    pdcpControlBitmapBytes: 256
+    # Local codec workspace beyond maxUserPlaneSDUBytes; codecs fail closed
+    # if an encoded/decompressed result exceeds the configured allocation.
+    pdcpCodecScratchOverheadBytes: 64
+    l2DeliveryBatch: 16
+    l2IdleNanoseconds: 1000000
+    gtpuDatagramBytes: 4096
+    sdapMaxDRBsPerSession: 8
+    pdcpMaxEntitiesPerUE: 16
+    sdapMaxSessionsPerUE: 8
+  gtpu:
+    f1uBindHost: "0.0.0.0"
+    f1uPeerPort: 2152
+    n3BindAddr: "0.0.0.0:2153"
+    n3PeerPort: 2152
+    # Local path-supervision policy. The 60-second Echo value meets the
+    # checked-in TS 29.281 clause 7.2.1 minimum for one path.
+    keepaliveEnabled: true
+    keepalivePollMS: 5000
+    keepaliveEchoPeriodMS: 60000
+    keepaliveMissThreshold: 3
+    keepaliveMaxPeers: 32
+
+# Complete local O-DU cell profile rendered by gnb.config.odu.
+# Values are the locally validated 100 MHz / 273-RB / 2x2 reference profile.
+odu:
+  logging:
+    level: INFO
+    format: json
+    moduleLevels: {}
+    cModuleLevels: {}
+    file: /var/log/gnb/odu/odu.log
+  diagnostics:
+    schemaVersion: mmt.gnb.capture/v1
+    enabled: false
+  logFileMaxBytes: 52428800
+  logFileMaxBackups: 5
+  logRingEntries: 65536
+  bridge:
+    hotCores: [2, 3, 4, 5]
+    socketMemMB: []
+    hugeDir: ""
+    filePrefix: gnb-odu
+    memoryBackend: heap
+    cmdRingSlots: 1024
+    eventRingSlots: 1024
+    slotRingSlots: 256
+    f1uRxRingSlots: 256
+    l2MaxCatchupSlots: 4
+    workerIdleSleepUS: 100
+    shutdownDrainTimeoutMS: 50
+    shutdownDrainPollUS: 1000
+    f1uDDDSPeriodMS: 32
+    f1uDesiredBufferBytes: 262144
+    # Local Backoff-Indicator load observation window; not a 3GPP timer.
+    raLoadWindowMS: 200
+    gtpKeepaliveEnabled: false
+    gtpKeepalivePollMS: 0
+    gtpKeepaliveEchoPeriodMS: 0
+    gtpKeepaliveMissThreshold: 0
+    nfapiPhySupportsSRS: true
+    nfapiPhySupportsCSIRS: true
+    nfapiPhySupportsPUCCH: true
+    ulStatsLogEveryPDUs: 200
+    oaiStatsLogPeriodFrames: 200
+    emitTimingLogEveryErrors: 64
+  pm:
+    tickInterval: 15s
+    bufferLength: 240
+    measInfoID: "odu-counters"
+    measObjectLDN: "ManagedElement=odu1"
+    subscriberQueueEntries: 8
+    fileDir: ""
+    filePrefix: "odu"
+    vendor: "MakeMyTechnology"
+    dnPrefix: "DC=mmt,CN=odu1"
+    mkdirs: true
+  f1:
+    enable: true
+    localAddr: ""
+    cuServiceName: ocu-cp
+    sctpStreams: 8
+    dscp: 0 # explicit lab policy; zero is a configured value, not a default
+    # TS 38.473 clause 9.3.1.70 encodes the supported TS 38.331 x.y.z
+    # release in three octets; this deployment value is not compiled policy.
+    rrcVersionEnhanced: [19, 3, 0]
+    procTimeoutSecs: 5
+    setupMaxRetries: 3
+    setupBackoffSecs: 2
+    setupBackoffMaxSecs: 30
+    setupMissingTimeToWaitSecs: 5
+    fsmQueueEntries: 64
+    ueFSMQueueEntries: 64
+    ueContextSetupTimeoutSecs: 5
+    ueContextModificationTimeoutSecs: 5
+    ueContextReleaseTimeoutSecs: 2
+    gracefulStopWaitSecs: 2
+  e2:
+    enable: true
+    ricServiceName: ric
+    localAddr: ""
+    sctpStreams: 4
+    kpmSenderName: "helm-du-1"
+    kpmSenderType: "O-DU"
+    kpmVendorName: "MakeMyTechnology"
+    procedureTimeout: 5s
+    fsmQueueEntries: 64
+    subscriptionTimeout: 5s
+    subscriptionDeleteTimeout: 2s
+    subscriptionFSMQueueEntries: 64
+    gracefulStopWait: 2s
+    setupMissingTimeToWait: 5s
+    ranFunctions:
+      - { service_model: kpm, id: 147, oid: "1.3.6.1.4.1.53148.1.2.2.2", revision: 0 }
+      - { service_model: rc, id: 3, oid: "1.3.6.1.4.1.53148.1.1.2.3", revision: 0 }
+  e3:
+    enable: false
+    lakeULTBRingBytes: 16384
+  webservice:
+    enabled: true
+    listenAddr: 0.0.0.0:5081
+    logDefaultEntries: 200
+    logMaxEntries: 5000
+  o1:
+    enable: true
+    storePath: /var/lib/gnb/odu/o1-cm.json
+    restEnable: false
+    fmForwarderEnable: false
+    maxFrameBytes: 1048576
+    sessionNotificationQueueEntries: 64
+    restMaxHeaderBytes: 8192
+    restMetricsNodeIdentity: "helm-du-1"
+  access:
+    pendingRAEntries: 64
+    pendingRATTL: 30s
+    drbLogicalChannel:
+      lcidOffset: 3
+      defaultLCG: 3
+      defaultPriority: 8
+      nonGBRPBRKbps: 64
+      bucketSizeDurationMS: 100
+      fiveQIRules:
+        - { min_five_qi: 1,  max_five_qi: 4,  lcg: 2, priority: 4 }
+        - { min_five_qi: 5,  max_five_qi: 5,  lcg: 3, priority: 3 }
+        - { min_five_qi: 65, max_five_qi: 67, lcg: 2, priority: 4 }
+        - { min_five_qi: 82, max_five_qi: 85, lcg: 1, priority: 2 }
+    # TS 38.322 clause 5.1.1 makes establishment an upper-layer action;
+    # TS 38.473 clause 9.3.1.27 supplies the requested RLC Mode. These are
+    # explicit local 2x2 reference values, not protocol or code defaults.
+    drbRLC:
+      am:
+        snFieldLength: 18
+        tReassemblyMS: 80
+        tPollRetransmitMS: 80
+        tStatusProhibitMS: 10
+        pollPDU: 64
+        pollByteBytes: 125000
+        maxRetxThreshold: 8
+      umBidirectional:
+        snFieldLength: 12
+        tReassemblyMS: 40
+  nfapi:
+    enabled: false
+    phyID: 1
+    pnfPhyID: 0
+    peerProfile: ue-sim
+    p5ListenAddr: ""
+    p5MaxAssociations: 1
+    p5PPID: 32257
+    p7VNFAddr: ""
+    p5ResponseTimeout: 5s
+    p5StartResponseTimeout: 60s
+    pnfPhyConfig: ""
+    p7External: false
+    p7BindAddr: ""
+    p7PeerAddr: ""
+    p7PeerPort: 0
+    p7BindPort: 0
+    slotAdvance: 3
+    timingWindow: 30
+    timingInfoMode: 3
+    timingInfoPeriod: 10
+    internalPhyPendingEntries: 64
+    bchPayloadFlag: 1
+    mib: 0
+    beamIDs: [0]
+    rssiMeasurement: 1
+    vendorTagF002: 2016
+    vendorTagA002: 2
+  gtpu:
+    f1uBindAddr: "0.0.0.0:2152"
+    f1uPeerPort: 2152
+  # Qualified local 2x2 scheduler/PHY choices from the checked-in C fixture.
+  # RRC, SIB1, access, and resolved-cell values are intentionally not repeated.
+  # The O-DU cell is the O1 datastore, not startup configuration: the chart
+  # seeds /var/lib/gnb/odu/o1-cm.json from files/odu-o1-cm.json (the shipped
+  # package datastore, TS 28.541 objects plus the vendor-mmt-odu-extension
+  # containers) once, and the SMO manages it over O1 afterwards.

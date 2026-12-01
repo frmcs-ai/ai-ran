@@ -1,0 +1,20 @@
+<div data-configuration-fields>
+  <div class="config-toolbar d-flex align-items-center flex-wrap gap-2 mb-3" data-config-toolbar>
+    <div class="input-group input-group-sm config-search"><span class="input-group-text"><i class="bi bi-search"></i></span><input class="form-control" type="search" placeholder="Filter parameter path or value" aria-label="Filter configuration" data-config-filter></div>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-config-expand>Expand groups</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-config-collapse>Collapse groups</button>
+    <span class="small text-secondary ms-auto"><span data-config-visible>{{ c.parameter_count }}</span> / {{ c.parameter_count }} parameters</span>
+  </div>
+  <div class="config-groups" data-config-groups>
+    {% for group in c.groups %}
+    <details class="config-group" {% if group.name == "general" %}open{% endif %}>
+      <summary><code>{{ group.name }}</code><span class="badge text-bg-secondary ms-2" data-group-count>{{ group.count }}</span></summary>
+      <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0 config-table">
+        <thead><tr><th>Parameter path</th><th>Effective value</th><th>Type</th></tr></thead><tbody>
+        {% for item in group.rows %}<tr data-config-row data-search="{{ item.search }}"><td class="mono text-break" data-config-path="{{ item.path }}">{{ item.path }}</td><td class="config-value text-break">{% if item.redacted %}<span class="badge text-bg-warning"><i class="bi bi-shield-lock me-1"></i>redacted</span>{% else %}<code>{{ item.value }}</code>{% endif %}</td><td><span class="badge text-bg-secondary">{{ item.kind }}</span></td></tr>{% endfor %}
+        </tbody></table></div>
+    </details>
+    {% endfor %}
+    <div class="text-secondary text-center py-4 d-none" data-config-empty>No parameters match this filter.</div>
+  </div>
+</div>

@@ -1,0 +1,48 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Inventory · O-Cloud</h1>
+{% include "_inventory_tabs.html" with subactive="o-cloud" %}
+
+<h2 class="h5 text-uppercase text-secondary fw-semibold mb-2 mt-4">O2dms — VNF instances (NF Deployments)</h2>
+{% if deployments %}
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>ID</th><th>Name</th><th>VNFD</th><th>Product</th><th>State</th><th>Description</th></tr></thead>
+      <tbody>
+        {% for d in deployments %}
+        <tr>
+          <td class="mono">{{ d.id }}</td>
+          <td>{{ d.name }}</td>
+          <td class="mono">{{ d.vnfd_id }}</td>
+          <td>{{ d.product }}</td>
+          <td class="mono">{{ d.state }}</td>
+          <td>{{ d.description }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card mb-3">No VNF instances reported by the deployment managers.</div>
+{% endif %}
+
+<h2 class="h5 text-uppercase text-secondary fw-semibold mb-2 mt-4">O2ims — Resources</h2>
+{% if resources %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Resource</th><th>Resource type</th><th>Resource pool</th></tr></thead>
+      <tbody>
+        {% for r in resources %}
+        <tr><td class="mono">{{ r.id }}</td><td>{{ r.kind }}</td><td class="mono">{{ r.pool }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No O2ims resources known.</div>
+{% endif %}
+{% endblock %}

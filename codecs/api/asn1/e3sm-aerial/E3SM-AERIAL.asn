@@ -1,0 +1,63 @@
+-- E3 Service Model: Aerial-style L1 acceleration data (I/Q capture).
+--
+-- Provenance: wineslab/dApp-library src/nvidia/defs/e3sm_nvidia.asn
+-- (Apache-2.0) — the SM the reference dApp framework uses against
+-- NVIDIA Aerial's Data Lake capture. Module renamed AERIAL-SM and
+-- extended with a capture-descriptor indication so a dApp can learn
+-- the sample layout instead of assuming it.
+--
+-- Carried opaque inside E3AP (see e3ap/E3AP.asn):
+--   Aerial-DataIndication    -> E3-IndicationMessage.protocolData
+--   Aerial-ConfigControl     -> E3-XAppControlAction.xAppControlData
+--
+-- Producer: the O-DU accel seam (odu/internal/e3/accel). The CPU
+-- reference provider synthesizes deterministic pseudo-I/Q from the
+-- FAPI-boundary UL TBs (documented as such in the descriptor); the
+-- cuPHY provider (build tag "aerial") maps the real Aerial Data Lake
+-- UL FH ring instead.
+
+AERIAL-SM DEFINITIONS AUTOMATIC TAGS ::= BEGIN
+
+-- ============================================================================
+-- INDICATION MESSAGE STRUCTURES
+-- ============================================================================
+
+-- Raw I/Q sample block (int16 interleaved I,Q), as captured at the
+-- UL FH boundary for one (sfn, slot).
+Aerial-DataIndication ::= SEQUENCE {
+    iqSamples               OCTET STRING (SIZE (1..16384)), -- int16 LE interleaved I,Q
+    sampleCount             INTEGER (0..32768),             -- number of complex samples
+    timestamp               INTEGER OPTIONAL,               -- capture time, ns
+    sfn                     INTEGER (0..65535) OPTIONAL,
+    slot                    INTEGER (0..65535) OPTIONAL
+}
+
+-- Capture pipeline description, sent as the first indication after a
+-- subscription so dApps can interpret the sample stream.
+Aerial-CaptureDescriptor ::= SEQUENCE {
+    sourceName              OCTET STRING (SIZE (1..64)),    -- e.g. "cpu-synth", "aerial-datalake"
+    sampleRateHz            INTEGER,
+    centerFreqHz            INTEGER OPTIONAL,
+    synthetic               BOOLEAN                         -- TRUE = pseudo-I/Q, not RF
+}
+
+Aerial-IndicationPayload ::= CHOICE {
+    dataIndication          Aerial-DataIndication,
+    ...,
+    captureDescriptor       Aerial-CaptureDescriptor
+}
+
+Aerial-IndicationData ::= SEQUENCE {
+    indicationPayload       Aerial-IndicationPayload
+}
+
+-- ============================================================================
+-- xAPP CONTROL ACTION STRUCTURES
+-- ============================================================================
+
+Aerial-ConfigControl ::= SEQUENCE {
+    enable                  BOOLEAN OPTIONAL,               -- enable/disable capture
+    samplingRatio           INTEGER (1..100) OPTIONAL       -- deliver 1 of every N slots
+}
+
+END

@@ -1,0 +1,79 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">
+  <i class="bi bi-bar-chart text-info me-2"></i>Performance Management
+</h1>
+<p class="text-secondary small">
+  KPI counter series ingested by the local VES measurement-domain adapter
+  plus classified NETCONF notifications. Sparkline shows the last
+  20 samples; Δ is the latest sample minus the previous one.
+</p>
+
+{% if summary %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Series tracked</div>
+      <div class="fs-3 mono">{{ summary.total }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Total samples</div>
+      <div class="fs-3 mono">{{ summary.samples_total }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Active last 5 min</div>
+      <div class="fs-3 mono text-success">{{ summary.active }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Snapshot at</div>
+      <div class="fs-6 mono small">{{ summary.snapped_at }}</div>
+    </div></div>
+  </div>
+</div>
+{% endif %}
+
+{% if kpis %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr>
+        <th>KPI</th><th>Latest</th><th>Δ</th><th>Min</th><th>Max</th><th>Avg</th>
+        <th>Samples</th><th>Trend (last 20)</th><th>Last seen</th>
+      </tr></thead>
+      <tbody>
+        {% for k in kpis %}
+        <tr>
+          <td class="fw-semibold mono small">{{ k.name }}</td>
+          <td class="mono">{{ k.latest }}</td>
+          <td class="mono small {% if k.delta_pos %}text-success{% elif k.delta_neg %}text-danger{% endif %}">
+            {{ k.delta }}
+          </td>
+          <td class="mono small text-secondary">{{ k.min }}</td>
+          <td class="mono small text-secondary">{{ k.max }}</td>
+          <td class="mono small text-secondary">{{ k.avg }}</td>
+          <td class="mono small">{{ k.samples }}</td>
+          <td class="font-monospace small" style="letter-spacing:-1px">{{ k.spark }}</td>
+          <td class="mono small text-secondary">{{ k.latest_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">
+  <i class="bi bi-bar-chart me-2"></i>No KPIs accumulated yet.
+  <div class="small text-secondary mt-1">
+    NEs publish via VES PM events. Check
+    <a href="/system/audit?subsystem=oam">/system/audit</a> for
+    collector errors.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "mmt.smo-release-coordinator-config/v1",
+  "domainId": "aws-east-1",
+  "listenAddress": "0.0.0.0:7443",
+  "tlsCertFile": "/etc/mmt-gnb/release-coordinator/tls.crt",
+  "tlsKeyFile": "/etc/mmt-gnb/release-coordinator/tls.key",
+  "bearerTokenFile": "/etc/mmt-gnb/release-coordinator/bss-oss.token",
+  "stateFile": "/var/lib/gnb/release-coordinator/state.json",
+  "limits": {
+    "maxBodyBytes": 4194304,
+    "responseMaxBytes": 4194304,
+    "readHeaderTimeout": "10s",
+    "readTimeout": "60s",
+    "writeTimeout": "60s",
+    "shutdownTimeout": "30s",
+    "requestTimeout": "30s",
+    "pollInterval": "2s"
+  },
+  "agents": [
+    {
+      "id": "aws-gnb-host-1",
+      "baseURL": "http://127.0.0.6:7085",
+      "bearerTokenFile": "/var/lib/gnb/o2-deployment-manager/agent.token",
+      "targetIDs": ["25"],
+      "allowLoopbackHTTP": true
+    }
+  ]
+}

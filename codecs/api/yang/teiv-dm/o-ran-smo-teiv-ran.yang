@@ -1,0 +1,211 @@
+module o-ran-smo-teiv-ran { 
+  yang-version 1.1; 
+  namespace "urn:o-ran:smo-teiv-ran"; 
+  prefix or-teiv-ran; 
+ 
+  import o-ran-smo-teiv-common-yang-types {prefix or-teiv-types; } 
+ 
+  import o-ran-smo-teiv-common-yang-extensions {prefix or-teiv-yext; } 
+ 
+  import _3gpp-common-yang-types { prefix types3gpp; } 
+ 
+  organization "O-RAN Alliance"; 
+ 
+  contact 
+    "www.o-ran.org"; 
+ 
+  description 
+    "RAN Logical topology model. 
+    This model contains the topology entities and relations in the 
+    RAN Logical domain, which represents the functional capability 
+    of the deployed RAN that are relevant to rApps use cases. 
+ 
+    Licensed under the Standards Collaboration 
+    Copyright License Version 1.0 (the \"License\"); 
+    You may not use this file except in compliance with the License. 
+    You may obtain a copy of the License at 
+    https://www.o-ran.org/sccl"; 
+ 
+  revision "2025-11-19" { 
+      description "Replaced O-RAN Alliance License with SCCL License as per OSARP."; 
+      or-teiv-yext:label 1.1.1; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R005-v04.00"; 
+  } 
+   
+  revision "2025-02-14" { 
+      description "Revision to rename adapter group to origin group."; 
+      or-teiv-yext:label 1.1.0; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R004-v02.00"; 
+  } 
+ 
+  revision "2024-10-10" { 
+      description "Initial revision."; 
+      or-teiv-yext:label 1.0.0; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R004-v01.00"; 
+  } 
+ 
+  or-teiv-yext:domain RAN; 
+ 
+  list ODUFunction { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+    description "O-RAN Distributed Unit (O-DU). 
+
+ 
+ 
+ 
+ 
+      The O-DU is an O-RAN NF in the O-RAN Architecture. An O-DU, combined with one or more O-RU(s) 
+connected to it, supports and is fully compatible with the functions of a gNB-DU as defined by 3GPP TS 
+38.401. 
+      The O-DU terminates the E2 and the F1 interface, and the Open Fronthaul interface (also known as LLS 
+interface) as well as the RLC, MAC, and High-PHY functions of the radio interface towards the UE. 
+      Note: O-DU is a concrete class that extends the ORANNetworkFunction abstract class. In Topology, you 
+can create, read, update, and delete the O-DU object. 
+      The management characteristics of the O-DU O-RAN NF are represented by the IOC GNBDUFunction as 
+specified in 3GPP NR NRM model, as per 3GPP TS 28.541"; 
+ 
+    container attributes { 
+      description "Container for O-RAN Distributed Unit (O-DU) attributes"; 
+      leaf gNBDUId { 
+        type int64; 
+        description "Unique identifier for the DU within a gNodeB"; 
+      } 
+ 
+      leaf gNBId { 
+        type int64; 
+        description "Identity of gNodeB within a PLMN"; 
+      } 
+     
+      leaf gNBIdLength { 
+        type int32; 
+        description "Length of gNBId bit string representation"; 
+      } 
+    } 
+  } 
+ 
+  list OCUCPFunction { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+     
+    description "O-RAN Central Unit – Control Plane (O-CU-CP) 
+      The O-CU-CP terminates the NG-c, X2-c, Xn-c, F1-c, and E1 interfaces as well as the RRC and PDCP 
+(for SRB) protocols towards the UE as defined by 3GPP TS 38.401. The O-CU-CP terminates E2 interface to 
+Near-RT RIC and is managed via O1 interface by the SMO. 
+      Note: O-CU-CP is a concrete class that extends the ORANNetworkFunction abstract class. In Topology, 
+you can create, read, update, and delete the O-CU-CP object. 
+      The management characteristics of the O-CU-CP O-RAN NF are represented by the IOC GNBCUCPFunction as 
+specified in 3GPP NR NRM model, as per 3GPP TS 28.541"; 
+       
+    container attributes { 
+      description "Container for O-RAN Central Unit – Control Plane (O-CU-CP) attributes"; 
+      leaf gNBCUName { 
+        type string; 
+        description "Name of gNodeB-CU"; 
+      } 
+       
+      leaf gNBId { 
+        type int64; 
+        description "Identity of gNodeB within a PLMN"; 
+      } 
+       
+      leaf gNBIdLength { 
+        type int32; 
+        description "Length of gNBId bit string representation"; 
+      } 
+       
+      container pLMNId { 
+ 
+ 
+presence "Enable pLMNId"; 
+        description "PLMN identifier to be used as part of global RAN node identity"; 
+        uses types3gpp:PLMNId; 
+      } 
+    } 
+  } 
+   
+  list OCUUPFunction { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+     
+    description "O-RAN Central Unit – User Plane (O-CU-UP) 
+
+ 
+ 
+ 
+ 
+      The O-CU-UP terminates the NG-u, X2-u, Xn-u, F1-u, and E1 interfaces as well as the PDCP and SDAP 
+protocols towards the UE as defined by 3GPP TS 38.401. The O-CU-UP terminates E2 interface to Near-RT RIC 
+and is managed via O1 interface by the SMO. 
+      Note: O-CU-UP is a concrete class that extends the ORANNetworkFunction abstract class. In Topology, 
+you can create, read, update, and delete the O-CU-UP object. 
+      The management characteristics of the O-CU-UP O-RAN NF are represented by the IOC GNBCUUPFunction as 
+specified in 3GPP NR NRM model, as per 3GPP TS 28.541"; 
+       
+    container attributes { 
+      description "Container for O-RAN Central Unit – User Plane (O-CU-UP) attributes"; 
+      leaf gNBId { 
+        type int64; 
+        description "Identity of gNodeB within a PLMN"; 
+      } 
+       
+      leaf gNBIdLength { 
+        type int32; 
+        description "Length of gNBId bit string representation"; 
+      } 
+       
+      list pLMNIdList { 
+        key "mcc mnc"; 
+        description "List of unique identities for PLMN"; 
+        uses types3gpp:PLMNId; 
+      } 
+    } 
+  } 
+   
+  list NearRTRICFunction { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+     
+    description "Near-Real-Time RAN Intelligent Controller (Near-RT RIC) 
+      Near-RT RIC is an O-RAN NF that enables near real-time control and optimization of services and 
+resources of E2 Nodes via fine-grained data collection and actions over the E2 interface with control 
+loops in the order of 10 ms-1s."; 
+ 
+    container attributes { 
+      description "Container for Near-Real-Time RAN Intelligent Controller (Near-RT RIC) attributes"; 
+      container pLMNId { 
+        description "PLMN identifier to be used as part of global RAN node identity"; 
+        uses types3gpp:PLMNId; 
+      } 
+       
+      leaf nearRtRicId { 
+        type int32; 
+        description "Identifier of Near-RT RIC"; 
+      } 
+    } 
+  } 
+   
+  list ORUFunction { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+     
+    description "O-RAN Radio Unit (O-RU) 
+      The O-RU terminates the Open Fronthaul interface (also known as LLS interface) as well as Low-PHY 
+functions of the radio interface towards the UE. This is deployed as a PNF. 
+      The O-RU terminates the Open Fronthaul M-Plane interface towards the O-DU and SMO."; 
+       
+    container attributes { 
+      description "Container for O-RAN Radio Unit (O-RU) attributes"; 
+      leaf oruId { 
+        type string; 
+        description "Identity of the O-RU as discovered from the source domain based on M-Plane 
+architecture model"; 
+      } 
+    } 
+  } 
+}

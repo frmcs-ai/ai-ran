@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "mmt.release-package-input/v1",
+  "releaseId": "REPLACE_WITH_RELEASE_ID",
+  "version": "REPLACE_WITH_VERSION",
+  "product": "mmt-gnb",
+  "createdBy": "REPLACE_WITH_CI_PRINCIPAL",
+  "notes": "AWS OAI RFsim 2x2 compatibility set",
+  "outputDirectory": "/tmp/mmt-release/output",
+  "artifactBaseURL": "https://REPLACE_WITH_ARTIFACT_HOST/mmt-gnb/REPLACE_WITH_RELEASE_ID",
+  "specificationRoot": "/home/ubuntu/gnb-estate",
+  "syftPath": "/usr/local/bin/syft",
+  "cosignPath": "/usr/local/bin/cosign",
+  "cosignKeyFile": "/etc/mmt-gnb/release-signing/cosign.key",
+  "artifacts": [
+    {
+      "name": "near-rt-ric",
+      "role": "ric",
+      "payloadDirectory": "/tmp/mmt-release/payload/ric",
+      "configSchema": "mmt.ric-config.v1",
+      "stateSchema": "mmt.ric-state.v1",
+      "sourceCommit": "REPLACE_WITH_SOURCE_COMMIT",
+      "patchSetSHA256": "sha256:REPLACE_WITH_64_LOWERCASE_HEX"
+    },
+    {
+      "name": "smo",
+      "role": "smo",
+      "payloadDirectory": "/tmp/mmt-release/payload/smo",
+      "configSchema": "mmt.smo-config.v1",
+      "stateSchema": "mmt.smo-state.v1",
+      "sourceCommit": "REPLACE_WITH_SOURCE_COMMIT",
+      "patchSetSHA256": "sha256:REPLACE_WITH_64_LOWERCASE_HEX"
+    },
+    {
+      "name": "ocu-cp",
+      "role": "cu-cp",
+      "payloadDirectory": "/tmp/mmt-release/payload/ocu-cp",
+      "configSchema": "mmt.ocu-cp-config.v1",
+      "stateSchema": "mmt.ocu-cp-state.v1",
+      "sourceCommit": "REPLACE_WITH_SOURCE_COMMIT",
+      "patchSetSHA256": "sha256:REPLACE_WITH_64_LOWERCASE_HEX"
+    },
+    {
+      "name": "ocu-up",
+      "role": "cu-up",
+      "payloadDirectory": "/tmp/mmt-release/payload/ocu-up",
+      "configSchema": "mmt.ocu-up-config.v1",
+      "stateSchema": "mmt.ocu-up-state.v1",
+      "sourceCommit": "REPLACE_WITH_SOURCE_COMMIT",
+      "patchSetSHA256": "sha256:REPLACE_WITH_64_LOWERCASE_HEX"
+    },
+    {
+      "name": "odu",
+      "role": "du",
+      "payloadDirectory": "/tmp/mmt-release/payload/odu",
+      "configSchema": "mmt.odu-config.v1",
+      "stateSchema": "mmt.odu-state.v1",
+      "sourceCommit": "REPLACE_WITH_SOURCE_COMMIT",
+      "patchSetSHA256": "sha256:REPLACE_WITH_64_LOWERCASE_HEX"
+    },
+    {
+      "name": "oai-ue",
+      "role": "ue",
+      "payloadDirectory": "/tmp/mmt-release/payload/oai-ue",
+      "configSchema": "oai.nr-uesoftmodem-config.v1",
+      "stateSchema": "oai.nr-uesoftmodem-state.v1",
+      "sourceCommit": "REPLACE_WITH_OAI_SOURCE_COMMIT",
+      "patchSetSHA256": "sha256:REPLACE_WITH_64_LOWERCASE_HEX"
+    }
+  ],
+  "specs": [
+    {"document": "3GPP TS 38.331", "version": "19.3.0", "repoPath": "specs/3gpp/rrc/ts_138331v190300p__NR-RRC.pdf", "sha256": "sha256:40b6840b3e2b88baaf5121aebe734e1cfe4b9c8d7b6b8d3c0fc810e22a38751d"},
+    {"document": "3GPP TS 38.321", "version": "19.3.0", "repoPath": "specs/3gpp/mac/ts_138321v190300p__NR-MAC.pdf", "sha256": "sha256:6d61c59e9efc707c33087f3d63de26b60495bd6ac1e59fd61d6dde43c0a603dd"},
+    {"document": "3GPP TS 38.322", "version": "19.3.0", "repoPath": "specs/3gpp/mac/ts_138322v190300p__NR-RLC.pdf", "sha256": "sha256:6fc07118f685a15e394d9232ff031517e71e1e063725fa098086b62e3209244b"},
+    {"document": "3GPP TS 38.323", "version": "19.1.0", "repoPath": "specs/3gpp/mac/ts_138323v190100p__NR-PDCP.pdf", "sha256": "sha256:a5f68eadf7025137d3de41bffe64e21d9116ddbf7a54639a5c7164776891d96e"},
+    {"document": "3GPP TS 38.473", "version": "19.3.0", "repoPath": "specs/3gpp/ran/ts_138473v190300p__F1AP.pdf", "sha256": "sha256:52c53e006812eb1010cbd4a95fe70faac4e551e8ad465f29d508d8caad78c0a0"},
+    {"document": "3GPP TS 37.483", "version": "19.3.0", "repoPath": "specs/3gpp/e1/ts_137483v190300p__E1AP.pdf", "sha256": "sha256:068715791fa7f863b6a1a0305d331255446b2477957417546b25fb7c35fdf2ef"},
+    {"document": "3GPP TS 38.104", "version": "19.5.0", "repoPath": "specs/3gpp/rf/ts_138104v190500p__NR-BS-RadioTxRx.pdf", "sha256": "sha256:bc282eae1a5325fe183c5fc7288d3e4e5616abf1b4bef239e23ce46ef8d5b9f7"},
+    {"document": "3GPP TS 33.401", "version": "19.2.0", "repoPath": "specs/3gpp/security/ts_133401v190200p__EPS-Security-Architecture.pdf", "sha256": "sha256:39f5979a20979c00d6041a27100d1f598c60081d346d0771e0e3db50d5c66006"},
+    {"document": "3GPP TS 33.501", "version": "19.7.0", "repoPath": "specs/3gpp/security/ts_133501v190700p__5G-Security-Architecture.pdf", "sha256": "sha256:a9331407330f3aaae79c3c990f1423a330a69ea0bd4fde68e52173ac6c41ac0f"},
+    {"document": "3GPP TS 38.472", "version": "19.0.0", "repoPath": "specs/3gpp/f1/ts_138472v190000p__F1AP-Transport.pdf", "sha256": "sha256:c7a4d1e55a0d3fad393b308d64355c4e30ea99123a5fb3f84fad3a0efb1a1351"},
+    {"document": "SCF 225", "version": "1.0", "repoPath": "specs/nfapi/SCF225_5G_nFAPI_specification_1.0.txt", "sha256": "sha256:5a292801c8db57d2ef0b454437ed48bb0772e3bab6b97a91f0b428328181a891"}
+  ]
+}

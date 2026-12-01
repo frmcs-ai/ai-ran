@@ -1,0 +1,32 @@
+# Render explicit @...@ deployment inputs before installing; never run an NF as root.
+[Unit]
+Description=MMT @ROLE@ packet-capture worker
+After=network.target
+
+[Service]
+Type=exec
+User=@USER@
+Group=@GROUP@
+ExecStart=@BINARY@ -config @POLICY@
+RuntimeDirectory=gnb-capture-@ROLE@
+RuntimeDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@ARTIFACT_ROOT@
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_PACKET AF_NETLINK AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+KillMode=mixed
+TimeoutStopSec=@STOP_TIMEOUT@
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,39 @@
+From: MakeMyTechnology FRMCS integration
+Subject: [PATCH] nr-ue: keep UICC authentication material out of logs
+
+The pinned OAI UE writes IMSI, Ki and OPc at INFO and dumps Ki, OPc plus
+derived Milenage material during authentication. Those logs are collected
+by the operations console, so filtering after ingestion would be too late.
+Retain lifecycle diagnostics while removing secrets at the source.
+---
+diff --git a/openair3/UICC/usim_interface.c b/openair3/UICC/usim_interface.c
+--- a/openair3/UICC/usim_interface.c
++++ b/openair3/UICC/usim_interface.c
+@@ -62,7 +62,7 @@ uicc_t *init_uicc(char *sectionName) {
+   // key, OPc, sqn, amf don't need to be read from the true USIM
+   int ret = config_get(config_get_if(), uicc_params, sizeofArray(uicc_params), sectionName);
+   AssertFatal(ret >= 0, "configuration couldn't be performed for uicc name: %s", sectionName);
+-  LOG_I(SIM, "UICC simulation: IMSI=%s, IMEISV=%s, Ki=%s, OPc=%s\n", uicc->imsiStr, uicc->imeisvStr, uicc->keyStr, uicc->opcStr);
++  LOG_I(SIM, "UICC simulation initialized for section %s\n", sectionName);
+   to_hex(uicc->keyStr,uicc->key, sizeof(uicc->key) );
+   to_hex(uicc->opcStr,uicc->opc, sizeof(uicc->opc) );
+   to_hex(uicc->sqnStr,uicc->sqn, sizeof(uicc->sqn) );
+@@ -75,15 +75,7 @@ void uicc_milenage_generate(uint8_t *autn, uicc_t *uicc) {
+   // the code is in open-cells.com => program_uicc open source
+   milenage_generate(uicc->opc, uicc->amf, uicc->key,
+                     uicc->sqn, uicc->rand, autn, uicc->ik, uicc->ck, uicc->milenage_res);
+-  log_dump(SIM,uicc->opc,sizeof(uicc->opc), LOG_DUMP_CHAR,"opc:");
+-  log_dump(SIM,uicc->amf,sizeof(uicc->amf), LOG_DUMP_CHAR,"amf:");
+-  log_dump(SIM,uicc->key,sizeof(uicc->key), LOG_DUMP_CHAR,"key:");
+-  log_dump(SIM,uicc->sqn,sizeof(uicc->sqn), LOG_DUMP_CHAR,"sqn:");
+-  log_dump(SIM,uicc->rand,sizeof(uicc->rand), LOG_DUMP_CHAR,"rand:");
+-  log_dump(SIM,uicc->ik,sizeof(uicc->ik), LOG_DUMP_CHAR,"milenage output ik:");
+-  log_dump(SIM,uicc->ck,sizeof(uicc->ck), LOG_DUMP_CHAR,"milenage output ck:");
+-  log_dump(SIM,uicc->milenage_res,sizeof(uicc->milenage_res), LOG_DUMP_CHAR,"milenage output res:");
+-  log_dump(SIM,autn,sizeof(autn), LOG_DUMP_CHAR,"milenage output autn:");
++  LOG_D(SIM, "Milenage authentication material generated\n");
+ }
+ 
+ uicc_t * checkUicc(int Mod_id) {
+-- 
+2.43.0

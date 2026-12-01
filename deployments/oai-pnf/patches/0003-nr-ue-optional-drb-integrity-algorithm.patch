@@ -1,0 +1,23 @@
+diff --git a/openair2/RRC/NR_UE/rrc_UE.c b/openair2/RRC/NR_UE/rrc_UE.c
+--- a/openair2/RRC/NR_UE/rrc_UE.c
++++ b/openair2/RRC/NR_UE/rrc_UE.c
+@@ -781,8 +781,17 @@ static void nr_rrc_ue_process_RadioBearerConfig(NR_UE_RRC_INST_t *ue_rrc, NR_Ra
+       }
+       // When the field is not included, continue to use the currently configured security algorithm
+       if (radioBearerConfig->securityConfig->securityAlgorithmConfig) {
+-        ue_rrc->cipheringAlgorithm = radioBearerConfig->securityConfig->securityAlgorithmConfig->cipheringAlgorithm;
+-        ue_rrc->integrityProtAlgorithm = *radioBearerConfig->securityConfig->securityAlgorithmConfig->integrityProtAlgorithm;
++        NR_SecurityAlgorithmConfig_t *alg = radioBearerConfig->securityConfig->securityAlgorithmConfig;
++        ue_rrc->cipheringAlgorithm = alg->cipheringAlgorithm;
++        /* TS 38.331 V19.3.0 SecurityAlgorithmConfig declares
++         * integrityProtAlgorithm OPTIONAL. In particular, DRB integrity
++         * protection is optional and nia0 must not be configured merely
++         * to represent an unprotected authenticated session. Preserve the
++         * activated integrity algorithm when the IE is absent; the DRB's
++         * PDCP-Config integrityProtection presence controls whether the
++         * user-plane bearer applies it. */
++        if (alg->integrityProtAlgorithm != NULL)
++          ue_rrc->integrityProtAlgorithm = *alg->integrityProtAlgorithm;
+       }
+     }
+     security_rrc_parameters = get_security_rrc_parameters(ue_rrc, true);

@@ -1,0 +1,18 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+apiVersion: v2
+name: gnb
+description: >-
+  O-RAN gNB deployment — O-DU, O-CU-CP, O-CU-UP, Near-RT RIC and SMO
+  as Kubernetes workloads. F1/E2 endpoints are templated from
+  in-cluster Service DNS so the DU/CU/RIC configs cannot drift apart
+  (the failure gnbcheck guards against at the file level).
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - 5g
+  - oran
+  - gnb
+  - ric
+maintainers:
+  - name: MakeMyTechnology

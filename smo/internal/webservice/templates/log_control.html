@@ -1,0 +1,6 @@
+{% extends "_layout.html" %}
+{% block content %}
+<nav class="section-tabs mb-2" aria-label="Logging workspace"><a href="{{ back_path }}">← {{ target_name }}</a><a href="{{ back_path }}/log-control">Log levels</a><a href="{{ back_path }}/log-storage">Log files</a><a href="{{ traces_path }}">Protocol traces</a></nav>
+<details class="ui-help mb-2"><summary>About these controls</summary><p>The owning component enforces and acknowledges every change. Logs and audit remain on its machine. View filters and protocol capture are separate controls.</p></details>
+<iframe src="{{ control_path }}" title="{{ target_name }} source logging controls" style="width:100%;height:82vh;border:1px solid #36424c;border-radius:6px"></iframe>
+{% endblock %}

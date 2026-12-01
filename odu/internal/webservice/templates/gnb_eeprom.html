@@ -1,0 +1,97 @@
+<!-- templates/gnb_eeprom.html — ported from ems-gnb. -->
+
+<style>
+    .eeprom-section { border: 1px solid #dee2e6; border-radius: 6px; background: #fff; margin-bottom: 0.75rem; }
+    .eeprom-section-header {
+        padding: 0.6rem 1rem; background: #f8f9fa; border-bottom: 1px solid #dee2e6;
+        cursor: pointer; font-weight: 600; font-size: 0.85rem;
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    .eeprom-section-header:hover { background: #e9ecef; }
+    .eeprom-section-body { padding: 0; display: none; }
+    .eeprom-section-body.show { display: block; }
+    .eeprom-table { width: 100%; font-size: 0.82rem; margin: 0; }
+    .eeprom-table td { padding: 0.35rem 1rem; border-bottom: 1px solid #f0f0f0; }
+    .eeprom-table tr:last-child td { border-bottom: none; }
+    .eeprom-table td:first-child { font-weight: 500; color: #495057; width: 40%; }
+    .eeprom-table td:last-child { font-family: monospace; color: #212529; }
+</style>
+
+<div class="page-header">
+    <h1>EEPROM Information</h1>
+</div>
+
+<div id="eepromContainer">
+    <p class="text-muted">Loading EEPROM sections...</p>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/eeprom')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.error) {
+                document.getElementById('eepromContainer').innerHTML = '<div class="alert alert-danger">' + escHtml(data.error) + '</div>';
+                return;
+            }
+            var container = document.getElementById('eepromContainer');
+            container.innerHTML = '';
+            data.sections.forEach(function(section) {
+                var div = document.createElement('div');
+                div.className = 'eeprom-section';
+                var label = section.replace(/_/g, ' ').toUpperCase();
+                div.innerHTML =
+                    '<div class="eeprom-section-header" onclick="toggleSection(this)">' +
+                        '<span>' + escHtml(label) + '</span>' +
+                        '<span class="text-muted" style="font-size:0.75rem;">Click to load</span>' +
+                    '</div>' +
+                    '<div class="eeprom-section-body" data-section="' + escHtml(section) + '"></div>';
+                container.appendChild(div);
+            });
+        })
+        .catch(function(err) {
+            console.error('EEPROM load error:', err);
+            document.getElementById('eepromContainer').innerHTML = '<div class="alert alert-danger">Failed to load EEPROM sections.</div>';
+        });
+});
+
+function escHtml(s) {
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+function toggleSection(header) {
+    var body = header.nextElementSibling;
+    var hint = header.querySelector('.text-muted');
+    if (body.classList.contains('show')) {
+        body.classList.remove('show');
+        if (hint) hint.textContent = 'Click to expand';
+        return;
+    }
+    body.classList.add('show');
+    if (hint) hint.textContent = '';
+    if (body.dataset.loaded) return;
+
+    body.innerHTML = '<p class="text-muted small p-3 mb-0">Loading...</p>';
+    fetch('/api/eeprom/' + body.dataset.section)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.error) {
+                body.innerHTML = '<div class="alert alert-warning small m-2">' + escHtml(data.error) + '</div>';
+                return;
+            }
+            var html = '<table class="eeprom-table">';
+            for (var key in data) {
+                html += '<tr><td>' + escHtml(key) + '</td><td>' + escHtml(String(data[key])) + '</td></tr>';
+            }
+            html += '</table>';
+            body.innerHTML = html;
+            body.dataset.loaded = 'true';
+        })
+        .catch(function(err) {
+            console.error('EEPROM section error:', err);
+            body.innerHTML = '<div class="alert alert-danger small m-2">Failed to read section.</div>';
+        });
+}
+</script>

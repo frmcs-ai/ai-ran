@@ -1,0 +1,33 @@
+<!-- templates/gnb_product_info.html — kernel + sw version + EEPROM
+     model/serial. Polls /api/gnb-info every 60 s. -->
+
+<style>
+.pi-row { display: flex; padding: .5rem .75rem; border-bottom: 1px solid #e9ecef; }
+.pi-key { width: 180px; font-weight: 600; color: #495057; font-size: .82rem;
+  text-transform: uppercase; letter-spacing: .5px; }
+.pi-val { font-family: Consolas, Monaco, monospace; font-size: .9rem; color: #212529; }
+</style>
+
+<div class="card">
+  <div class="card-header bg-light fw-bold">gNB Identity</div>
+  <div class="card-body p-0">
+    <div class="pi-row"><div class="pi-key">Model</div><div class="pi-val" id="piModel">--</div></div>
+    <div class="pi-row"><div class="pi-key">Serial</div><div class="pi-val" id="piSerial">--</div></div>
+    <div class="pi-row"><div class="pi-key">Software</div><div class="pi-val" id="piVersion">--</div></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  function refresh() {
+    fetch('/api/gnb-info').then(function (r) { return r.json(); }).then(function (j) {
+      setText('piModel', j.model || '--');
+      setText('piSerial', j.serial || '--');
+      setText('piVersion', j.version || '--');
+    }).catch(function () {});
+  }
+  refresh();
+  setInterval(refresh, 60000);
+})();
+</script>

@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "vendor.o2DeploymentManagerConfig/v2",
+  "oCloud": {
+    "oCloudId": "aws-gnb-lab",
+    "globalCloudId": "aws-gnb-lab",
+    "name": "AWS gNB lab O-Cloud",
+    "description": "Bare-host O-Cloud: the EC2 gnb-dev host, whose deployment manager realizes VNF packages as systemd units"
+  },
+  "locations": [
+    {
+      "globalLocationId": "aws-us-east-1",
+      "name": "AWS us-east-1",
+      "description": "AWS region us-east-1"
+    }
+  ],
+  "oCloudSites": [
+    {
+      "oCloudSiteId": "gnb-dev",
+      "globalLocationId": "aws-us-east-1",
+      "name": "gnb-dev",
+      "description": "The EC2 gnb-dev host site"
+    }
+  ],
+  "resourceTypes": [
+    {
+      "resourceTypeId": "compute-host",
+      "name": "Compute host",
+      "description": "EC2 instance running the gNB network functions as systemd units",
+      "vendor": "Amazon Web Services",
+      "model": "EC2",
+      "version": "1",
+      "resourceKind": "PHYSICAL",
+      "resourceClass": "COMPUTE",
+      "alarmDictionary": {
+        "alarmDictionaryId": "compute-host-alarms",
+        "alarmDictionaryVersion": "1.0.0",
+        "alarmDictionarySchemaVersion": "1.0.0",
+        "entityType": "compute-host",
+        "vendor": "MakeMyTechnology",
+        "managementInterfaceId": ["O2IMS"],
+        "pkNotificationField": ["alarmDefinitionId"],
+        "alarmDefinition": [
+          {
+            "alarmDefinitionId": "4d02bb29-f455-47e5-9be3-dfecd503dc09",
+            "alarmName": "service-unit-inactive",
+            "alarmLastChange": "1.0.0",
+            "alarmChangeType": "added",
+            "alarmDescription": "A systemd service unit realizing a VNFC of an INSTANTIATED VNF instance is not active",
+            "proposedRepairActions": "Heal the VNF instance (POST /vnflcm/v2/vnf_instances/{id}/heal) or inspect the unit's journal on the host",
+            "clearingType": "automatic"
+          }
+        ],
+        "probableCauses": [
+          {
+            "probableCauseCode": "service-unit-inactive",
+            "probableCauseDescription": "systemctl is-active reports the unit inactive or failed"
+          }
+        ]
+      }
+    }
+  ],
+  "resourcePools": [
+    {
+      "resourcePoolId": "aws-gnb-host-1-pool",
+      "globalLocationId": "aws-us-east-1",
+      "oCloudSiteId": "gnb-dev",
+      "name": "AWS gNB host 1",
+      "description": "The resource pool of the EC2 gnb-dev host",
+      "resources": [
+        {
+          "resourceId": "aws-gnb-host-1",
+          "resourceTypeId": "compute-host",
+          "description": "EC2 gnb-dev host running O-CU-CP, O-CU-UP, O-DU and OAI L1 as systemd units"
+        }
+      ]
+    }
+  ],
+  "deploymentManager": {
+    "deploymentManagerId": "aws-gnb-host-1",
+    "name": "AWS gNB host 1",
+    "description": "Bare-host deployment manager: VNF packages realized as systemd units on the EC2 gnb-dev host (O2dms ETSI NFV profile, vnflcm v2)",
+    "supportedLocations": ["aws-us-east-1"]
+  },
+  "alarmService": {
+    "retentionPeriod": 30
+  },
+  "vnfPackages": [
+    {
+      "vnfdId": "aws-oai-rfsim-2x2",
+      "artifactName": "aws-oai-rfsim-2x2.tar.gz",
+      "vendor": {
+        "artifactSha256": "2bab27cc94d3d07f80d8f82c9747422dcfc243adc8bca095677f23a32157819f"
+      }
+    }
+  ],
+  "vendor": {
+    "apiRoot": "http://127.0.0.6:7085",
+    "listenAddress": "127.0.0.6:7085",
+    "stateDirectory": "/var/lib/gnb/o2-deployment-manager/state",
+    "artifactStoreDirectory": "/var/lib/gnb/o2-deployment-manager/artifacts",
+    "artifactRepositoryUrl": "file:///opt/mmt/artifacts/",
+    "systemctlPath": "/usr/bin/systemctl",
+    "softwareReleasePolicyFile": "/etc/mmt-gnb/software-release-agent.json",
+    "authMode": "bearer-file",
+    "bearerTokenFile": "/var/lib/gnb/o2-deployment-manager/agent.token",
+    "maxBodyBytes": 65536,
+    "maxQueryResultEntries": 1000,
+    "minimumRetentionPeriod": 1,
+    "readHeaderTimeout": "5s",
+    "readTimeout": "2m",
+    "writeTimeout": "2m",
+    "shutdownTimeout": "10s",
+    "alarmPollInterval": "10s",
+    "callbackTimeout": "5s",
+    "hostResource": {
+      "resourcePoolId": "aws-gnb-host-1-pool",
+      "resourceId": "aws-gnb-host-1"
+    },
+    "alarms": {
+      "serviceUnitInactive": {
+        "alarmDefinitionId": "4d02bb29-f455-47e5-9be3-dfecd503dc09",
+        "probableCauseId": "service-unit-inactive",
+        "perceivedSeverity": 1
+      }
+    }
+  }
+}

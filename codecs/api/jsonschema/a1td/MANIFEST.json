@@ -1,0 +1,78 @@
+{
+  "source": "O-RAN.WG2.TS.A1TD-R005-v12.00",
+  "sha256": "218367734581ba93b0b512608b0fca582322b09684123262220c78dd72074d6b",
+  "tool": "codecs/tools/a1gen/extract_jsonschema_from_pdf.py",
+  "schemas": {
+    "common_3.0.1": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1",
+    "PolicyStatusObject": "",
+    "ORAN_QoSTarget_6.0.1.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_qostarget_6.0.1",
+    "ORAN_QoETarget_6.0.1.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_qoetarget_6.0.1",
+    "ORAN_TrafficSteeringPreference_6.0.1.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_trafficsteeringpreference_6.0.1",
+    "ORAN_QoSandTSP_6.0.1.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_qosandtsp_6.0.1",
+    "ORAN_QoEandTSP_6.0.1.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_qoeandtsp_6.0.1",
+    "ORAN_UELevelTarget_5.0.1.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_ueleveltarget_5.0.1",
+    "ORAN_SliceSLATarget_4.0.2.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_sliceslatarget_4.0.2",
+    "ORAN_LoadBalancing_3.0.1.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_loadbalancing_3.0.1",
+    "ORAN_EnergySaving_4.0.0.policy": "https://schemas.o-ran.org/jsonschemas/a1td/oran_energysaving_4.0.0",
+    "EiJobStatusObject": "",
+    "ORAN_UEGeoandVel_5.0.1.eijobdefinition": "https://schemas.o-ran.org/jsonschemas/a1td/oran_uegeoandvel_5.0.1",
+    "ORAN_UEGeoandVel_5.0.1.eijobconstraints": "",
+    "ORAN_UEGeoandVel_5.0.1.eijobresult": ""
+  },
+  "fixes": [
+    {
+      "line": 6193,
+      "fix": "\"$id\": \"https://schemas.o-ran.org/jsonschemas/a1td/oran_ trafficsteeringpreference_6.0.1\"",
+      "replacement": "\"$id\": \"https://schemas.o-ran.org/jsonschemas/a1td/oran_trafficsteeringpreference_6.0.1\","
+    },
+    {
+      "line": 7002,
+      "fix": "properties\": {",
+      "replacement": "\"properties\": {"
+    },
+    {
+      "line": 5878,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 6046,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 6192,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 6302,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 6432,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 6603,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 6749,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 6922,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 7209,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 8314,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    },
+    {
+      "line": 8492,
+      "embedded": "https://schemas.o-ran.org/jsonschemas/a1td/common_3.0.1"
+    }
+  ]
+}

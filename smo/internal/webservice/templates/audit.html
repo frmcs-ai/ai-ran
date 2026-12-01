@@ -1,0 +1,35 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Audit trail</h1>
+
+{% if records %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr><th>At</th><th>Action</th><th>Actor</th><th>Target</th><th>Outcome</th><th>Detail</th></tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td class="mono small">{{ r.at }}</td>
+          <td class="fw-semibold">{{ r.action }}</td>
+          <td>{{ r.actor }}</td>
+          <td class="mono">{{ r.target }}</td>
+          <td>
+            {% if r.outcome == "ok" %}<span class="badge text-bg-success">{{ r.outcome }}</span>
+            {% elif r.outcome == "denied" %}<span class="badge text-bg-warning">{{ r.outcome }}</span>
+            {% elif r.outcome == "failed" %}<span class="badge text-bg-danger">{{ r.outcome }}</span>
+            {% else %}<span class="badge text-bg-info">{{ r.outcome }}</span>{% endif %}
+          </td>
+          <td class="small">{{ r.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No audit records.</div>
+{% endif %}
+{% endblock %}

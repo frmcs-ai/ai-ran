@@ -1,0 +1,17 @@
+{
+  "_3gpp-common-managed-element:ManagedElement": [
+    {
+      "id": "near-rt-ric-1",
+      "o-ran-o1-NearRTRIC:NearRTRICFunction": [
+        {
+          "id": "1",
+          "o-ran-o1-NearRTRIC:attributes": {
+            "nearRTRICId": 1,
+            "nearRTRICPLMNID": {"mcc": "001", "mnc": "01"},
+            "userLabel": "Near-RT RIC"
+          }
+        }
+      ]
+    }
+  ]
+}

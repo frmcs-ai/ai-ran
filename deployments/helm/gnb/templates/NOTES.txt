@@ -1,0 +1,19 @@
+gnb {{ .Chart.AppVersion }} deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+Network functions (enabled in values.yaml):
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+  - {{ $name }}  →  Service {{ $.Release.Name }}-{{ $name }}
+{{- end }}
+{{- end }}
+
+Endpoints are wired by Service DNS, so the DU/CU/RIC configs are
+consistent by construction (F1: DU→{{ .Release.Name }}-ocu-cp,
+E2: →{{ .Release.Name }}-ric, E1: CU-UP→{{ .Release.Name }}-ocu-cp).
+
+Watch bring-up:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }} -w
+
+SMO dashboard:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-smo 7090:7090
+  open http://localhost:7090

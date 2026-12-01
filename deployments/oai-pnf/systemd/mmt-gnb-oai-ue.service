@@ -1,0 +1,24 @@
+[Unit]
+Description=OAI RFsim one-UE qualification process
+After=network-online.target mmt-gnb-odu.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=mmt-gnb
+Group=mmt-gnb
+EnvironmentFile=/etc/mmt-gnb/oai-ue.env
+ExecStart=/opt/mmt/oai-ue/current/bin/nr-uesoftmodem -r ${OAI_UE_RESOURCE_BLOCKS} --numerology ${OAI_UE_NUMEROLOGY} --band ${OAI_UE_BAND} -C ${OAI_UE_CENTER_FREQUENCY_HZ} --ue-nb-ant-rx ${OAI_UE_RX_ANTENNAS} -O /var/lib/gnb/oai/ue.conf --rfsim
+Restart=on-failure
+RestartSec=2s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/gnb/oai /var/log/gnb/oai
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

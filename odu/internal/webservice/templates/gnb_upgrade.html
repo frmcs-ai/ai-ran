@@ -1,0 +1,58 @@
+<!-- templates/gnb_upgrade.html — upload .tar.gz + stream upgrade script output. -->
+
+<style>
+.up-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 1rem;
+  margin-bottom: .75rem; }
+.up-title { font-weight: 700; font-size: .95rem; color: #212529; margin-bottom: .25rem; }
+.up-desc { color: #6c757d; font-size: .82rem; margin-bottom: .65rem; }
+.up-output { font-family: Consolas, Monaco, monospace; font-size: .8rem;
+  background: #1a1a1a; color: #d0d0d0; padding: .6rem .8rem; border-radius: 4px;
+  height: 24rem; overflow-y: auto; white-space: pre-wrap; }
+</style>
+
+<div class="alert alert-warning small mb-3">
+  <strong>Caution:</strong> the upload triggers <code>upgrade_script</code>
+  inside the archive; the gNB process is killed by the script as part of
+  its work. Network operations resume only after upgrade completes.
+</div>
+
+<div class="up-card">
+  <div class="up-title">Upload upgrade bundle</div>
+  <div class="up-desc">Accepts <code>.tar.gz</code>; archive must contain
+    <code>UPGRADE_FILES/upgrade_script</code>.</div>
+  <form id="upgradeForm" enctype="multipart/form-data">
+    <input class="form-control form-control-sm mb-2" type="file" name="upgradeFile" accept=".tar.gz" required>
+    <button class="btn btn-primary btn-sm" type="submit">Upload & start upgrade</button>
+  </form>
+</div>
+
+<div class="up-card">
+  <div class="up-title">Upgrade output</div>
+  <div class="up-output" id="upOutput">(idle)</div>
+</div>
+
+<script>
+(function () {
+  var form   = document.getElementById('upgradeForm');
+  var output = document.getElementById('upOutput');
+  function append(line) {
+    output.textContent = (output.textContent === '(idle)' ? '' : output.textContent) + line + '\n';
+    output.scrollTop = output.scrollHeight;
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    output.textContent = 'uploading…\n';
+    var fd = new FormData(form);
+    fetch('/upgrade-file', { method: 'POST', body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.base) { append('ERROR: ' + (j.error || 'upload failed')); return; }
+        append('upload OK; starting upgrade for: ' + j.base);
+        var es = new EventSource('/upgrade-progress?base=' + encodeURIComponent(j.base));
+        es.onmessage = function (ev) { append(ev.data); };
+        es.onerror = function () { es.close(); append('--- stream closed ---'); };
+      })
+      .catch(function (err) { append('ERROR: ' + err.message); });
+  });
+})();
+</script>

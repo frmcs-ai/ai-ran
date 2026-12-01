@@ -1,0 +1,1010 @@
+openapi: 3.0.3
+info:
+  title: O2ims_InfrastructureInventory Service API
+  version: 2.0.0
+  description: |
+    Authored from O-RAN.WG6.TS.O2IMS-INTERFACE-R005-v12.00 (specs/oran/wg6/),
+    clause 3.2 (O2ims_InfrastructureInventory Service API) and the general
+    aspects of clause 3.1. The API is produced by the O-Cloud towards the SMO.
+
+    - {apiName} = "O2ims_infrastructureInventory" (clause 3.2.3); the API
+      version is 2.0.0 (clause 3.2.2), so {apiMajorVersion} = "v2".
+    - Every resource and method of Table 3.2.3-1 is mandatory ("M"); any other
+      method on a listed resource is answered with 405 Method Not Allowed
+      (clause 3.2.4.x.3, via ETSI GS NFV-SOL 013 clause 6.4).
+    - The "API versions" resources of ETSI GS NFV-SOL 013 clause 9.3 are also
+      mandatory (clause 3.1.8.2) and the consumer sends the "Version" request
+      header of SOL 013 clause 9.4 on every request (clause 3.1.3.2).
+    - Attribute-based filtering, attribute selectors and large-result handling
+      follow ETSI GS NFV-SOL 013 clauses 5.2, 5.3 and 5.4 (clause 3.1.4);
+      errors follow SOL 013 clause 6 with the ProblemDetails body (clause
+      3.1.5). The "exclude_default" sets of the inventory resources are
+      "TBD" in the document, i.e. empty.
+    - Data types are those of clause 3.2.6 with the cardinalities of the
+      tables there; "M 0..1" attributes are optional members that the
+      producer supports.
+    Local deviations: none intended; anything the document leaves to ETSI GS
+    NFV-SOL 013 is taken from specs/etsi/gs_NFV-SOL013v030301p.pdf ([22]).
+
+servers:
+  - url: "{apiRoot}/O2ims_infrastructureInventory/v2"
+    variables:
+      apiRoot:
+        default: https://o-cloud.local
+        description: Clause 3.1.2 — scheme, host, optional port and prefix path.
+
+components:
+  parameters:
+    filter:
+      name: filter
+      in: query
+      required: false
+      schema: { type: string }
+      description: Attribute-based filtering expression, ETSI GS NFV-SOL 013 clause 5.2. All attribute names of the listed data type and the types it references are supported.
+    all_fields:
+      name: all_fields
+      in: query
+      required: false
+      allowEmptyValue: true
+      schema: { type: string }
+      description: Include all complex attributes, ETSI GS NFV-SOL 013 clause 5.3. Supported.
+    fields:
+      name: fields
+      in: query
+      required: false
+      schema: { type: string }
+      description: Complex attributes to include, ETSI GS NFV-SOL 013 clause 5.3.
+    exclude_fields:
+      name: exclude_fields
+      in: query
+      required: false
+      schema: { type: string }
+      description: Complex attributes to exclude, ETSI GS NFV-SOL 013 clause 5.3.
+    exclude_default:
+      name: exclude_default
+      in: query
+      required: false
+      allowEmptyValue: true
+      schema: { type: string }
+      description: Exclude the resource's default set of complex attributes (empty for every inventory resource, "TBD" in the document).
+    nextpage_opaque_marker:
+      name: nextpage_opaque_marker
+      in: query
+      required: false
+      schema: { type: string }
+      description: Paging marker, ETSI GS NFV-SOL 013 clause 5.4.2.3; only meaningful when the producer pages (alternative 2).
+    Version:
+      name: Version
+      in: header
+      required: true
+      schema: { type: string }
+      description: API version the consumer intends to use, ETSI GS NFV-SOL 013 clause 9.4 (e.g. "2.0.0").
+
+  headers:
+    Version:
+      schema: { type: string }
+      description: API version used by the producer, ETSI GS NFV-SOL 013 clause 9.4.
+    Location:
+      schema: { type: string, format: uri }
+      description: URI of the created resource (clause 3.1.3.3).
+    Link:
+      schema: { type: string }
+      description: Paging link with rel="next", ETSI GS NFV-SOL 013 clause 5.4.2.3.
+
+  responses:
+    ProblemDetails:
+      description: Common error response of ETSI GS NFV-SOL 013 clause 6.4 (clause 3.1.5).
+      headers:
+        Version: { $ref: '#/components/headers/Version' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    ListBadRequest:
+      description: 400 Bad Request — invalid attribute-based filtering expression, invalid attribute selector, or response too big (alternative 1 of ETSI GS NFV-SOL 013 clause 5.4.2.1).
+      headers:
+        Version: { $ref: '#/components/headers/Version' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+  schemas:
+    Identifier:
+      type: string
+      description: Clause 3.1.6.2.2 — an identifier with the intention of being globally unique.
+    DateTime:
+      type: string
+      format: date-time
+      description: Clause 3.1.6.2.2 — IETF RFC 3339 date-time.
+    Uri:
+      type: string
+      format: uri
+      description: Clause 3.1.6.2.2 — IETF RFC 3986.
+    KeyValuePairs:
+      type: object
+      additionalProperties: true
+      description: Clause 3.1.6.1.5 — key-value pairs, represented as a JSON object.
+    Link:
+      type: object
+      required: [href]
+      properties:
+        href: { $ref: '#/components/schemas/Uri' }
+      description: Clause 3.1.6.1.3.
+    ApiVersionInformation:
+      type: object
+      required: [uriPrefix, apiVersions]
+      properties:
+        uriPrefix:
+          type: string
+          description: "{apiRoot}/{apiName}/{apiMajorVersion}/"
+        apiVersions:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [version]
+            properties:
+              version: { type: string }
+              isDeprecated: { type: boolean }
+              retirementDate: { $ref: '#/components/schemas/DateTime' }
+      description: Clause 3.1.6.1.6 (Table 3.1.6.1.6-1).
+    ProblemDetails:
+      type: object
+      required: [status, detail]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+      additionalProperties: true
+      description: ETSI GS NFV-SOL 013 clause 6.3 (IETF RFC 7807); "status" and "detail" are mandated.
+
+    OCloudInfo:
+      type: object
+      required: [oCloudId, globalCloudId, name, description, serviceUri]
+      properties:
+        oCloudId: { $ref: '#/components/schemas/Identifier' }
+        globalCloudId: { $ref: '#/components/schemas/Identifier' }
+        name: { type: string }
+        description: { type: string }
+        serviceUri:
+          $ref: '#/components/schemas/Uri'
+        extensions: { $ref: '#/components/schemas/KeyValuePairs' }
+      description: Clause 3.2.6.2.6 (Table 3.2.6.2.6-1). serviceUri is the {apiRoot} of all O2ims services.
+
+    ResourceTypeInfo:
+      type: object
+      required: [resourceTypeId, name, description, vendor, model, version, resourceKind, resourceClass]
+      properties:
+        resourceTypeId: { $ref: '#/components/schemas/Identifier' }
+        name: { type: string }
+        description: { type: string }
+        vendor: { type: string }
+        model: { type: string }
+        version: { type: string }
+        alarmDictionary:
+          $ref: '#/components/schemas/AlarmDictionary'
+        alarmDictionaryId: { $ref: '#/components/schemas/Identifier' }
+        performanceDictionaryId: { $ref: '#/components/schemas/Identifier' }
+        resourceKind:
+          type: string
+          enum: [UNDEFINED, PHYSICAL, LOGICAL]
+        resourceClass:
+          type: string
+          enum: [UNDEFINED, COMPUTE, NETWORKING, STORAGE]
+        extensions: { $ref: '#/components/schemas/KeyValuePairs' }
+      description: Clause 3.2.6.2.2 (Table 3.2.6.2.2-1). alarmDictionary is deprecated (Note 1); the ids point at the dictionaries under the resource type's URI path (Note 2).
+
+    ResourcePoolInfo:
+      type: object
+      required: [resourcePoolId, oCloudId, globalLocationId, name, oCloudSiteId, description]
+      properties:
+        resourcePoolId: { $ref: '#/components/schemas/Identifier' }
+        oCloudId: { $ref: '#/components/schemas/Identifier' }
+        globalLocationId: { $ref: '#/components/schemas/Identifier' }
+        name: { type: string }
+        oCloudSiteId: { $ref: '#/components/schemas/Identifier' }
+        description: { type: string }
+        location: { type: string }
+        extensions: { $ref: '#/components/schemas/KeyValuePairs' }
+      description: Clause 3.2.6.2.3 (Table 3.2.6.2.3-1). oCloudId, globalLocationId and location are deprecated but mandatory/optional as listed.
+
+    ResourceInfo:
+      type: object
+      required: [resourceId, resourcePoolId, resourceTypeId, description]
+      properties:
+        resourceId: { $ref: '#/components/schemas/Identifier' }
+        resourcePoolId: { $ref: '#/components/schemas/Identifier' }
+        resourceTypeId: { $ref: '#/components/schemas/Identifier' }
+        globalAssetId:
+          type: string
+          description: Conditionally mandatory — present when the resource is a reportable asset in the SMO inventory.
+        description: { type: string }
+        elements:
+          type: array
+          items: { $ref: '#/components/schemas/ResourceInfo' }
+        tags:
+          type: array
+          items: { type: string }
+        groups:
+          type: array
+          items: { type: string }
+        extensions: { $ref: '#/components/schemas/KeyValuePairs' }
+      description: Clause 3.2.6.2.4 (Table 3.2.6.2.4-1).
+
+    DeploymentManagerInfo:
+      type: object
+      required: [deploymentManagerId, name, description, oCloudId, serviceUri, supportedLocations]
+      properties:
+        deploymentManagerId: { $ref: '#/components/schemas/Identifier' }
+        name: { type: string }
+        description: { type: string }
+        oCloudId: { $ref: '#/components/schemas/Identifier' }
+        serviceUri:
+          $ref: '#/components/schemas/Uri'
+        supportedLocations:
+          type: array
+          minItems: 1
+          items: { type: string }
+        capabilities:
+          type: array
+          items: { $ref: '#/components/schemas/KeyValuePairs' }
+        capacity:
+          type: array
+          items: { $ref: '#/components/schemas/KeyValuePairs' }
+        extensions:
+          type: array
+          items: { $ref: '#/components/schemas/KeyValuePairs' }
+      description: Clause 3.2.6.2.5 (Table 3.2.6.2.5-1). serviceUri is the {apiRoot} of the O2dms services of this Deployment Manager.
+
+    InventorySubscriptionInfo:
+      type: object
+      required: [subscriptionId, callback]
+      properties:
+        subscriptionId: { $ref: '#/components/schemas/Identifier' }
+        consumerSubscriptionId: { type: string }
+        filter: { type: string }
+        callback:
+          $ref: '#/components/schemas/Uri'
+      description: Clause 3.2.6.2.7 (Table 3.2.6.2.7-1). On POST the supplied subscriptionId is ignored and allocated by the O-Cloud (clause 3.2.4.11.3.1).
+
+    InventorySubscriptionRequest:
+      type: object
+      required: [callback]
+      properties:
+        subscriptionId: { $ref: '#/components/schemas/Identifier' }
+        consumerSubscriptionId: { type: string }
+        filter: { type: string }
+        callback:
+          $ref: '#/components/schemas/Uri'
+      description: "The InventorySubscriptionInfo as sent by the consumer (Table 3.2.4.11.3.1-2): the subscriptionId is ignored."
+
+    AlarmDictionary:
+      type: object
+      required: [alarmDictionaryId, alarmDictionaryVersion, alarmDictionarySchemaVersion, entityType, vendor, managementInterfaceId, pkNotificationField, alarmDefinition, probableCauses]
+      properties:
+        alarmDictionaryId: { $ref: '#/components/schemas/Identifier' }
+        alarmDictionaryVersion: { type: string }
+        alarmDictionarySchemaVersion: { type: string }
+        entityType: { type: string }
+        vendor: { type: string }
+        managementInterfaceId:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [O1, O2DMS, O2IMS, OpenFH]
+          description: Restricted to O2IMS for the O-Cloud IMS services.
+        pkNotificationField:
+          type: array
+          minItems: 1
+          items: { type: string, enum: [alarmDefinitionId] }
+        alarmDefinition:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/AlarmDefinition' }
+        probableCauses:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ProbableCause' }
+      description: Clause 3.2.6.2.8 (Table 3.2.6.2.8-1).
+
+    AlarmDefinition:
+      type: object
+      required: [alarmDefinitionId, alarmName, alarmLastChange, alarmChangeType, alarmDescription, proposedRepairActions, clearingType]
+      properties:
+        alarmDefinitionId:
+          type: string
+          format: uuid
+        alarmName: { type: string }
+        alarmLastChange: { type: string }
+        alarmChangeType:
+          type: string
+          enum: [added, deleted, modified]
+        alarmDescription: { type: string }
+        proposedRepairActions: { type: string }
+        clearingType:
+          type: string
+          enum: [automatic, manual]
+        managementInterfaceId:
+          type: array
+          items:
+            type: string
+            enum: [O1, O2DMS, O2IMS, OpenFH]
+        pkNotificationField:
+          type: array
+          items: { type: string, enum: [alarmDefinitionId] }
+        alarmAdditionalFields:
+          type: array
+          items: { $ref: '#/components/schemas/KeyValuePairs' }
+      description: Clause 3.2.6.2.9 (Table 3.2.6.2.9-1).
+
+    ProbableCause:
+      type: object
+      required: [probableCauseCode, probableCauseDescription]
+      properties:
+        probableCauseCode: { type: string }
+        probableCauseDescription: { type: string }
+        standardReference: { $ref: '#/components/schemas/StandardReference' }
+      description: Clause 3.2.6.2.10 (Table 3.2.6.2.10-1).
+
+    StandardReference:
+      type: object
+      required: [standardDefinitionOrganization, standardSpecification, versionOrRelease]
+      properties:
+        standardDefinitionOrganization: { type: string }
+        standardSpecification: { type: string }
+        versionOrRelease: { type: string }
+      description: Clause 3.2.6.2.11 (Table 3.2.6.2.11-1).
+
+    PerformanceDictionary:
+      type: object
+      required: [performanceDictionaryId, performanceDictionaryVersion, performanceDictionarySchemaVersion, vendorSoftwareProduct, supportedInterfaces, supportedMeasurements]
+      properties:
+        performanceDictionaryId: { $ref: '#/components/schemas/Identifier' }
+        performanceDictionaryVersion: { type: string }
+        performanceDictionarySchemaVersion: { type: string }
+        vendorSoftwareProduct: { type: string }
+        supportedInterfaces:
+          type: string
+          enum: [O1, O2DMS, O2IMS, OpenFH]
+        supportedMeasurements:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/PerformanceMeasurementDefinition' }
+      description: Clause 3.2.6.2.12 (Table 3.2.6.2.12-1).
+
+    PerformanceMeasurementDefinition:
+      type: object
+      required: [performanceMeasurementDefinitionId, performanceMeasurementId, standardReference]
+      properties:
+        performanceMeasurementDefinitionId:
+          type: string
+          format: uuid
+        performanceMeasurementId: { type: string }
+        standardReference: { type: string }
+        supportedInterfaces: { type: string }
+        extensions: { $ref: '#/components/schemas/KeyValuePairs' }
+        measurementDefinition:
+          type: object
+          additionalProperties: true
+          description: 3GPPPerformanceMeasurementDefinition (TS 32.404 clause 3.3) or ETSIPerformanceMeasurementDefinition (ETSI GS NFV-IFA 027 clause 5), exactly one (Table 3.2.6.2.13-1 note).
+      description: Clause 3.2.6.2.13 (Table 3.2.6.2.13-1).
+
+    Point:
+      type: object
+      required: [type, coordinates]
+      properties:
+        type:
+          type: string
+          enum: [Point]
+        coordinates:
+          type: array
+          minItems: 2
+          items: { type: number }
+      description: IETF RFC 7946 "Point" geometry object (clause 3.1.6.2.2, Table 3.2.6.2.16-1).
+
+    CivicAddressElement:
+      type: object
+      required: [caType, caValue]
+      properties:
+        caType:
+          type: integer
+          description: IETF RFC 4776.
+        caValue:
+          type: string
+          description: IETF RFC 4776 section 3.4.
+
+    LocationInfo:
+      type: object
+      required: [globalLocationId, name, description]
+      properties:
+        globalLocationId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        oCloudSiteIds:
+          type: array
+          items: { $ref: '#/components/schemas/Identifier' }
+        coordinate:
+          type: array
+          items: { $ref: '#/components/schemas/Point' }
+        civicAdress:
+          type: array
+          items: { $ref: '#/components/schemas/CivicAddressElement' }
+        address: { type: string }
+        extensions: { $ref: '#/components/schemas/KeyValuePairs' }
+      description: Clause 3.2.6.2.16 (Table 3.2.6.2.16-1). At least one of coordinate, civicAdress or address is provided (the attribute is spelt "civicAdress" in the document).
+
+    OCloudSiteInfo:
+      type: object
+      required: [oCloudSiteId, globalLocationId, name, description, resourcePools]
+      properties:
+        oCloudSiteId: { $ref: '#/components/schemas/Identifier' }
+        globalLocationId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        resourcePools:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/Identifier' }
+        extensions: { $ref: '#/components/schemas/KeyValuePairs' }
+      description: Clause 3.2.6.2.17 (Table 3.2.6.2.17-1).
+
+    InventoryEventNotification:
+      type: object
+      required: [notificationEventType]
+      properties:
+        consumerSubscriptionId: { $ref: '#/components/schemas/Identifier' }
+        notificationEventType:
+          type: integer
+          enum: [0, 1, 2]
+          description: 0 CREATE, 1 MODIFY, 2 DELETE.
+        objectRef:
+          type: string
+          description: URL of the object; not required for DELETE.
+        priorObjectState:
+          type: string
+          description: Required for MODIFY and DELETE — the prior object (one of ResourceInfo, ResourceTypeInfo, ResourcePoolInfo, DeploymentManagerInfo, CloudInfo, LocationInfo, OCloudSiteInfo), String per Table 3.2.5.1.2-1.
+        postObjectState:
+          type: string
+          description: Required for CREATE and MODIFY — the post object, String per Table 3.2.5.1.2-1.
+      description: Clause 3.2.5.1.2 (Table 3.2.5.1.2-1), POSTed to InventorySubscriptionInfo.callback.
+
+paths:
+  /:
+    get:
+      operationId: getOCloud
+      summary: O-Cloud Description (clause 3.2.4.10)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+      responses:
+        '200':
+          description: Table 3.2.4.10.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OCloudInfo' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /api_versions:
+    get:
+      operationId: getApiVersions
+      summary: API versions of this major version (ETSI GS NFV-SOL 013 clause 9.3; clause 3.1.8.2)
+      responses:
+        '200':
+          description: Table 9.3.3.3.2-1 of ETSI GS NFV-SOL 013.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiVersionInformation' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /resourceTypes:
+    get:
+      operationId: listResourceTypes
+      summary: Resource Type List (clause 3.2.4.2)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.2.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ResourceTypeInfo' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /resourceTypes/{resourceTypeId}:
+    parameters:
+      - name: resourceTypeId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getResourceType
+      summary: Resource Type Description (clause 3.2.4.3)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.3.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceTypeInfo' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /resourceTypes/{resourceTypeId}/alarmDictionary:
+    parameters:
+      - name: resourceTypeId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getResourceTypeAlarmDictionary
+      summary: Alarm Dictionary of a resource type (clause 3.2.4.13.2.2)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.13.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlarmDictionary' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /resourceTypes/{resourceTypeId}/performanceDictionary:
+    parameters:
+      - name: resourceTypeId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getResourceTypePerformanceDictionary
+      summary: Performance Dictionary of a resource type (clause 3.2.4.15)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.15.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PerformanceDictionary' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /alarmDictionaries:
+    get:
+      operationId: listAlarmDictionaries
+      summary: Alarm Dictionary List (clause 3.2.4.14)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.14.3.2-2. The default exclude set of this resource is "alarmDefinition" (Table 3.2.4.14.3.2-1).
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AlarmDictionary' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /alarmDictionaries/{alarmDictionaryId}:
+    parameters:
+      - name: alarmDictionaryId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getAlarmDictionary
+      summary: Alarm Dictionary (clause 3.2.4.13.2.1)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.13.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlarmDictionary' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /performanceDictionaries:
+    get:
+      operationId: listPerformanceDictionaries
+      summary: Performance Dictionary List (clause 3.2.4.16)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.16.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PerformanceDictionary' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /performanceDictionaries/{performanceDictionaryId}:
+    parameters:
+      - name: performanceDictionaryId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getPerformanceDictionary
+      summary: Performance Dictionary (clause 3.2.4.15)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.15.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PerformanceDictionary' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /resourcePools:
+    get:
+      operationId: listResourcePools
+      summary: Resource Pool List (clause 3.2.4.4)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.4.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ResourcePoolInfo' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /resourcePools/{resourcePoolId}:
+    parameters:
+      - name: resourcePoolId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getResourcePool
+      summary: Resource Pool Description (clause 3.2.4.5)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.5.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourcePoolInfo' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /resourcePools/{resourcePoolId}/resources:
+    parameters:
+      - name: resourcePoolId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: listResources
+      summary: Resource List (clause 3.2.4.6)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.6.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ResourceInfo' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /resourcePools/{resourcePoolId}/resources/{resourceId}:
+    parameters:
+      - name: resourcePoolId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+      - name: resourceId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getResource
+      summary: Resource Description (clause 3.2.4.7)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.7.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceInfo' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /deploymentManagers:
+    get:
+      operationId: listDeploymentManagers
+      summary: Deployment Manager List (clause 3.2.4.8)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.8.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DeploymentManagerInfo' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /deploymentManagers/{deploymentManagerId}:
+    parameters:
+      - name: deploymentManagerId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getDeploymentManager
+      summary: Deployment Manager Description (clause 3.2.4.9)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.9.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeploymentManagerInfo' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /subscriptions:
+    post:
+      operationId: createInventorySubscription
+      summary: Inventory Subscription List — create (clause 3.2.4.11.3.1)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InventorySubscriptionRequest' }
+      responses:
+        '201':
+          description: Table 3.2.4.11.3.1-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InventorySubscriptionInfo' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+    get:
+      operationId: listInventorySubscriptions
+      summary: Inventory Subscription List — query (clause 3.2.4.11.3.2)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.11.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/InventorySubscriptionInfo' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /subscriptions/{subscriptionId}:
+    parameters:
+      - name: subscriptionId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getInventorySubscription
+      summary: Inventory Subscription Description — read (clause 3.2.4.12.3.2)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.12.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InventorySubscriptionInfo' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+    delete:
+      operationId: deleteInventorySubscription
+      summary: Inventory Subscription Description — delete (clause 3.2.4.12.3.5)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '204':
+          description: Table 3.2.4.12.3.5-2 — no content.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /locations:
+    get:
+      operationId: listLocations
+      summary: Location List (clause 3.2.4.17)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.17.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LocationInfo' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /locations/{globalLocationId}:
+    parameters:
+      - name: globalLocationId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getLocation
+      summary: Location Description (clause 3.2.4.18)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.18.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LocationInfo' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /oCloudSites:
+    get:
+      operationId: listOCloudSites
+      summary: O-Cloud Site List (clause 3.2.4.19)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/all_fields'
+        - $ref: '#/components/parameters/fields'
+        - $ref: '#/components/parameters/exclude_fields'
+        - $ref: '#/components/parameters/exclude_default'
+        - $ref: '#/components/parameters/nextpage_opaque_marker'
+      responses:
+        '200':
+          description: Table 3.2.4.19.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OCloudSiteInfo' }
+        '400': { $ref: '#/components/responses/ListBadRequest' }
+        default: { $ref: '#/components/responses/ProblemDetails' }
+
+  /oCloudSites/{oCloudSiteId}:
+    parameters:
+      - name: oCloudSiteId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Identifier' }
+    get:
+      operationId: getOCloudSite
+      summary: O-Cloud Site Description (clause 3.2.4.20)
+      parameters:
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: Table 3.2.4.20.3.2-2.
+          headers:
+            Version: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OCloudSiteInfo' }
+        default: { $ref: '#/components/responses/ProblemDetails' }

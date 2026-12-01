@@ -1,0 +1,87 @@
+{% extends "_layout.html" %}
+{% block content %}
+<link rel="stylesheet" href="/static/protocol-traces.css">
+<header class="d-flex align-items-center flex-wrap gap-3 mb-3"><a href="{{ trace_back }}">{{ trace_title }}</a><span class="text-secondary">/</span><h1 class="h4 mb-0">{% if trace_overview %}Protocol overview{% else %}Protocol traces{% endif %} <span class="badge text-bg-secondary">Advanced</span></h1>{% if trace_gnb %}<a class="small" href="/gnb/{{ trace_gnb }}/trace">Back to Live trace</a>{% endif %}</header>
+{% if not trace_authorized %}<div class="alert alert-warning" role="alert">Protocol packet access requires authenticated HTTPS. Temporary no-login dashboard mode permits application logs, but not packet evidence or capture controls. Restore the configured operator login to use this workspace; capture files remain on their owning hosts.</div>{% endif %}
+<main id="protocol-workspace" data-gnb="{{ trace_gnb }}" data-overview="{{ trace_overview|yesno:'true,false' }}" data-refresh-ms="{{ trace_refresh_ms }}" data-msc-enabled="{{ trace_msc_enabled|yesno:'true,false' }}" data-msc-limit="{{ trace_msc_limit|default:0 }}">
+<section class="trace-connection-panel mb-3" aria-label="Interface connection">
+ <div class="trace-toolbar"><label>Interface connection<select id="trace-connection"><option value="">{% if trace_overview %}Select a configured connection{% else %}All local streams · no connection attribution{% endif %}</option>{% for connection in trace_connections %}<option value="{{ connection.id }}" data-gnb="{{ connection.gnb }}"{% if connection.error %} disabled{% endif %}>{{ connection.label }} · gNB {{ connection.gnb }}{% if connection.error %} — unavailable{% endif %}</option>{% endfor %}</select></label><a id="trace-owner-workspace" hidden>Open capture owner's component view</a></div>
+ <details class="ui-help mt-2"><summary>Connection details</summary><p id="trace-connection-note" class="small text-secondary mt-2 mb-0">Choose an interface connection. Its endpoints and observation points come from explicit SMO configuration, not packet-name guesses.</p>
+ {% if not trace_connections %}<p class="text-warning mt-2 mb-0">No interface connections configured for this scope. Configure dashboard.protocol_connections in SMO startup configuration; no connections are synthesized.</p>{% endif %}
+ <details class="mt-2"><summary>Connection configuration / unavailable bindings</summary><p class="small text-secondary">Edit dashboard.protocol_connections in SMO maintenance / startup configuration. Activation requires an SMO restart; capture policy remains component-owned.</p>{% for connection in trace_connections %}<p{% if connection.error %} class="text-warning"{% endif %}>{{ connection.label }} · {{ connection.id }}{% if connection.error %}: {{ connection.error }}{% endif %}</p>{% endfor %}</details>
+ {% if trace_overview %}<details class="mt-2"><summary>Component-local traces / streams not assigned to a connection</summary>{% for source in trace_sources %}<a class="me-3" href="{{ source.workspace }}">{{ source.role }} · {{ source.name }}</a>{% endfor %}</details>{% endif %}
+ </details>
+</section>
+<template id="trace-source-options">{% for source in trace_sources %}<option value="{{ source.name }}/local" data-path="{{ source.path }}" data-name="{{ source.name }}" data-evidence-path="{{ source.evidence_path }}" data-connection="" data-shared="{{ source.shared|yesno:'true,false' }}" data-workspace="{{ source.workspace }}">{{ source.role }} · {{ source.name }}</option>{% endfor %}{% for source in trace_bindings %}<option value="{{ source.name }}/{{ source.stream }}" data-path="{{ source.path }}" data-name="{{ source.name }}" data-evidence-path="{{ source.evidence_path }}" data-connection="{{ source.connection }}" data-interface="{{ source.interface }}" data-stream="{{ source.stream }}" data-filter="{{ source.filter }}" data-shared="{{ source.shared|yesno:'true,false' }}" data-workspace="{{ source.workspace }}">{{ source.name }} · {{ source.stream }}{% if source.shared %} · shared service{% endif %}</option>{% endfor %}</template>
+<nav class="section-tabs" aria-label="Protocol trace sections"><button type="button" data-trace-tab="messages" class="active">Messages</button><button type="button" data-trace-tab="msc">Sequence / MSC</button><button type="button" data-trace-tab="captures">Capture files</button><button type="button" data-trace-tab="decoders">Decoder status</button></nav>
+<div class="trace-toolbar">
+ <label>Recording source<select id="trace-source"></select></label>
+ <label data-trace-evidence>Capture file<select id="trace-file"><option value="">Select a recorded file</option></select></label>
+ <button type="button" id="trace-refresh">Refresh evidence</button>
+</div>
+<div id="trace-status" class="alert alert-secondary py-2 mt-2" role="status">Select a source. No capture starts merely by opening this page.</div>
+<div class="trace-toolbar" data-trace-evidence>
+ <label>Protocol<select id="trace-protocol" aria-describedby="trace-protocol-note"><option value="">All protocols</option></select></label>
+ <label class="flex-grow-1">Wireshark display filter · automatic<input id="trace-display-filter" class="form-control" list="trace-filter-suggestions" placeholder="Choose a protocol for this source / interface" aria-describedby="trace-display-filter-help trace-suggestion-scope"></label><datalist id="trace-filter-suggestions"></datalist>
+</div>
+<details class="ui-help my-2" id="trace-advanced" data-trace-evidence><summary>More filters and viewing options <span id="trace-advanced-count"></span></summary><div class="trace-toolbar mt-2">
+ <label>Message / field search<input id="trace-search" type="search" list="trace-message-suggestions" placeholder="Search observed messages / fields"></label><datalist id="trace-message-suggestions"></datalist>
+ <label>Identity field<select id="trace-identity-field"><option value="">Any observed identity</option></select></label>
+ <label>Identity value<input id="trace-identity" type="search" list="trace-identity-suggestions" placeholder="Select an observed identity"></label><datalist id="trace-identity-suggestions"></datalist>
+ <label>From epoch seconds<input id="trace-from" inputmode="decimal"></label><label>To epoch seconds<input id="trace-to" inputmode="decimal"></label>
+ <label>Show observations<select id="trace-observation"><option value="">All loaded recording sources</option></select></label>
+ <label>First frame<input id="trace-start" type="number" min="1" value="1"></label>
+ <button type="button" id="trace-next">Next frame window</button>
+ <label class="trace-check"><input id="trace-auto" type="checkbox">Auto-refresh this window</label>
+ <button type="button" id="trace-clear">Clear comparison</button>
+</div>
+<p>Filters remain active while collapsed. Auto-refresh rereads this file/window; it does not follow new files.</p></details>
+<details class="ui-help mb-2" data-trace-evidence><summary>Filter help and evidence details</summary>
+<p id="trace-protocol-note" class="small text-secondary" role="status" data-trace-evidence>Protocol choices apply automatically. Counts refer only to loaded decoded windows.</p>
+<p id="trace-suggestion-scope" class="small text-secondary" role="status">Suggestions await configured source policy.</p><p id="trace-display-filter-help" class="small text-secondary">Tab / → accepts a suggestion; ↑ / ↓ selects one. Suggestions follow the configured source, interface and selected file. Fields, messages and identities come from loaded packet evidence. This reruns tshark on the selected file/window and intersects with the Protocol and other view filters above. Choose All protocols for a multi-protocol expression. Next window advances by the configured frame bound; auto-refresh does not advance or select another file. Invalid expressions are reported, not ignored. Typed filters are preserved when scope changes.</p>
+<p>Counts are captured frame observations, not unique transmitted messages. Captures may overlap; clocks are not assumed synchronized. No pairing, deduplication or peer acceptance is inferred.</p></details>
+<section data-trace-panel="messages">
+ <p class="small text-secondary">Click a packet to inspect decoded fields and bytes.</p>
+ <div class="trace-table-scroll"><table class="table table-sm table-hover trace-table"><thead><tr><th class="trace-inspect-col">Packet</th><th>Capture time (epoch) ↓</th><th>Frame / recorded by</th><th>Protocols</th><th>Wire source → destination</th><th>Message type</th><th>Decode status</th></tr></thead><tbody id="trace-rows"></tbody></table></div>
+ <div class="small text-secondary" id="trace-count"></div>
+</section>
+<section data-trace-panel="msc" hidden>
+ <div class="trace-toolbar"><button id="trace-render" type="button">Render selected message window</button><button id="trace-puml" type="button">Export PlantUML</button><button id="trace-svg" type="button" disabled>Export SVG</button></div>
+ <p class="small text-secondary">MSC selects packet IDs from the same server-held evidence snapshots shown in Messages, oldest first. The server derives every endpoint and label. Pinned-fixture validation is required; expired snapshots must be refreshed. Each numbered arrow links to its packet. A frame may contain several PDUs: an arrow is a captured frame observation, not a reconstructed transaction.</p>
+ <div id="trace-msc-status" role="status"></div><div id="trace-msc" class="trace-msc"></div>
+</section>
+<section data-trace-panel="captures" hidden>
+ <details class="mt-2 mb-3"><summary>Capture controls · enable / disable streams</summary>
+ <p>Enable/disable the configured stream on the selected recording source. The other endpoint and other streams are unchanged. A component maintenance lease is required for capture changes; reading recorded packets does not require a lease.</p>
+ <a id="trace-maintenance" target="_blank" rel="noopener">Open selected component authorization / policy</a>
+ <div class="trace-toolbar"><label>Run ID<input id="trace-run" required placeholder="Unique new run, or the open run ID"></label><label>gNB / capture scope label<input id="trace-gnb" value="{{ trace_gnb }}"{% if trace_gnb %} readonly{% endif %}></label></div>
+ <p id="trace-control-status" class="small" role="status">Loading capture control capabilities…</p>
+ <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Recording source / stream</th><th>Capture state</th><th>Control</th></tr></thead><tbody id="trace-capture-controls"></tbody></table></div>
+ <details class="mt-2"><summary>Whole-component capture actions</summary><p class="small text-warning">These actions affect ALL configured streams on this source, including connections not displayed here.</p><button id="trace-start-capture" type="button" disabled>Enable ALL configured streams on source</button><button id="trace-stop-capture" type="button" disabled>Stop ALL streams and close run</button></details>
+ <p class="small text-secondary">Connection/display filters only narrow decoded views. Each stream records its component-policy capture filter; it may cover other peers or gNBs, especially on shared RIC. Disable retains files and leaves the run open; re-enable writes a new generation. Closing the run requires a new run ID next time. Log levels and component execution are unchanged. Stopping capture is not a UE test verdict.</p>
+ </details>
+ <h2 class="h5 mt-3">Recording library</h2>
+ <p class="small text-secondary">Files by interface · current writing file first, closed files below · all runs included.</p>
+ <details class="small mb-2"><summary>File protection and recoverable deletion</summary><p>Only the current writing file is protected during normal capture. Closed files can be deleted while the stream continues. If writer ownership is uncertain, deletion stays blocked with the reason shown in Details. Delete requires confirmation and a maintenance lease; it moves one file to recoverable storage on this component, without reclaiming disk space. No peer recordings are affected.</p></details>
+ <p id="trace-catalog-status" class="small" role="status">Loading recording library…</p>
+ <p id="trace-delete-result" class="small" role="status" hidden></p>
+ <div id="trace-sessions"></div>
+</section>
+<section data-trace-panel="decoders" hidden><h2 class="h5">Selected component decoder policy</h2><div id="trace-decoders"></div><button id="trace-probe" type="button" class="btn btn-sm btn-outline-info">Check tools and validate configured fixtures</button><pre id="trace-probe-result">Not validated in this view.</pre><p class="small text-secondary">This explicit action runs bounded tshark assertions against pinned local fixture files. Missing fixtures remain not-validated and block MSC; Messages still exposes undecoded or unvalidated observations. A matching hash alone proves neither wire compatibility nor standards conformance. OAI nFAPI and NVIDIA FAPI use distinct framing profiles. Interface enumeration does not prove capture privileges or traffic coverage.</p></section>
+<dialog id="trace-delete-dialog" class="trace-dialog" aria-labelledby="trace-delete-title" aria-describedby="trace-delete-target trace-delete-status">
+ <h2 id="trace-delete-title" class="h5">Delete one recorded capture</h2>
+ <p id="trace-delete-target" class="text-break font-monospace"></p>
+ <p>This moves only this file to recoverable storage on its owner. Disk space is not reclaimed. Other files, peer captures and running streams are unchanged.</p>
+ <p id="trace-delete-status" role="status" aria-live="polite"></p>
+ <p id="trace-delete-authorization-help" hidden><a id="trace-delete-authorization" target="_blank" rel="noopener">Authorize this component</a> in the new tab: enter operator, reason, duration and your maintenance credential, then Acquire lease. Return here and recheck. SMO sign-in alone does not grant a component maintenance lease.</p>
+ <button id="trace-delete-recheck" type="button" class="btn btn-outline-info">Recheck authorization</button>
+ <button id="trace-delete-confirm" type="button" class="btn btn-danger" disabled>Confirm deletion</button>
+ <button id="trace-delete-close" type="button" class="btn btn-secondary">Close</button>
+</dialog>
+<dialog id="trace-detail" class="trace-dialog" aria-labelledby="trace-detail-title"><form method="dialog"><button class="btn btn-sm btn-secondary float-end">Close</button></form><h2 class="h5" id="trace-detail-title"></h2><p id="trace-detail-context" class="small"></p>
+ <div class="trace-toolbar mb-2"><h3 class="h6 mb-0">Decoded fields</h3><button type="button" id="trace-expand-all" aria-controls="trace-tree">Expand all</button><button type="button" id="trace-collapse-all" aria-controls="trace-tree">Collapse all</button></div>
+ <p id="trace-field-status" class="small text-secondary" role="status"></p>
+ <div class="trace-detail-grid"><div id="trace-tree" aria-label="Decoded protocol fields"></div><div><h3 class="h6">Captured bytes</h3><pre id="trace-hex"></pre></div></div><a id="trace-download">Download original PCAPNG</a><p class="small text-secondary">Downloads contain the entire original recording, not only this connection or the displayed filtered window. Payloads may contain sensitive subscriber information. Export only to authorized recipients.</p></dialog>
+</main>
+<script src="/static/protocol-suggestions.js"></script><script src="/static/protocol-traces.js"></script>
+{% endblock %}

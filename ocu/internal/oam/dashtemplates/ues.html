@@ -1,0 +1,31 @@
+{{define "content"}}
+<h2>UEs ({{len .ues}})</h2>
+<div class="card">
+{{if .ues}}
+  <table>
+    <thead>
+      <tr>
+        <th>CU UE F1AP ID</th>
+        <th>DU UE F1AP ID</th>
+        <th>Assoc</th>
+        <th>State (FSM)</th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .ues}}
+      <tr>
+        <td class="mono">{{.CUUE}}</td>
+        <td class="mono">{{.DUUE}}</td>
+        <td class="mono">{{.Assoc}}</td>
+        <td class="mono">{{.State}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+{{else}}
+  <div class="empty">No UEs attached. State is driven by the per-UE
+  FSM in <code>ocu/internal/f1ap</code> (TS 38.473 §8.3).</div>
+{{end}}
+</div>
+{{template "_layout" .}}
+{{end}}

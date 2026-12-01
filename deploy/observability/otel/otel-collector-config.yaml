@@ -1,0 +1,98 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+#
+# OpenTelemetry Collector — central pipeline for the mmt-studio-gnb
+# components (ODU, OCU-CP, OCU-UP, RIC, SMO). Each component pushes
+# OTLP traces/metrics/logs here; the collector multiplexes:
+#
+#   - Traces → file exporter (local dev) and OTLP forward (prod stub)
+#   - Metrics → Prometheus scrape endpoint at :8889
+#   - Logs   → file exporter and stdout for local dev
+#
+# Wire each component's OTel SDK at OTEL_EXPORTER_OTLP_ENDPOINT
+# (defaults to http://localhost:4317 / 4318).
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+  # Optional: scrape the components' own /metrics endpoints when they
+  # don't push OTLP. Each component listens on a distinct port; this
+  # block stays disabled by default since prometheus.yml owns the
+  # scrape; uncomment to make the collector the single source.
+  # prometheus:
+  #   config:
+  #     scrape_configs:
+  #       - job_name: mmt-direct
+  #         scrape_interval: 15s
+  #         static_configs:
+  #           - targets:
+  #               - localhost:9101  # ODU
+  #               - localhost:9102  # OCU-CP
+  #               - localhost:9103  # OCU-UP
+  #               - localhost:9104  # RIC
+  #               - localhost:9105  # SMO
+
+processors:
+  batch:
+    send_batch_size: 1024
+    timeout: 5s
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+
+exporters:
+  # Local dev — write spans/metrics/logs to files under /var/log.
+  file/traces:
+    path: /var/log/otel/traces.jsonl
+  file/metrics:
+    path: /var/log/otel/metrics.jsonl
+  file/logs:
+    path: /var/log/otel/logs.jsonl
+
+  # Prometheus scrape endpoint — Prometheus reaches into the collector
+  # via this exposition.
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: mmt
+    const_labels:
+      deployment: local
+    enable_open_metrics: true
+
+  # Production stub — forward OTLP to a downstream collector.
+  # Leave commented in this template; un-comment + override endpoint
+  # in deployment configs.
+  # otlp/forward:
+  #   endpoint: otel-gateway.example.com:4317
+  #   tls:
+  #     insecure: false
+  #     ca_file: /etc/ssl/certs/ca.pem
+
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [file/traces, debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus, file/metrics]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [file/logs, debug]
+
+  telemetry:
+    logs:
+      level: info
+    metrics:
+      level: detailed
+      address: 0.0.0.0:8888

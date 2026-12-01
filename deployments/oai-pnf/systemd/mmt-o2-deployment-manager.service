@@ -1,0 +1,25 @@
+[Unit]
+Description=MMT O-Cloud deployment manager (O2 IMS/DMS) and signed-release agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=root
+Group=root
+ExecStart=/usr/local/libexec/mmt-gnb/o2-deployment-manager -config /etc/mmt-gnb/o2-deployment-manager.json
+Restart=on-failure
+RestartSec=2s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/gnb/o2-deployment-manager /opt/mmt/releases /opt/mmt/ric /opt/mmt/smo /opt/mmt/ocu-cp /opt/mmt/ocu-up /opt/mmt/odu /opt/mmt/oai-ue
+
+[Install]
+WantedBy=multi-user.target

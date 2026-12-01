@@ -1,0 +1,57 @@
+<!-- templates/gnb_utils.html — destructive host actions for the gNB.
+     Each button POSTs to /gnb-utils/<action> and reports back. -->
+
+<style>
+.util-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 1rem;
+  margin-bottom: .75rem; }
+.util-title { font-weight: 700; color: #212529; font-size: .92rem; margin-bottom: .25rem; }
+.util-desc  { color: #6c757d; font-size: .82rem; margin-bottom: .65rem; }
+.util-out   { font-family: Consolas, Monaco, monospace; font-size: .8rem;
+  background: #f8f9fa; border: 1px solid #e9ecef; padding: .4rem .6rem;
+  border-radius: 4px; min-height: 1.5rem; color: #495057; margin-top: .5rem; }
+</style>
+
+<div class="alert alert-warning small mb-3">
+  <strong>Warning:</strong> these actions affect the gNB host directly. Shutdown
+  will power off the device; reboot will restart it. Force-stop kills any running
+  gNB process. There is no confirmation prompt.
+</div>
+
+<div class="util-card">
+  <div class="util-title">Force-stop gNB</div>
+  <div class="util-desc">Send SIGKILL (<code>pkill -9 gnb</code>) to any running gNB process.</div>
+  <button class="btn btn-warning btn-sm" data-action="force-stop-gnb">Force stop gNB</button>
+  <div class="util-out" id="out-force-stop-gnb"></div>
+</div>
+
+<div class="util-card">
+  <div class="util-title">Reboot host</div>
+  <div class="util-desc">Issue <code>reboot</code>. The gNB will be unreachable for ~60 s.</div>
+  <button class="btn btn-warning btn-sm" data-action="reboot">Reboot</button>
+  <div class="util-out" id="out-reboot"></div>
+</div>
+
+<div class="util-card">
+  <div class="util-title">Shutdown host</div>
+  <div class="util-desc">Issue <code>shutdown -h now</code>. Manual power-on required.</div>
+  <button class="btn btn-danger btn-sm" data-action="shutdown">Shutdown</button>
+  <div class="util-out" id="out-shutdown"></div>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('button[data-action]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var action = btn.getAttribute('data-action');
+      var out = document.getElementById('out-' + action);
+      out.textContent = 'sending…';
+      fetch('/gnb-utils/' + action, { method: 'POST' })
+        .then(function (r) { return r.json().then(function (j) { return [r.status, j]; }); })
+        .then(function (pair) {
+          out.textContent = '[' + pair[0] + '] ' + (pair[1].message || JSON.stringify(pair[1]));
+        })
+        .catch(function (e) { out.textContent = 'error: ' + e.message; });
+    });
+  });
+})();
+</script>

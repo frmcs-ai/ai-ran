@@ -1,0 +1,33 @@
+{
+  "schema_version": "mmt.protocol-filter-presets/v2",
+  "description": "Presentation presets, not capture policies or decoder availability claims. Native names were checked against the deployed tshark protocol registry; OAI names come from the owned Lua dissector.",
+  "interfaces": {
+    "F1-C": ["f1ap", "nr-rrc", "sctp"],
+    "F1-U": ["gtp", "udp"],
+    "E1": ["e1ap", "sctp"],
+    "NG-C": ["ngap", "nas-5gs", "sctp"],
+    "N3": ["gtp", "udp"],
+    "E2": ["e2ap", "sctp"],
+    "nFAPI-P5": ["oai_l1_p5", "sctp"],
+    "nFAPI-P7": ["oai_l1_p7", "udp"]
+  },
+  "presets": [
+    {"id": "rrc", "label": "RRC (NR)", "protocols": ["nr-rrc"]},
+    {"id": "ngap", "label": "NGAP", "protocols": ["ngap"]},
+    {"id": "f1ap", "label": "F1AP", "protocols": ["f1ap"]},
+    {"id": "e1ap", "label": "E1AP", "protocols": ["e1ap"]},
+    {"id": "e2ap", "label": "E2AP", "protocols": ["e2ap"]},
+    {"id": "xnap", "label": "XnAP", "protocols": ["xnap"]},
+    {"id": "nas", "label": "NAS (5GS)", "protocols": ["nas-5gs"]},
+    {"id": "nfapi", "label": "nFAPI (native / OAI L1 P5 / P7)", "protocols": ["nfapi", "oai_l1_p5", "oai_l1_p7"]},
+    {"id": "oai_l1_p5", "label": "OAI L1 nFAPI P5", "protocols": ["oai_l1_p5"]},
+    {"id": "oai_l1_p7", "label": "OAI L1 nFAPI P7", "protocols": ["oai_l1_p7"]},
+    {"id": "mac-nr", "label": "MAC (NR)", "protocols": ["mac-nr"]},
+    {"id": "rlc-nr", "label": "RLC (NR)", "protocols": ["rlc-nr"]},
+    {"id": "pdcp-nr", "label": "PDCP (NR)", "protocols": ["pdcp-nr"]},
+    {"id": "gtp", "label": "GTP (includes GTP-U)", "protocols": ["gtp"]},
+    {"id": "sctp", "label": "SCTP", "protocols": ["sctp"]},
+    {"id": "udp", "label": "UDP", "protocols": ["udp"]},
+    {"id": "tcp", "label": "TCP", "protocols": ["tcp"]}
+  ]
+}

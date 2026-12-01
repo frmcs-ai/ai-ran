@@ -1,0 +1,1136 @@
+{
+  "schemaVersion": "mmt.gnb.host-install/v1",
+  "hostId": "aws-gnb-host-1",
+  "platform": {
+    "id": "ubuntu",
+    "versionId": "24.04",
+    "architecture": "amd64"
+  },
+  "roles": [
+    "host",
+    "o2-deployment-manager",
+    "release-coordinator",
+    "cu-cp",
+    "cu-up",
+    "du",
+    "ric",
+    "smo",
+    "ue",
+    "trace-tools"
+  ],
+  "dependencyRole": "host",
+  "tools": {
+    "apt-get": "/usr/bin/apt-get",
+    "apt-cache": "/usr/bin/apt-cache",
+    "dpkg": "/usr/bin/dpkg",
+    "dpkg-query": "/usr/bin/dpkg-query",
+    "getent": "/usr/bin/getent",
+    "groupadd": "/usr/sbin/groupadd",
+    "useradd": "/usr/sbin/useradd",
+    "systemctl": "/usr/bin/systemctl",
+    "systemd-analyze": "/usr/bin/systemd-analyze"
+  },
+  "limits": {
+    "commandTimeout": "30s",
+    "packageTimeout": "20m",
+    "outputBytes": 8388608,
+    "fileBytes": 536870912
+  },
+  "workRoot": "/var/lib/mmt-host-install",
+  "receiptDirectory": "/var/lib/mmt-host-receipts",
+  "protectedPaths": [
+    "/etc/mmt-gnb",
+    "/var/lib/gnb",
+    "/var/log/gnb"
+  ],
+  "packages": [
+    {
+      "role": "host",
+      "name": "ca-certificates",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "host",
+      "name": "openssl",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "host",
+      "name": "iproute2",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "host",
+      "name": "awscli",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "libsctp1",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "lksctp-tools",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "libnuma1",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "libstdc++6",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "zlib1g",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "libfftw3-single3",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "libfftw3-double3",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "libconfig9",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "du",
+      "name": "libzmq5",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "trace-tools",
+      "name": "tshark",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    },
+    {
+      "role": "trace-tools",
+      "name": "openjdk-21-jre-headless",
+      "version": "resolve",
+      "architecture": "amd64",
+      "sha256": "resolve"
+    }
+  ],
+  "accounts": [
+    {
+      "name": "mmt-gnb",
+      "uid": 970,
+      "gid": 970,
+      "home": "/var/lib/gnb",
+      "shell": "/usr/sbin/nologin"
+    }
+  ],
+  "directories": [
+    {
+      "role": "host",
+      "path": "/etc/mmt-gnb",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "host",
+      "path": "/etc/mmt-gnb/release-trust",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "host",
+      "path": "/etc/mmt-gnb/release-coordinator",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "host",
+      "path": "/usr/local/libexec",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/usr/local/libexec/mmt-gnb",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/releases",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/catalog",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/catalog/templates",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/frmcs",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/frmcs/dissectors",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/frmcs/plantuml",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/var/lib/gnb",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "host",
+      "path": "/var/log/gnb",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "path": "/var/lib/gnb/o2-deployment-manager",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0700"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "path": "/var/lib/gnb/o2-deployment-manager/artifacts",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0700"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "path": "/var/lib/gnb/o2-deployment-manager/state",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0700"
+    },
+    {
+      "role": "release-coordinator",
+      "path": "/var/lib/gnb/release-coordinator",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/releases/ocu-cp",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/ocu-cp",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "cu-cp",
+      "path": "/var/lib/gnb/ocu-cp",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "cu-cp",
+      "path": "/var/log/gnb/ocu-cp",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0700"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/releases/ocu-up",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/ocu-up",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "cu-up",
+      "path": "/var/lib/gnb/ocu-up",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "cu-up",
+      "path": "/var/log/gnb/ocu-up",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0700"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/releases/odu",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/odu",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "du",
+      "path": "/var/lib/gnb/odu",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "du",
+      "path": "/var/log/gnb/odu",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0700"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/releases/ric",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/ric",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "ric",
+      "path": "/var/lib/gnb/ric",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "ric",
+      "path": "/var/log/gnb/ric",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0700"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/releases/smo",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/smo",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "smo",
+      "path": "/var/lib/gnb/smo",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "smo",
+      "path": "/var/log/gnb/smo",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0700"
+    },
+    {
+      "role": "du",
+      "path": "/var/lib/gnb/oai",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "du",
+      "path": "/var/log/gnb/oai",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0750"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/releases/oai-ue",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/oai-ue",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/3gpp",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/3gpp/rrc",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/3gpp/mac",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/3gpp/ran",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/3gpp/e1",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/3gpp/rf",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/3gpp/security",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/3gpp/f1",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/evidence/specs/nfapi",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "host",
+      "path": "/opt/mmt/artifacts",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    }
+  ],
+  "files": [
+    {
+      "role": "cu-cp",
+      "kind": "unit",
+      "source": "/srv/mmt-delivery/units/mmt-gnb-ocu-cp.service",
+      "destination": "/etc/systemd/system/mmt-gnb-ocu-cp.service",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "cu-cp",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/environment/ocu-cp.env",
+      "destination": "/etc/mmt-gnb/ocu-cp.env",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "cu-cp",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/ocu-cp/startup.yaml",
+      "destination": "/var/lib/gnb/ocu-cp/startup.yaml",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0600"
+    },
+    {
+      "role": "cu-up",
+      "kind": "unit",
+      "source": "/srv/mmt-delivery/units/mmt-gnb-ocu-up.service",
+      "destination": "/etc/systemd/system/mmt-gnb-ocu-up.service",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "cu-up",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/environment/ocu-up.env",
+      "destination": "/etc/mmt-gnb/ocu-up.env",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "cu-up",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/ocu-up/startup.yaml",
+      "destination": "/var/lib/gnb/ocu-up/startup.yaml",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0600"
+    },
+    {
+      "role": "du",
+      "kind": "unit",
+      "source": "/srv/mmt-delivery/units/mmt-gnb-odu.service",
+      "destination": "/etc/systemd/system/mmt-gnb-odu.service",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "du",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/environment/odu.env",
+      "destination": "/etc/mmt-gnb/odu.env",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "du",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/odu/startup.yaml",
+      "destination": "/var/lib/gnb/odu/startup.yaml",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0600"
+    },
+    {
+      "role": "ric",
+      "kind": "unit",
+      "source": "/srv/mmt-delivery/units/mmt-gnb-ric.service",
+      "destination": "/etc/systemd/system/mmt-gnb-ric.service",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "ric",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/environment/ric.env",
+      "destination": "/etc/mmt-gnb/ric.env",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "ric",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/ric/startup.yaml",
+      "destination": "/var/lib/gnb/ric/startup.yaml",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0600"
+    },
+    {
+      "role": "ric",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/catalog/templates/ric.yaml",
+      "destination": "/opt/mmt/catalog/templates/ric.yaml",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "smo",
+      "kind": "unit",
+      "source": "/srv/mmt-delivery/units/mmt-gnb-smo.service",
+      "destination": "/etc/systemd/system/mmt-gnb-smo.service",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "smo",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/environment/smo.env",
+      "destination": "/etc/mmt-gnb/smo.env",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "smo",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/smo/startup.yaml",
+      "destination": "/var/lib/gnb/smo/startup.yaml",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0600"
+    },
+    {
+      "role": "smo",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/catalog/templates/smo.yaml",
+      "destination": "/opt/mmt/catalog/templates/smo.yaml",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "du",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/oai-l1/l1.conf",
+      "destination": "/var/lib/gnb/oai/l1.conf",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0600"
+    },
+    {
+      "role": "du",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/catalog/templates/oai-l1.conf",
+      "destination": "/opt/mmt/catalog/templates/oai-l1.conf",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "ue",
+      "kind": "unit",
+      "source": "/srv/mmt-delivery/units/mmt-gnb-oai-ue.service",
+      "destination": "/etc/systemd/system/mmt-gnb-oai-ue.service",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "ue",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/environment/oai-ue.env",
+      "destination": "/etc/mmt-gnb/oai-ue.env",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "ue",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/oai-ue/ue.conf",
+      "destination": "/var/lib/gnb/oai/ue.conf",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 970,
+      "gid": 970,
+      "mode": "0600"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "kind": "tool",
+      "source": "/srv/mmt-delivery/bin/o2-deployment-manager",
+      "destination": "/usr/local/libexec/mmt-gnb/o2-deployment-manager",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "kind": "unit",
+      "source": "/srv/mmt-delivery/units/mmt-o2-deployment-manager.service",
+      "destination": "/etc/systemd/system/mmt-o2-deployment-manager.service",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "release-coordinator",
+      "kind": "tool",
+      "source": "/srv/mmt-delivery/bin/gnb-release-coordinator",
+      "destination": "/usr/local/libexec/mmt-gnb/gnb-release-coordinator",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "release-coordinator",
+      "kind": "unit",
+      "source": "/srv/mmt-delivery/units/mmt-gnb-release-coordinator.service",
+      "destination": "/etc/systemd/system/mmt-gnb-release-coordinator.service",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/o2-deployment-manager.json",
+      "destination": "/etc/mmt-gnb/o2-deployment-manager.json",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/software-release-agent.json",
+      "destination": "/etc/mmt-gnb/software-release-agent.json",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "release-coordinator",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/configuration/software-release-coordinator.json",
+      "destination": "/etc/mmt-gnb/software-release-coordinator.json",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "host",
+      "kind": "trust",
+      "source": "/srv/mmt-delivery/trust/cosign.pub",
+      "destination": "/etc/mmt-gnb/release-trust/cosign.pub",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "host",
+      "kind": "trust",
+      "source": "/srv/mmt-delivery/trust/cms-ca.pem",
+      "destination": "/etc/mmt-gnb/release-trust/cms-ca.pem",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "release-coordinator",
+      "kind": "trust",
+      "source": "/srv/mmt-delivery/private/tls.crt",
+      "destination": "/etc/mmt-gnb/release-coordinator/tls.crt",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "release-coordinator",
+      "kind": "trust",
+      "source": "/srv/mmt-delivery/private/tls.key",
+      "destination": "/etc/mmt-gnb/release-coordinator/tls.key",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "release-coordinator",
+      "kind": "trust",
+      "source": "/srv/mmt-delivery/private/bss-oss.token",
+      "destination": "/etc/mmt-gnb/release-coordinator/bss-oss.token",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "kind": "trust",
+      "source": "/srv/mmt-delivery/private/agent.token",
+      "destination": "/var/lib/gnb/o2-deployment-manager/agent.token",
+      "sha256": "resolve",
+      "policy": "initialize-missing",
+      "uid": 0,
+      "gid": 970,
+      "mode": "0640"
+    },
+    {
+      "role": "host",
+      "kind": "tool",
+      "source": "/srv/mmt-delivery/tools/cosign",
+      "destination": "/usr/local/libexec/mmt-gnb/cosign",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "role": "trace-tools",
+      "kind": "tool",
+      "source": "/srv/mmt-delivery/tools/plantuml.jar",
+      "destination": "/opt/frmcs/plantuml/plantuml.jar",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "trace-tools",
+      "kind": "tool",
+      "source": "/srv/mmt-delivery/dissectors/oai_l1_nfapi.lua",
+      "destination": "/opt/frmcs/dissectors/oai_l1_nfapi.lua",
+      "sha256": "resolve",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/rrc/ts_138331v190300p__NR-RRC.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/rrc/ts_138331v190300p__NR-RRC.pdf",
+      "sha256": "40b6840b3e2b88baaf5121aebe734e1cfe4b9c8d7b6b8d3c0fc810e22a38751d",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/mac/ts_138321v190300p__NR-MAC.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/mac/ts_138321v190300p__NR-MAC.pdf",
+      "sha256": "6d61c59e9efc707c33087f3d63de26b60495bd6ac1e59fd61d6dde43c0a603dd",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/mac/ts_138322v190300p__NR-RLC.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/mac/ts_138322v190300p__NR-RLC.pdf",
+      "sha256": "6fc07118f685a15e394d9232ff031517e71e1e063725fa098086b62e3209244b",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/mac/ts_138323v190100p__NR-PDCP.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/mac/ts_138323v190100p__NR-PDCP.pdf",
+      "sha256": "a5f68eadf7025137d3de41bffe64e21d9116ddbf7a54639a5c7164776891d96e",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/ran/ts_138473v190300p__F1AP.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/ran/ts_138473v190300p__F1AP.pdf",
+      "sha256": "52c53e006812eb1010cbd4a95fe70faac4e551e8ad465f29d508d8caad78c0a0",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/e1/ts_137483v190300p__E1AP.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/e1/ts_137483v190300p__E1AP.pdf",
+      "sha256": "068715791fa7f863b6a1a0305d331255446b2477957417546b25fb7c35fdf2ef",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/rf/ts_138104v190500p__NR-BS-RadioTxRx.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/rf/ts_138104v190500p__NR-BS-RadioTxRx.pdf",
+      "sha256": "bc282eae1a5325fe183c5fc7288d3e4e5616abf1b4bef239e23ce46ef8d5b9f7",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/security/ts_133401v190200p__EPS-Security-Architecture.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/security/ts_133401v190200p__EPS-Security-Architecture.pdf",
+      "sha256": "39f5979a20979c00d6041a27100d1f598c60081d346d0771e0e3db50d5c66006",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/security/ts_133501v190700p__5G-Security-Architecture.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/security/ts_133501v190700p__5G-Security-Architecture.pdf",
+      "sha256": "a9331407330f3aaae79c3c990f1423a330a69ea0bd4fde68e52173ac6c41ac0f",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/3gpp/f1/ts_138472v190000p__F1AP-Transport.pdf",
+      "destination": "/opt/mmt/evidence/specs/3gpp/f1/ts_138472v190000p__F1AP-Transport.pdf",
+      "sha256": "c7a4d1e55a0d3fad393b308d64355c4e30ea99123a5fb3f84fad3a0efb1a1351",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "host",
+      "kind": "spec-evidence",
+      "source": "/srv/mmt-delivery/evidence/specs/nfapi/SCF225_5G_nFAPI_specification_1.0.txt",
+      "destination": "/opt/mmt/evidence/specs/nfapi/SCF225_5G_nFAPI_specification_1.0.txt",
+      "sha256": "5a292801c8db57d2ef0b454437ed48bb0772e3bab6b97a91f0b428328181a891",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "kind": "configuration",
+      "source": "/srv/mmt-delivery/artifacts/aws-oai-rfsim-2x2.tar.gz",
+      "destination": "/opt/mmt/artifacts/aws-oai-rfsim-2x2.tar.gz",
+      "sha256": "c1ae0ff22f26b82bcd8cddd11bb74e392c089d4fa53ecbba0bd8f2b31b45a04b",
+      "policy": "require-match",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    }
+  ],
+  "units": [
+    {
+      "role": "cu-cp",
+      "name": "mmt-gnb-ocu-cp.service",
+      "file": "/etc/systemd/system/mmt-gnb-ocu-cp.service"
+    },
+    {
+      "role": "cu-up",
+      "name": "mmt-gnb-ocu-up.service",
+      "file": "/etc/systemd/system/mmt-gnb-ocu-up.service"
+    },
+    {
+      "role": "du",
+      "name": "mmt-gnb-odu.service",
+      "file": "/etc/systemd/system/mmt-gnb-odu.service"
+    },
+    {
+      "role": "ric",
+      "name": "mmt-gnb-ric.service",
+      "file": "/etc/systemd/system/mmt-gnb-ric.service"
+    },
+    {
+      "role": "smo",
+      "name": "mmt-gnb-smo.service",
+      "file": "/etc/systemd/system/mmt-gnb-smo.service"
+    },
+    {
+      "role": "ue",
+      "name": "mmt-gnb-oai-ue.service",
+      "file": "/etc/systemd/system/mmt-gnb-oai-ue.service"
+    },
+    {
+      "role": "o2-deployment-manager",
+      "name": "mmt-o2-deployment-manager.service",
+      "file": "/etc/systemd/system/mmt-o2-deployment-manager.service"
+    },
+    {
+      "role": "release-coordinator",
+      "name": "mmt-gnb-release-coordinator.service",
+      "file": "/etc/systemd/system/mmt-gnb-release-coordinator.service"
+    }
+  ]
+}

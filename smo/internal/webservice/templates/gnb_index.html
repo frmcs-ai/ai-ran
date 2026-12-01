@@ -1,0 +1,118 @@
+{% extends "_layout.html" %}
+{% block content %}
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 mb-1">
+      <i class="bi bi-broadcast text-info me-2"></i>Logical gNBs
+    </h1>
+    {% if topology_revision %}<div class="small text-secondary mt-1">Canonical topology revision <span class="mono">{{ topology_revision }}</span></div>{% endif %}
+  </div>
+  {% if can_manage_topology %}
+  <a class="btn btn-primary" href="/gnb/new"><i class="bi bi-plus-lg me-1"></i>Add gNB</a>
+  {% endif %}
+</div>
+
+{% if rows %}
+<div class="row g-3">
+  {% for g in rows %}
+  <div class="col-xl-6">
+    <div class="card h-100 gnb-lifecycle-card" data-state="{{ g.lifecycle_state }}">
+      <div class="card-header py-2 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-cpu me-1"></i>
+          <strong>gNB-ID {{ g.gnb_id }}</strong>
+          <span class="text-secondary small">/ {{ g.gnb_id_len }} bits</span>
+        </span>
+        <div class="d-flex align-items-center gap-2">
+          {% if g.convergence_state == "pending" %}<span class="badge text-bg-warning" title="{{ g.convergence_message }}"><i class="bi bi-arrow-repeat me-1"></i>Runtime pending</span>
+          {% elif g.convergence_state == "converged" %}<span class="badge text-bg-success" title="{{ g.convergence_message }}"><i class="bi bi-check2-circle me-1"></i>Runtime converged</span>
+          {% elif g.convergence_state %}<span class="badge text-bg-secondary" title="{{ g.convergence_message }}"><i class="bi bi-question-circle me-1"></i>Runtime {{ g.convergence_state }}</span>{% endif %}
+          {% if g.lifecycle_state == "draft" %}<span class="badge text-bg-secondary"><i class="bi bi-pencil me-1"></i>Draft</span>
+          {% elif g.lifecycle_state == "pending" %}<span class="badge text-bg-warning"><i class="bi bi-hourglass-split me-1"></i>Pending</span>
+          {% elif g.lifecycle_state == "active" %}<span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>Active</span>
+          {% elif g.lifecycle_state %}<span class="badge text-bg-danger">{{ g.lifecycle_state }}</span>{% endif %}
+          {% if can_manage_topology and g.lifecycle_state == "draft" %}
+          <a href="/gnb/{{ g.gnb_id }}/edit" class="btn btn-sm btn-primary">Continue setup</a>
+          {% else %}
+          <a href="/gnb/{{ g.gnb_id }}" class="btn btn-sm btn-outline-primary">Open</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-body py-2">
+        {% if g.user_label %}
+          <div class="text-secondary small mb-2">{{ g.user_label }}</div>
+        {% endif %}
+        {% if g.validation_status or g.observed_status or g.has_pending_changes %}
+        <div class="lifecycle-strip mb-2">
+          {% if g.validation_status %}
+          <div><span class="text-secondary">Validation</span>
+            {% if g.validation_status == "passed" %}<span class="status-dot text-success"><span></span>passed</span>
+            {% elif g.validation_status == "failed" %}<span class="status-dot text-danger"><span></span>failed</span>
+            {% elif g.validation_status == "pending" %}<span class="status-dot text-warning"><span></span>pending</span>
+            {% else %}<span class="status-dot"><span></span>{{ g.validation_status }}</span>{% endif %}
+          </div>
+          {% endif %}
+          {% if g.observed_status %}
+          <div><span class="text-secondary">Observed</span><span class="status-dot"><span></span>{{ g.observed_status }}</span></div>
+          {% endif %}
+          {% if g.has_pending_changes %}<div><span class="badge text-bg-warning"><i class="bi bi-pencil-square me-1"></i>Pending changes</span></div>{% endif %}
+        </div>
+        {% endif %}
+        {% if g.observed_message %}<div class="small text-secondary mb-2"><i class="bi bi-info-circle me-1"></i>{{ g.observed_message }}</div>{% endif %}
+        <div class="small text-secondary mb-1">Desired PLMN</div>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+          {% for p in g.plmns %}<span class="badge text-bg-secondary">{{ p }}</span>{% empty %}<span class="small text-secondary">Not saved in draft</span>{% endfor %}
+        </div>
+        {% if g.slices %}
+        <div class="small text-secondary mb-1">Observed cell slices</div>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+          {% for s in g.slices %}<span class="badge text-bg-info">{{ s }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        {% if g.component_states %}
+        <div class="gnb-role-status mb-2" aria-label="Required component status">
+          {% for component in g.component_states %}
+          <span class="gnb-role-chip {% if component.ready %}is-ready{% else %}is-pending{% endif %}">
+            <i class="bi {% if component.ready %}bi-check-circle-fill{% else %}bi-hourglass-split{% endif %}"></i>
+            {{ component.role }} <span class="mono">{{ component.id }}</span> <small>{{ component.status }}</small>
+          </span>
+          {% endfor %}
+          {% if g.ric_relationship_count %}<span class="gnb-role-chip is-shared"><i class="bi bi-diagram-3"></i>Shared RIC <small>{{ g.ric_relationship_count }}</small></span>{% endif %}
+        </div>
+        {% endif %}
+        <div class="row text-center small">
+          <div class="col">
+            <div class="fw-semibold fs-5">{{ g.observed_component_count }}/{{ g.expected_component_count }}</div>
+            <div class="text-secondary">CU/DU observed</div>
+          </div>
+          <div class="col">
+            <div class="fw-semibold fs-5">{{ g.desired_component_count }}</div>
+            <div class="text-secondary">desired components</div>
+          </div>
+          <div class="col">
+            <div class="fw-semibold fs-5">{{ g.cell_count }}</div>
+            <div class="text-secondary">observed cells</div>
+          </div>
+        </div>
+        <hr class="my-2">
+        <div class="small">
+          {% if g.contributors %}<div class="text-secondary mb-1">Observed contributors</div>{% endif %}
+          {% for c in g.contributors %}
+            <span class="badge {% if c.managed_exact %}text-bg-light{% else %}text-bg-warning{% endif %} border me-1 mb-1" title="{{ c.relationship_status }}">
+              <span class="mono">{{ c.target }}</span>
+              <span class="text-secondary">· {{ c.function }}</span>
+            </span>
+          {% endfor %}
+        </div>
+        {% if g.revision or g.updated_at %}
+        <div class="lifecycle-meta mt-2">
+          {% if g.revision %}<span>revision <span class="mono">{{ g.revision }}</span></span>{% endif %}
+          {% if g.updated_at %}<span>updated <span class="mono">{{ g.updated_at }}</span>{% if g.updated_by %} by {{ g.updated_by }}{% endif %}</span>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

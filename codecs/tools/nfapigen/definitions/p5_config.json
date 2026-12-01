@@ -1,0 +1,303 @@
+{
+  "spec": "OAI legacy flat CONFIG.request dialect (SCF 222.10.04 lineage)",
+  "note": "Declarative OAI-PNF P5 CONFIG.request table. Physical-cell values are projected from the active resolved cell; peer-profile constants are called out separately.",
+  "provenance": {
+    "derived_from": [
+      "Local specs/nfapi/SCF-222.10.00-5G-FAPI-PHY-API-Specification.txt, section 3.3.2.4, used as the normative semantic/range reference",
+      "OAI open-nFAPI reference implementation (nfapi/open-nFAPI/fapi/src/nr_fapi_p7.c pack_* functions, commit 2b69bde6)",
+      "Live wire capture of a stock OAI VNF -> PNF session (golden frames kept as test vectors)"
+    ],
+    "profile": "oai",
+    "local_spec_differences": {
+      "layout": "Local SCF 222.10.00 groups several CONFIG structures under newer tags; stock OAI expects the legacy flat tag layout encoded here. This codec is restricted to peer_profile=oai-pnf.",
+      "ss_pbch_power": "Local SCF 0x100E encodes dBm+60 in uint32. Stock OAI's legacy profile sends signed dBm in the uint32 payload; the resolved cell still validates the normative -60..50 dBm range.",
+      "beta_pss": "0x101E is a stock-OAI legacy tag and is absent from the local SCF 222.10.00 table."
+    },
+    "known_vendor_deviations": {
+      "nvidia-aerial": "OAI guards ~12 sites with ENABLE_AERIAL. Under Aerial: the TX_Data TLV length field is u16 (not u32), and the Rel-15 v3 maintenance + v4 spatial-stream tails are OMITTED. The definitions here encode the NON-Aerial layout, so an 'aerial' profile must drop the maintenance_v3 / spatial_stream_v4 blocks and narrow that length field before this codec can drive cuPHY.",
+      "edgeq": "Not yet characterised."
+    },
+    "action_required": "Do not use this OAI legacy codec for a standards-native SCF 222.10.00 peer; add a separate grouped-layout profile rather than weakening the local-spec model."
+  },
+  "package": "nfapi",
+  "func": "BuildConfigRequest",
+  "params_struct": "CellParams",
+  "num_tlv": 134,
+  "tlvs": [
+    {
+      "tag": "0x1001",
+      "name": "dl_bandwidth",
+      "kind": "u16",
+      "from": "DLBandwidthMHz"
+    },
+    {
+      "tag": "0x1002",
+      "name": "dl_frequency",
+      "kind": "u32",
+      "from": "DLFrequencyKHz"
+    },
+    {
+      "tag": "0x1003",
+      "name": "dl_k0",
+      "kind": "scs_array_u16",
+      "from": "DLK0"
+    },
+    {
+      "tag": "0x1004",
+      "name": "dl_grid_size",
+      "kind": "scs_array_u16",
+      "from": "DLGridSize"
+    },
+    {
+      "tag": "0x1005",
+      "name": "num_tx_ant",
+      "kind": "u16",
+      "from": "NumTxAnt"
+    },
+    {
+      "tag": "0x1006",
+      "name": "uplink_bandwidth",
+      "kind": "u16",
+      "from": "ULBandwidthMHz"
+    },
+    {
+      "tag": "0x1007",
+      "name": "uplink_frequency",
+      "kind": "u32",
+      "from": "ULFrequencyKHz"
+    },
+    {
+      "tag": "0x1008",
+      "name": "ul_k0",
+      "kind": "scs_array_u16",
+      "from": "ULK0"
+    },
+    {
+      "tag": "0x1009",
+      "name": "ul_grid_size",
+      "kind": "scs_array_u16",
+      "from": "ULGridSize"
+    },
+    {
+      "tag": "0x100a",
+      "name": "num_rx_ant",
+      "kind": "u16",
+      "from": "NumRxAnt"
+    },
+    {
+      "tag": "0x100c",
+      "name": "phy_cell_id",
+      "kind": "u16",
+      "from": "PhysCellID"
+    },
+    {
+      "tag": "0x100d",
+      "name": "frame_duplex_type",
+      "kind": "u8",
+      "from": "FrameDuplexType"
+    },
+    {
+      "tag": "0x100e",
+      "name": "ss_pbch_power",
+      "kind": "i32",
+      "from": "SSPBCHPower"
+    },
+    {
+      "tag": "0x100f",
+      "name": "bch_payload",
+      "kind": "u8",
+      "from": "BCHPayloadFlag"
+    },
+    {
+      "tag": "0x1010",
+      "name": "scs_common",
+      "kind": "u8",
+      "from": "SCSCommon"
+    },
+    {
+      "tag": "0x1011",
+      "name": "prach_sequence_length",
+      "kind": "u8",
+      "from": "PRACHSequenceLength"
+    },
+    {
+      "tag": "0x1012",
+      "name": "prach_sub_c_spacing",
+      "kind": "u8",
+      "from": "PRACHSubCSpacing"
+    },
+    {
+      "tag": "0x1013",
+      "name": "restricted_set_config",
+      "kind": "u8",
+      "from": "RestrictedSetConfig"
+    },
+    {
+      "tag": "0x1014",
+      "name": "num_prach_fd_occasions",
+      "kind": "u8",
+      "from": "NumPRACHFdOccasions"
+    },
+    {
+      "tag": "0x1029",
+      "name": "prach_config_index",
+      "kind": "u8",
+      "from": "PRACHConfigIndex"
+    },
+    {
+      "tag": "0x1015",
+      "name": "prach_root_sequence_index",
+      "kind": "u16",
+      "from": "PRACHRootSequenceIndex"
+    },
+    {
+      "tag": "0x1016",
+      "name": "num_root_sequences",
+      "kind": "u8",
+      "from": "NumRootSequences"
+    },
+    {
+      "tag": "0x1017",
+      "name": "k1",
+      "kind": "u16",
+      "from": "PRACHK1"
+    },
+    {
+      "tag": "0x1018",
+      "name": "prach_zero_corr_conf",
+      "kind": "u8",
+      "from": "PRACHZeroCorrConf"
+    },
+    {
+      "tag": "0x1019",
+      "name": "num_unused_root_sequences",
+      "kind": "u16",
+      "from": "NumUnusedRootSequences"
+    },
+    {
+      "tag": "0x101a",
+      "name": "unused_root_sequences",
+      "kind": "u16_list",
+      "from": "UnusedRootSequences",
+      "note": "Legacy OAI flat encoding of the per-FD list required by local SCF 222.10.00 Table 3.3.2.4-6; the preceding count is derived from this list."
+    },
+    {
+      "tag": "0x101b",
+      "name": "ssb_per_rach",
+      "kind": "u8",
+      "from": "SSBPerRACH"
+    },
+    {
+      "tag": "0x101c",
+      "name": "prach_multi_carrier_band",
+      "kind": "u8",
+      "from": "PRACHMultipleCarriersInABand"
+    },
+    {
+      "tag": "0x101d",
+      "name": "ssb_offset_point_a",
+      "kind": "u16",
+      "from": "SSBOffsetPointA"
+    },
+    {
+      "tag": "0x101e",
+      "name": "beta_pss",
+      "kind": "u8",
+      "from": "BetaPSS",
+      "note": "Legacy OAI-PNF profile tag NFAPI_NR_CONFIG_BETA_PSS_TAG; allowed values are validated against the local SCF CONFIG.request table before this adapter is called."
+    },
+    {
+      "tag": "0x101f",
+      "name": "ssb_period",
+      "kind": "u8",
+      "from": "SSBPeriod"
+    },
+    {
+      "tag": "0x1020",
+      "name": "ssb_subcarrier_offset",
+      "kind": "u8",
+      "from": "SSBSubcarrierOffset"
+    },
+    {
+      "tag": "0x1021",
+      "name": "mib",
+      "kind": "u32",
+      "from": "MIB"
+    },
+    {
+      "tag": "0x1022",
+      "name": "ssb_mask",
+      "kind": "u32_list",
+      "from": "SSBMask",
+      "count": 2
+    },
+    {
+      "tag": "0x1023",
+      "name": "beam_id",
+      "kind": "u8_list",
+      "from": "BeamIDs",
+      "count": 64
+    },
+    {
+      "tag": "0x1026",
+      "name": "tdd_period",
+      "kind": "u8",
+      "from": "TDDPeriod"
+    },
+    {
+      "tag": "0x1027",
+      "name": "slot_config",
+      "kind": "slot_config"
+    },
+    {
+      "tag": "0x1028",
+      "name": "rssi_measurement",
+      "kind": "u8",
+      "from": "RSSIMeasurement"
+    },
+    {
+      "tag": "0x0100",
+      "name": "p7_vnf_address_ipv4",
+      "kind": "ipv4",
+      "from": "P7VNFAddr"
+    },
+    {
+      "tag": "0x0102",
+      "name": "p7_vnf_port",
+      "kind": "u16",
+      "from": "P7VNFPort"
+    },
+    {
+      "tag": "0x011e",
+      "name": "timing_window",
+      "kind": "u8",
+      "from": "TimingWindow"
+    },
+    {
+      "tag": "0x011f",
+      "name": "timing_info_mode",
+      "kind": "u8",
+      "from": "TimingInfoMode"
+    },
+    {
+      "tag": "0x0120",
+      "name": "timing_info_period",
+      "kind": "u8",
+      "from": "TimingInfoPeriod"
+    },
+    {
+      "tag": "0xf002",
+      "name": "unknown_tag_f002",
+      "kind": "u32",
+      "from": "VendorTagF002",
+      "note": "Observed on the wire from the OAI VNF; value 2016. Tag is outside the SCF config range and its meaning is NOT known \u2014 name is a placeholder, not a decode."
+    },
+    {
+      "tag": "0xa002",
+      "name": "unknown_tag_a002",
+      "kind": "u8",
+      "from": "VendorTagA002",
+      "note": "Observed on the wire from the OAI VNF; value 2. Meaning NOT known \u2014 placeholder name."
+    }
+  ]
+}

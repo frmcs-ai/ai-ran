@@ -1,0 +1,13 @@
+<nav class="section-tabs operations-workspace-tabs" aria-label="gNB {{ gnb_id }} sections" data-workspace-tabs data-default-tab="summary">
+  <a href="/gnb/{{ gnb_id }}#summary" data-workspace-tab="summary"{% if gnb_tab == "summary" %} class="active" aria-current="page"{% endif %}><i class="bi bi-speedometer2 me-1"></i>Summary</a>
+  <a href="/gnb/{{ gnb_id }}#components" data-workspace-tab="components"><i class="bi bi-cpu me-1"></i>Components</a>
+  <a href="/gnb/{{ gnb_id }}#radio-cm" data-workspace-tab="radio"><i class="bi bi-broadcast me-1"></i>Cells &amp; Radio</a>
+  <a href="/gnb/{{ gnb_id }}#ues" data-workspace-tab="ues"><i class="bi bi-phone me-1"></i>UEs <span class="badge text-bg-secondary ms-1" id="gnb-tab-ue-count">{{ ops_ues|length }}</span></a>
+  <a href="/gnb/{{ gnb_id }}#interfaces" data-workspace-tab="interfaces"><i class="bi bi-ethernet me-1"></i>Interfaces <span class="badge text-bg-secondary ms-1" id="gnb-tab-interface-count">{{ ops_interfaces|length }}</span></a>
+  <a href="/gnb/{{ gnb_id }}#ops-logs" data-workspace-tab="logs"><i class="bi bi-terminal me-1"></i>Live logs <span class="badge text-bg-secondary ms-1" id="gnb-tab-log-count">{{ ops_logs|length }}</span></a>
+  <a href="/gnb/{{ gnb_id }}/trace"{% if gnb_tab == "trace" %} class="active" aria-current="page"{% endif %}><i class="bi bi-diagram-3 me-1"></i>Protocol traces</a>
+  <a href="/gnb/{{ gnb_id }}#ops-kpis" data-workspace-tab="kpis"><i class="bi bi-activity me-1"></i>KPIs <span class="badge text-bg-secondary ms-1" id="gnb-tab-kpi-count">{{ ops_kpis|length }}</span></a>
+  <a href="/gnb/{{ gnb_id }}#ops-faults" data-workspace-tab="faults"><i class="bi bi-exclamation-diamond me-1"></i>Faults <span class="badge text-bg-secondary ms-1" id="gnb-tab-fault-count">{{ ops_faults|length }}</span></a>
+  <a href="/gnb/{{ gnb_id }}/configuration"{% if gnb_tab == "configuration" %} class="active" aria-current="page"{% endif %}><i class="bi bi-file-earmark-code me-1"></i>Configuration</a>
+  <a href="{% if gnb_tab == "diagnostics" %}/gnb/{{ gnb_id }}/diagnostics{% else %}/gnb/{{ gnb_id }}#lifecycle{% endif %}" data-workspace-tab="lifecycle"{% if gnb_tab == "diagnostics" %} class="active" aria-current="page"{% endif %}><i class="bi bi-tools me-1"></i>Lifecycle &amp; Diagnostics</a>
+</nav>

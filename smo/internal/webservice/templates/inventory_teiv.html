@@ -1,0 +1,68 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Inventory · Topology &amp; Inventory (TE&amp;IV)</h1>
+{% include "_inventory_tabs.html" with subactive="teiv" %}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-3">
+  <div class="small text-secondary">
+    The SMO's topology and inventory record shaped by the local O-RAN TE&amp;IV data model
+    (O-RAN.WG10.TS.TE&amp;IV-DM.0-R005-v04.00): RAN entities from each NF's running O1 datastore,
+    PhysicalAppliance from its <code>notifyO1Registration</code>, NFDeployment from O2, and the
+    physical↔RAN relationships the model declares. Nothing here is typed by an operator.
+    Modules: {% for m in modules %}<span class="mono">{{ m.name }}</span>{% if not forloop.Last %}, {% endif %}{% endfor %}.
+  </div>
+  <a class="btn btn-sm btn-outline-secondary" href="/inventory/teiv.json"><i class="bi bi-filetype-json me-1"></i>RFC 7951 JSON</a>
+</div>
+
+{% if error %}
+<div class="alert alert-danger mt-3">{{ error }}</div>
+{% endif %}
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Entities</h2>
+{% if entities %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>Domain</th><th>Type</th><th>id</th><th>sourceIds</th><th>attributes</th></tr></thead>
+      <tbody>
+        {% for e in entities %}
+        <tr>
+          <td><span class="badge text-bg-secondary">{{ e.Domain }}</span></td>
+          <td class="fw-semibold">{{ e.Type }}</td>
+          <td class="mono small text-break">{{ e.ID }}</td>
+          <td class="mono small text-break">{% for s in e.SourceIds %}<div>{{ s }}</div>{% endfor %}</td>
+          <td class="mono small">{% for a in e.Attributes %}<div>{{ a.Name }} = {{ a.Value }}</div>{% empty %}<span class="text-secondary">not observed yet</span>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No gNB is registered yet; entities appear once components exist under <a href="/gnb/">Logical gNBs</a>.</div>
+{% endif %}
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Relationships</h2>
+{% if relationships %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>Domain</th><th>Relationship</th><th>id</th><th>sourceIds</th><th>sides</th></tr></thead>
+      <tbody>
+        {% for r in relationships %}
+        <tr>
+          <td><span class="badge text-bg-secondary">{{ r.Domain }}</span></td>
+          <td class="fw-semibold">{{ r.Type }}</td>
+          <td class="mono small text-break">{{ r.ID }}</td>
+          <td class="mono small text-break">{% for s in r.SourceIds %}<div>{{ s }}</div>{% endfor %}</td>
+          <td class="mono small text-break">{% for a in r.Attributes %}<div>{{ a.Name }} → {{ a.Value }}</div>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No relationship yet: a PHYSICALAPPLIANCE_SERVES_* relationship exists once the NF behind a component has sent <code>notifyO1Registration</code>. The local model declares no RAN↔cloud relationship, so NFDeployment stands alone.</div>
+{% endif %}
+{% endblock %}

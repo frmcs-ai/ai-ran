@@ -1,0 +1,182 @@
+<!-- templates/gnb_config.html — ported from ems-gnb. -->
+
+<div class="page-header">
+    <h1>Network Configuration</h1>
+</div>
+
+<div id="configAlert" class="alert d-none" role="alert"></div>
+
+<form id="networkForm" novalidate>
+    <!-- Network -->
+    <div class="card mb-3">
+        <div class="card-header fw-bold">Network</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="gnbIp">GNB IP Address</label>
+                    <input type="text" class="form-control" id="gnbIp" name="gnbIp" required pattern="^(\d{1,3}\.){3}\d{1,3}$" value="{{ GnbIp }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="amfIp">AMF IP Address</label>
+                    <input type="text" class="form-control" id="amfIp" name="amfIp" required pattern="^(\d{1,3}\.){3}\d{1,3}$" value="{{ AmfIp }}">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PLMN & Slice -->
+    <div class="card mb-3">
+        <div class="card-header fw-bold">PLMN & Slice</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label" for="mcc">MCC</label>
+                    <input type="text" class="form-control" id="mcc" name="mcc" required pattern="\d{3}" value="{{ PlmnId.MCC }}" readonly>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="mnc">MNC</label>
+                    <input type="text" class="form-control" id="mnc" name="mnc" required pattern="\d{2,3}" value="{{ PlmnId.MNC }}" readonly>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="sst">Slice Type (SST)</label>
+                    <select class="form-select" id="sst" name="sst" required>
+                        <option value="">-- Select --</option>
+                        <option value="1" {% if Slice.sst == "1" %}selected{% endif %}>1 - eMBB</option>
+                        <option value="2" {% if Slice.sst == "2" %}selected{% endif %}>2 - URLLC</option>
+                        <option value="3" {% if Slice.sst == "3" %}selected{% endif %}>3 - MIoT</option>
+                        <option value="4" {% if Slice.sst == "4" %}selected{% endif %}>4 - V2X</option>
+                        <option value="5" {% if Slice.sst == "5" %}selected{% endif %}>5 - HMTC</option>
+                        <option value="6" {% if Slice.sst == "6" %}selected{% endif %}>6 - HDLLC</option>
+                        <option value="7" {% if Slice.sst == "7" %}selected{% endif %}>7 - GBRSS</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="sd">SD (optional)</label>
+                    <input type="text" class="form-control" id="sd" name="sd"
+                        pattern="^([0-9A-Fa-f]{2}):([0-9A-Fa-f]{2}):([0-9A-Fa-f]{2})$"
+                        value="{{ Slice.sd }}" data-complete-placeholder placeholder="00:00:01">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cell & Radio -->
+    <div class="card mb-3">
+        <div class="card-header fw-bold">Cell & Radio</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label" for="gnbId">GNB ID</label>
+                    <input type="number" class="form-control" id="gnbId" name="gnbId" required min="0" max="268435455" value="{{ GnbId }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="cellId">Cell ID</label>
+                    <input type="text" class="form-control" id="cellId" name="cellId" required value="{{ CellId }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="tac">TAC</label>
+                    <input type="number" class="form-control" id="tac" name="tac" required min="0" max="65535" value="{{ TAC }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="pci">PCI</label>
+                    <input type="number" class="form-control" id="pci" name="pci" required min="0" max="1007" value="{{ PCI }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="frequency">Center Frequency (KHz)</label>
+                    <input type="text" class="form-control" id="frequency" name="frequency" required value="{{ CenterFreq }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="bandwidth">Bandwidth (MHz)</label>
+                    <select class="form-select" id="bandwidth" name="bandwidth" required>
+                        <option value="">-- Select --</option>
+                        <option value="100" {% if ChannelBwMHz == "100MHZ" %}selected{% endif %}>100</option>
+                        <option value="80" {% if ChannelBwMHz == "80MHZ" %}selected{% endif %}>80</option>
+                        <option value="60" {% if ChannelBwMHz == "60MHZ" %}selected{% endif %}>60</option>
+                        <option value="40" {% if ChannelBwMHz == "40MHZ" %}selected{% endif %}>40</option>
+                        <option value="30" {% if ChannelBwMHz == "30MHZ" %}selected{% endif %}>30</option>
+                        <option value="20" {% if ChannelBwMHz == "20MHZ" %}selected{% endif %}>20</option>
+                        <option value="10" {% if ChannelBwMHz == "10MHZ" %}selected{% endif %}>10</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="mimo">MIMO</label>
+                    <select class="form-select" id="mimo" name="mimo" required>
+                        <option value="">-- Select --</option>
+                        <option value="2" {% if Mimo.dlNumAntPorts == "2" %}selected{% endif %}>2x2</option>
+                        <option value="4" {% if Mimo.dlNumAntPorts == "4" %}selected{% endif %}>4x4</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="txPower">Tx Power (dBm)</label>
+                    <input type="text" class="form-control" id="txPower" name="txPower" required value="{{ TxPower }}">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" id="submitBtn">Save Configuration</button>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('networkForm');
+    var submitBtn = document.getElementById('submitBtn');
+    var alertDiv = document.getElementById('configAlert');
+
+    function showAlert(msg, type) {
+        alertDiv.className = 'alert alert-' + type;
+        alertDiv.textContent = msg;
+        alertDiv.classList.remove('d-none');
+        setTimeout(function() { alertDiv.classList.add('d-none'); }, 5000);
+    }
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving...';
+
+        var formData = {
+            gnbIp: document.getElementById('gnbIp').value,
+            amfIp: document.getElementById('amfIp').value,
+            mcc: document.getElementById('mcc').value,
+            mnc: document.getElementById('mnc').value,
+            sst: document.getElementById('sst').value,
+            sd: document.getElementById('sd').value,
+            gnbId: document.getElementById('gnbId').value,
+            mimo: document.getElementById('mimo').value,
+            tac: document.getElementById('tac').value,
+            pci: document.getElementById('pci').value,
+            frequency: document.getElementById('frequency').value,
+            bandwidth: document.getElementById('bandwidth').value,
+            txPower: document.getElementById('txPower').value,
+            cellId: document.getElementById('cellId').value
+        };
+
+        fetch('/submit-network-config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(function(r) { return r.json().then(function(d) { return {ok: r.ok, data: d}; }); })
+        .then(function(result) {
+            if (result.data.reboot_prompt) {
+                showAlert('Configuration saved successfully.', 'success');
+                if (confirm('Configuration updated! Reboot now to apply changes?')) {
+                    fetch('/gnb-utils/reboot', { method: 'POST' }).catch(function() {});
+                    showAlert('Rebooting...', 'info');
+                }
+            } else {
+                showAlert(result.data.message || 'Configuration updated.', result.ok ? 'success' : 'warning');
+            }
+        })
+        .catch(function(err) {
+            console.error('Config save error:', err);
+            showAlert('Failed to save configuration.', 'danger');
+        })
+        .finally(function() {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Save Configuration';
+        });
+    });
+});
+</script>

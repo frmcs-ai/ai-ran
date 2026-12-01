@@ -1,0 +1,133 @@
+<!-- templates/gnb_status.html — gNB element-management Status page.
+     Ported from ems-gnb/templates/status.html (Flask/Jinja2).
+     Fragment-style: no <html>/<body>, embedded styles + JS only. -->
+
+<style>
+.gnb-card { border-radius: 8px; padding: 12px 16px; text-align: center; color: #fff;
+  min-height: 80px; display: flex; flex-direction: column; justify-content: center; }
+.gnb-card .g-val { font-size: 1.6rem; font-weight: 700; }
+.gnb-card .g-lbl { font-size: 0.78rem; opacity: 0.9; }
+.gc-sync   { background: #28a745; }
+.gc-nosync { background: #dc3545; }
+.gc-info   { background: #0d6efd; }
+.gc-muted  { background: #6c757d; }
+.gc-warm   { background: #fd7e14; }
+
+.gnb-tabs { display: flex; border-bottom: 2px solid #dee2e6; margin: 12px 0; }
+.gnb-tab  { padding: .55rem 1.25rem; cursor: pointer; font-weight: 600;
+  font-size: .82rem; color: #6c757d; border-bottom: 3px solid transparent;
+  user-select: none; }
+.gnb-tab.active { color: #0d6efd; border-bottom-color: #0d6efd; }
+.gnb-pane { display: none; }
+.gnb-pane.active { display: block; }
+
+.gnb-table { width: 100%; border-collapse: collapse;
+  font-family: Consolas, Monaco, monospace; font-size: .82rem; }
+.gnb-table thead th { background: #e9ecef; padding: .45rem .6rem; font-weight: 700;
+  font-size: .72rem; text-transform: uppercase; color: #343a40;
+  border: 1px solid #adb5bd; text-align: right; white-space: nowrap; }
+.gnb-table thead th:first-child { text-align: left; }
+.gnb-table tbody td { padding: .4rem .6rem; border: 1px solid #ced4da;
+  text-align: right; white-space: nowrap; }
+.gnb-table tbody td:first-child { text-align: left; font-weight: 600; }
+.gnb-table tbody tr:nth-child(even) { background: #f8f9fa; }
+.gnb-table tbody tr:hover { background: #e8f0fe; }
+.gnb-section-title { font-size: .8rem; font-weight: 700; color: #fff;
+  text-transform: uppercase; padding: .45rem .75rem; background: #495057;
+  margin-top: .75rem; letter-spacing: .5px; }
+</style>
+
+<!-- Top status cards -->
+<div class="row g-2 mb-3">
+  <div class="col"><div class="gnb-card gc-muted" id="gcSync">
+      <div class="g-val" id="gcSyncVal">--</div><div class="g-lbl">Clock Sync</div></div></div>
+  <div class="col"><div class="gnb-card gc-info">
+      <div class="g-val" id="gcSourceVal">--</div><div class="g-lbl">Time Source</div></div></div>
+  <div class="col"><div class="gnb-card gc-info">
+      <div class="g-val" id="gcTempVal">--</div><div class="g-lbl">CPU Temp (°C)</div></div></div>
+  <div class="col"><div class="gnb-card gc-info">
+      <div class="g-val" id="gcUeVal">--</div><div class="g-lbl">Active UEs</div></div></div>
+  <div class="col"><div class="gnb-card gc-info">
+      <div class="g-val" id="gcDLVal">--</div><div class="g-lbl">DL Mbps</div></div></div>
+  <div class="col"><div class="gnb-card gc-info">
+      <div class="g-val" id="gcULVal">--</div><div class="g-lbl">UL Mbps</div></div></div>
+</div>
+
+<!-- Cell / UE detail tabs -->
+<div class="gnb-tabs">
+  <div class="gnb-tab active" data-pane="pane-cell">Cell Stats</div>
+  <div class="gnb-tab" data-pane="pane-ue">UE Stats</div>
+</div>
+
+<div id="pane-cell" class="gnb-pane active">
+  <div id="cellTables"></div>
+</div>
+<div id="pane-ue" class="gnb-pane">
+  <div id="ueTables"></div>
+</div>
+
+<script>
+(function () {
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  function paint(id, cls) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('gc-sync','gc-nosync','gc-info','gc-muted','gc-warm');
+    el.classList.add(cls);
+  }
+
+  function renderTables(host, tables) {
+    if (!host) return;
+    if (!tables || !tables.length) { host.innerHTML = '<div class="text-muted small p-2">No data.</div>'; return; }
+    var html = '';
+    tables.forEach(function (t) {
+      if (t.title) html += '<div class="gnb-section-title">' + t.title + '</div>';
+      html += '<table class="gnb-table"><thead><tr>';
+      (t.headers || []).forEach(function (h) { html += '<th>' + h + '</th>'; });
+      html += '</tr></thead><tbody>';
+      (t.rows || []).forEach(function (r) {
+        html += '<tr>';
+        (t.headers || []).forEach(function (h) { html += '<td>' + (r[h] != null ? r[h] : '') + '</td>'; });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+    });
+    host.innerHTML = html;
+  }
+
+  function refresh() {
+    fetch('/api/gnb-status').then(function (r) { return r.json(); }).then(function (s) {
+      setText('gcSyncVal',   s.clock_synchronized || '--');
+      paint('gcSync', s.clock_synchronized === 'YES' ? 'gc-sync' : 'gc-nosync');
+      setText('gcSourceVal', s.time_source || '--');
+      setText('gcTempVal',   s.cpu_temperature || '--');
+      paint('gcTempVal', (s.cpu_temperature > 75) ? 'gc-warm' : 'gc-info');
+      setText('gcUeVal',     s.active_mobiles != null ? s.active_mobiles : '--');
+      var th = s.current_throughput || {};
+      setText('gcDLVal', th.DL != null ? th.DL.toFixed(2) : '--');
+      setText('gcULVal', th.UL != null ? th.UL.toFixed(2) : '--');
+    }).catch(function () {});
+
+    fetch('/api/cell-status-parsed').then(function (r) { return r.json(); })
+      .then(function (j) { renderTables(document.getElementById('cellTables'), j.tables); })
+      .catch(function () {});
+    fetch('/api/ue-status-parsed').then(function (r) { return r.json(); })
+      .then(function (j) { renderTables(document.getElementById('ueTables'), j.tables); })
+      .catch(function () {});
+  }
+
+  document.querySelectorAll('.gnb-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.gnb-tab').forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      var paneId = tab.getAttribute('data-pane');
+      document.querySelectorAll('.gnb-pane').forEach(function (p) {
+        p.classList.toggle('active', p.id === paneId);
+      });
+    });
+  });
+
+  refresh();
+  setInterval(refresh, 5000);
+})();
+</script>

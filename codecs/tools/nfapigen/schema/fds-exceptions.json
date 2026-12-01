@@ -1,0 +1,5 @@
+{
+  "note": "Known, deliberately unresolved FDS findings. An entry here is not a waiver: it records a decision that cannot be made yet and names what would settle it. fds-lint fails if an entry becomes STALE (the conflict it describes no longer exists), so this file cannot quietly rot into a list nobody rechecks.",
+  "how_to_add": "Key an entry by the canonical form the linter reports (the name with separators removed). Give the competing spellings, the files, why it cannot be decided now, and what evidence would settle it. Delete the entry the moment that evidence arrives -- the stale check will insist.",
+  "name_conflicts": {}
+}

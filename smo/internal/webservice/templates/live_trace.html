@@ -1,0 +1,44 @@
+{% extends "_layout.html" %}
+{% block content %}
+<link rel="stylesheet" href="/static/protocol-traces.css">
+<header class="d-flex align-items-center flex-wrap gap-3 mb-2"><a href="/gnb/{{ gnb_id }}">gNB {{ gnb_id }}</a><span class="text-secondary">/</span><h1 class="h4 mb-0">Protocol traces</h1><a class="small ms-auto" href="{{ trace_advanced }}">Advanced (recordings, fixtures, evidence)</a></header>
+{% include "_gnb_detail_tabs.html" %}
+{% if not trace_authorized %}<div class="alert alert-warning" role="alert">Protocol traces require the authenticated HTTPS dashboard. Restore the configured operator login to enable interfaces and read messages.</div>{% endif %}
+{% if not trace_configured %}<div class="alert alert-warning" role="alert">Live traces need <code>dashboard.protocol_evidence</code> and the observability refresh interval in the SMO configuration.</div>{% endif %}
+<main id="live-trace" data-gnb="{{ gnb_id }}" data-poll-ms="{{ trace_poll_ms }}" data-max-rows="{{ trace_max_rows|default:2000 }}" data-enabled="{{ trace_authorized|yesno:'true,false' }}">
+<section aria-label="Interfaces">
+ <div class="d-flex align-items-center flex-wrap gap-2 mb-2"><h2 class="h6 mb-0">Interfaces</h2><span id="live-iface-status" class="live-status">Reading the components' capture state…</span></div>
+ <div id="live-ifaces" class="live-ifaces"></div>
+</section>
+<section aria-label="Messages" class="mt-3">
+ <div class="live-toolbar">
+  <div class="btn-group btn-group-sm" role="group" aria-label="View"><button type="button" class="btn btn-outline-light active" id="live-view-messages">Messages</button><button type="button" class="btn btn-outline-light" id="live-view-msc">Sequence (MSC)</button></div>
+  <input type="text" id="live-filter" placeholder="Wireshark display filter, e.g. f1ap || e1ap (applies as you type)" aria-label="Wireshark display filter" list="trace-filter-suggestions"><datalist id="trace-filter-suggestions"></datalist>
+  <button type="button" class="btn btn-sm btn-outline-light" id="live-apply">Apply</button>
+  <button type="button" class="btn btn-sm btn-outline-light" id="live-filters-toggle" aria-expanded="true" aria-controls="live-filter-help">Filters</button>
+  <button type="button" class="btn btn-sm btn-outline-warning" id="live-pause" aria-pressed="false" title="Stop the running log (the captures keep recording); Resume continues">Pause</button>
+  <label class="small"><input type="checkbox" id="live-follow" checked> Follow</label>
+  <button type="button" class="btn btn-sm btn-outline-light" id="live-clear">Clear</button>
+  <div class="dropdown"><button type="button" class="btn btn-sm btn-outline-info dropdown-toggle" id="live-save" data-bs-toggle="dropdown" aria-expanded="false" disabled>Save as pcap</button><ul class="dropdown-menu" id="live-save-menu"></ul></div>
+  <button type="button" class="btn btn-sm btn-outline-info" id="live-export" hidden>Export MSC</button>
+  <span id="live-status" class="live-status"></span>
+ </div>
+ <aside id="live-filter-help" class="live-filter-help" aria-label="Filter help">
+  <div class="live-help-hint">Click a filter to apply it · Shift-click adds it with <code>||</code> · Ctrl-click adds it with <code>&amp;&amp;</code></div>
+  <div class="live-help-group"><b>Protocols</b><span id="live-help-proto"></span></div>
+  <div class="live-help-group"><b>Messages seen</b><span id="live-help-msgs"><span class="live-help-none">none yet</span></span></div>
+  <div class="live-help-group"><b>Common</b><span id="live-help-common"></span></div>
+  <div class="live-help-group"><b>Selected field</b><span id="live-help-field"><span class="live-help-none">click a line in the packet details</span></span></div>
+ </aside>
+ <div class="live-panes">
+  <div id="live-messages" class="live-table-scroll live-pane-list"><table class="live-table"><thead><tr><th>No.</th><th>Time</th><th title="SFN/slot the MAC targets in DL_TTI / UL_TTI / UL_DCI / TX_DATA">MAC SFN/Slot</th><th title="Over-the-air SFN/slot: a PHY message's own slot (SLOT.indication, RX_DATA, CRC, UCI, RACH, TIMING_INFO last seen); for a MAC request the latest SLOT.indication before it in this tail">Air SFN/Slot</th><th>Interface</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Length</th><th>Info</th></tr></thead><tbody id="live-rows"></tbody></table></div>
+  <div id="live-msc" class="live-msc live-pane-list" hidden></div>
+  <div class="live-lower">
+   <div id="live-details" class="live-pane-details" aria-label="Packet details"><div class="live-pane-empty">Select a message to see its packet details.</div></div>
+   <div id="live-bytes" class="live-pane-bytes" aria-label="Packet bytes"></div>
+  </div>
+ </div>
+</section>
+</main>
+<script src="/static/protocol-suggestions.js"></script><script src="/static/live-trace.js"></script>
+{% endblock %}

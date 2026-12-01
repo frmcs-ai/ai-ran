@@ -1,0 +1,69 @@
+{
+  "title": "mmt-studio-gnb — Overview",
+  "uid": "mmt-overview",
+  "schemaVersion": 39,
+  "tags": ["mmt"],
+  "timezone": "",
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "component",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(mmt_sctp_frames_in_total, component)",
+        "multi": true,
+        "includeAll": true
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "SCTP frames in/out",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum by (component) (rate(mmt_sctp_frames_in_total{component=~\"$component\"}[1m]))", "legendFormat": "{{component}} in" },
+        { "expr": "sum by (component) (rate(mmt_sctp_frames_out_total{component=~\"$component\"}[1m]))", "legendFormat": "{{component}} out" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "SCTP reconnects",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum by (component) (rate(mmt_sctp_reconnects_total{component=~\"$component\"}[5m]))", "legendFormat": "{{component}}" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "FM active alarms (critical)",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 6 },
+      "targets": [
+        { "expr": "sum(mmt_fm_active_alarms{severity=\"critical\"})", "legendFormat": "critical" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "RRM active UEs",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 8, "y": 8, "w": 8, "h": 6 },
+      "targets": [
+        { "expr": "sum by (component) (rrm_activeUEs{component=~\"$component\"})", "legendFormat": "{{component}}" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "RIC indications/s",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 16, "y": 8, "w": 8, "h": 6 },
+      "targets": [
+        { "expr": "sum(rate(ric_indications_total[1m]))", "legendFormat": "rate" }
+      ]
+    }
+  ]
+}

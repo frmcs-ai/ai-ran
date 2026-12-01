@@ -1,0 +1,304 @@
+{% extends "_layout.html" %}
+{% block content %}
+
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/inventory/managed">Managed functions</a></li>
+    <li class="breadcrumb-item active mono" aria-current="page">{{ name }}</li>
+    <li class="breadcrumb-item active" aria-current="page">CM</li>
+  </ol>
+</nav>
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">
+      <i class="bi bi-file-earmark-text-fill text-info me-2"></i>
+      {{ name }} <span class="text-secondary fs-6 fw-normal">configuration</span>
+    </h1>
+    {% if known %}
+    <div class="text-secondary small">
+      <span class="mono">{{ target.addr }}</span>
+      <span class="mx-1">·</span>
+      <span class="badge text-bg-secondary text-uppercase">{{ target.role }}</span>
+      <span class="mx-1">·</span>
+      {% if target.connected %}<span class="badge text-bg-success">connected</span>
+      {% else %}<span class="badge text-bg-danger">disconnected</span>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <form method="get" class="d-flex flex-wrap align-items-end gap-2">
+    <div>
+      <label class="form-label small mb-1 text-secondary">Datastore</label>
+      <select name="source" class="form-select form-select-sm">
+        {% for ds in datastores %}
+          <option value="{{ ds }}" {% if ds == source %}selected{% endif %}>{{ ds }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label small mb-1 text-secondary">Module filter</label>
+      <select name="module" class="form-select form-select-sm">
+        <option value="">(all modules)</option>
+        {% for m in modules %}
+          <option value="{{ m }}" {% if m == module %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="flex-grow-1" style="min-width:220px">
+      <label class="form-label small mb-1 text-secondary">Subtree filter (XML)</label>
+      <input type="text" name="filter" value="{{ filter }}" placeholder='<interfaces xmlns="…"/>' class="form-control form-control-sm font-monospace">
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary btn-sm">
+        <i class="bi bi-arrow-repeat me-1"></i>Refresh
+      </button>
+    </div>
+  </form>
+</div>
+
+{% if not known %}
+<div class="empty-card">
+  <i class="bi bi-search me-2"></i>No active topology component is projected as <span class="mono">{{ name }}</span>.
+  <a href="/inventory/managed" class="ms-2">Back to managed functions</a>.
+</div>
+{% elif fetch_error %}
+<div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <div>
+    <div class="fw-semibold">Could not fetch configuration from {{ name }}.</div>
+    <div class="small mono">{{ fetch_error }}</div>
+    <div class="small text-secondary mt-1">
+      Causes: target disconnected, NETCONF subsystem rejected, or the requested
+      datastore/filter isn't supported. Try the
+      <a href="/targets/{{ name }}/cm?source=running">running datastore</a>.
+      Connections are reconciled automatically from active logical-gNB
+      topology; if the component stays down, review its exact endpoint and
+      trust contract under <a href="/gnb/">Logical gNBs</a>.
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if known %}
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-tree" type="button" role="tab">
+      <i class="bi bi-diagram-3 me-1"></i>Tree
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-raw" type="button" role="tab">
+      <i class="bi bi-code-slash me-1"></i>Raw XML
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-cells" type="button" role="tab">
+      <i class="bi bi-grid-3x3-gap me-1"></i>Cells
+      {% if cell_count %}<span class="badge text-bg-secondary ms-1">{{ cell_count }}</span>{% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-snap" type="button" role="tab">
+      <i class="bi bi-archive me-1"></i>Snapshot
+      {% if has_snap %}<span class="badge text-bg-secondary ms-1">cached</span>{% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-intent" type="button" role="tab">
+      <i class="bi bi-bullseye me-1"></i>Intent
+      {% if has_intent and intent_drift %}<span class="badge text-bg-warning ms-1">drift</span>
+      {% elif has_intent %}<span class="badge text-bg-success ms-1">in sync</span>{% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-caps" type="button" role="tab">
+      <i class="bi bi-list-ul me-1"></i>Capabilities ({{ caps|length }})
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+
+  <div class="tab-pane fade show active" id="tab-tree" role="tabpanel">
+    {% if tree_html %}
+      <div class="card">
+        <div class="card-body cm-tree">
+          {{ tree_html|safe }}
+        </div>
+      </div>
+    {% elif raw %}
+      <div class="empty-card">
+        <i class="bi bi-info-circle me-2"></i>Reply did not contain a &lt;data&gt; element. See the Raw XML tab.
+      </div>
+    {% else %}
+      <div class="empty-card">
+        <i class="bi bi-cloud-slash me-2"></i>No configuration returned yet.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="tab-pane fade" id="tab-raw" role="tabpanel">
+    {% if raw %}
+      <div class="card">
+        <div class="card-body p-0">
+          <pre class="font-monospace small p-3 mb-0 bg-body-tertiary rounded" style="max-height:70vh;overflow:auto">{{ raw }}</pre>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-card">Nothing to show.</div>
+    {% endif %}
+  </div>
+
+  <div class="tab-pane fade" id="tab-cells" role="tabpanel">
+    {% if cells %}
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>Function</th>
+                <th>Cell</th>
+                <th title="cellLocalId">Local-ID</th>
+                <th title="gNB-ID ‖ gNBIdLength">gNB-ID</th>
+                <th title="NR Cell Identity — 36-bit gNBId‖cellLocalId">NCI (hex / dec)</th>
+                <th title="MCC + MNC">PLMN</th>
+                <th title="S-NSSAI: sst[,sd]">S-NSSAI</th>
+                <th title="NR Cell Global Identifier = PLMN + NCI">NCGI</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in cells %}
+                {% if c.PLMNs %}
+                  {% for p in c.PLMNs %}
+                  <tr>
+                    {% if forloop.first %}
+                    <td rowspan="{{ c.PLMNs|length }}"><span class="badge text-bg-info">{{ c.Function }}</span> <span class="text-secondary small">{{ c.FunctionID }}</span></td>
+                    <td rowspan="{{ c.PLMNs|length }}" class="fw-semibold mono">{{ c.CellName }}</td>
+                    <td rowspan="{{ c.PLMNs|length }}" class="mono">{{ c.CellLocalID }}</td>
+                    <td rowspan="{{ c.PLMNs|length }}" class="mono">{{ c.GNBId }} <span class="text-secondary small">/ {{ c.GNBIdLength }}b</span></td>
+                    <td rowspan="{{ c.PLMNs|length }}" class="mono">
+                      {% if c.NCIHex %}
+                        <div><span class="text-secondary small">hex</span> {{ c.NCIHex }}</div>
+                        <div><span class="text-secondary small">dec</span> {{ c.NCIDecimal }}</div>
+                      {% else %}<span class="text-secondary">—</span>{% endif %}
+                    </td>
+                    {% endif %}
+                    <td class="mono">{{ p.MCC }}-{{ p.MNC }}</td>
+                    <td class="mono small">{{ p.SNSSAI|default:"—" }}</td>
+                    <td class="mono small">{{ p.NCGI|default:"—" }}</td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                <tr>
+                  <td><span class="badge text-bg-info">{{ c.Function }}</span> <span class="text-secondary small">{{ c.FunctionID }}</span></td>
+                  <td class="fw-semibold mono">{{ c.CellName }}</td>
+                  <td class="mono">{{ c.CellLocalID }}</td>
+                  <td class="mono">{{ c.GNBId }} <span class="text-secondary small">/ {{ c.GNBIdLength }}b</span></td>
+                  <td class="mono">
+                    {% if c.NCIHex %}
+                      <div><span class="text-secondary small">hex</span> {{ c.NCIHex }}</div>
+                      <div><span class="text-secondary small">dec</span> {{ c.NCIDecimal }}</div>
+                    {% else %}<span class="text-secondary">—</span>{% endif %}
+                  </td>
+                  <td colspan="3" class="text-secondary small fst-italic">no pLMNInfoList entries</td>
+                </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="mt-3 small text-secondary">
+        <strong>NCI</strong> = gNB-ID (most-significant <code>gNBIdLength</code> bits) ‖ <code>cellLocalId</code> — 36 bits total, unique within the operator.
+        <strong>NCGI</strong> = PLMN + NCI, globally unique. The DU and CU expose the same NCI for a given cell because they share <code>gNB-ID</code>.
+      </div>
+    {% else %}
+      <div class="empty-card">
+        <i class="bi bi-grid-3x3-gap me-2"></i>No cells visible in this CM tree.
+        {% if known %}
+          The peer's get-config didn't include any NRCellDU / NRCellCU
+          under a GNB*Function — either the device isn't a gNB or it
+          hasn't published its cell inventory yet.
+        {% else %}Component not projected from active topology.{% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="tab-pane fade" id="tab-snap" role="tabpanel">
+    {% if has_snap %}
+      <div class="card">
+        <div class="card-header py-2 small d-flex justify-content-between align-items-center">
+          <span class="text-secondary">
+            Cached <span class="mono">{{ snap_fetched }}</span>
+            · sha <span class="mono">{{ snap_sha }}</span>
+          </span>
+          {% if snap_error %}<span class="badge text-bg-warning">last fetch had error</span>{% endif %}
+        </div>
+        <div class="card-body p-0">
+          <pre class="font-monospace small p-3 mb-0 bg-body-tertiary rounded-bottom" style="max-height:70vh;overflow:auto">{{ snap_body }}</pre>
+        </div>
+        {% if snap_error %}
+        <div class="card-footer small text-secondary mono">{{ snap_error }}</div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="empty-card">
+        <i class="bi bi-archive me-2"></i>No cached snapshot.
+        The reconciler writes one on each successful fetch — visit
+        <a href="/cm/">CM Cache</a> to force a refresh.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="tab-pane fade" id="tab-intent" role="tabpanel">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <div>
+        {% if has_intent %}
+          <span class="text-secondary small">
+            Current hash <span class="mono">{{ intent_sha }}</span>
+            · applied <span class="mono">{{ intent_applied }}</span>
+          </span>
+        {% else %}
+          <span class="text-secondary small">No intent declared for this target.</span>
+        {% endif %}
+      </div>
+      <div class="d-flex gap-2">
+        <a href="/intent/{{ name }}" class="btn btn-warning btn-sm">
+          <i class="bi bi-pencil-square me-1"></i>{% if has_intent %}Edit intent{% else %}Declare intent{% endif %}
+        </a>
+        {% if has_intent %}
+        <form method="post" action="/intent/{{ name }}/apply" class="d-inline">
+          <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-play-fill me-1"></i>Apply now</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% if has_intent and intent_drift %}
+      <div class="alert alert-warning small">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Current intent differs from the last applied body. The reconciler will push on its next tick.
+      </div>
+    {% elif has_intent %}
+      <div class="alert alert-success small">
+        <i class="bi bi-check2-circle me-1"></i>Intent matches the last successfully applied body.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="tab-pane fade" id="tab-caps" role="tabpanel">
+    {% if caps %}
+      <div class="card">
+        <ul class="list-group list-group-flush mb-0">
+          {% for c in caps %}<li class="list-group-item mono small">{{ c }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      <div class="empty-card">Capabilities are populated after the Hello handshake.</div>
+    {% endif %}
+  </div>
+
+</div>
+{% endif %}
+
+{% endblock %}

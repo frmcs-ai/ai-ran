@@ -1,0 +1,14 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Config</h1>
+
+{% if config %}
+<div class="card">
+  <div class="card-body p-0">
+    <pre class="font-monospace small p-3 mb-0 bg-body-tertiary rounded">{{ config }}</pre>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">Config summary not provided.</div>
+{% endif %}
+{% endblock %}

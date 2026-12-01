@@ -1,0 +1,606 @@
+{
+  "spec": "OAI open-nFAPI dialect (see dialect_delta vs SCF 222.10.00)",
+  "note": "Uplink indication PDUs: the messages the PHY sends back.\n\nThe layouts are the OAI open-nFAPI dialect, derived from its packers and from live capture of a working session: evidence of what the PEER sends, not of what the specification requires. A local copy of SCF 222.10.00 is at specs/nfapi/ since 2026-09; the UCI PUSCH PDU was read against its Table 3.4.9.1-1 when it was added (the dialect drops the int16 SINR for a u8 ul_cqi and omits the v4 TA-in-ns and RSRP fields, as it does for the PUCCH PDUs). The other PDUs have not been re-read against it: treat a disagreement with a conformant PHY as unresolved rather than as the other end being wrong.",
+  "provenance": {
+    "derived_from": [
+      "SCF 222.10.04 3.4.9 UCI.indication",
+      "OAI open-nFAPI nfapi/open-nFAPI/fapi/src/nr_fapi_p7.c pack_nr_uci_pucch_0_1 / pack_nr_uci_pucch_2_3_4"
+    ],
+    "captured": "odu/c/test/nfapi golden frames taken from a live OAI PNF, 2026-08-23"
+  },
+  "includes": [
+    "common/gnb_capacity.h"
+  ],
+  "pdus": [
+    {
+      "name": "uci_pucch_0_1",
+      "struct": "nfapi_uci_pucch_0_1",
+      "spec": "OAI dialect of SCF 3.4.9.2 UCI PUCCH format 0 or 1 (see dialect_delta)",
+      "doc": "Formats 0 and 1 carry at most a Scheduling Request and up to two HARQ-ACK bits, so each part is a fixed handful of bytes rather than a bit-length plus payload.",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "pdu_bitmap",
+          "note": "bit0 SR, bit1 HARQ, bit2 CSI part 1, bit3 CSI part 2 (SCF 3.4.9)"
+        },
+        {
+          "kind": "field",
+          "type": "u32",
+          "name": "handle"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rnti"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "pucch_format"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "ul_cqi",
+          "note": "FAPI SINR in 0.5 dB steps, 0dB at 128; 0xff = not measured"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "timing_advance"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rssi"
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 1,
+          "name": "sr",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "sr_indication"
+            },
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "sr_confidence_level"
+            }
+          ]
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 2,
+          "name": "harq",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "num_harq"
+            },
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "harq_confidence_level"
+            },
+            {
+              "kind": "repeat",
+              "count": "num_harq",
+              "max": 2,
+              "array": "harq_value",
+              "elem_struct": "nfapi_uci_harq_value",
+              "fields": [
+                {
+                  "kind": "field",
+                  "type": "u8",
+                  "name": "value",
+                  "note": "0 = ACK, 1 = NACK, 2 = DTX (nothing received)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "uci_pucch_2_3_4",
+      "struct": "nfapi_uci_pucch_2_3_4",
+      "spec": "OAI dialect of SCF 3.4.9.3 UCI PUCCH format 2, 3 or 4 (see dialect_delta)",
+      "doc": "Each part is a CRC flag, a BIT length and the payload. The CRC flag is NOT a pass/fail boolean: 0 = CRC passed, 1 = missed detection (nothing was received), 2 = the code carries no CRC at all, which is what a payload under 12 bits uses. Only 1 means 'no payload here'. Reading 2 as failure discarded every wideband CQI this gNB ever received. The payload octets are LSB-first: bit 0 of the report is the LOW bit of the first octet.",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "pdu_bitmap",
+          "note": "bit0 SR, bit1 HARQ, bit2 CSI part 1, bit3 CSI part 2 (SCF 3.4.9)"
+        },
+        {
+          "kind": "field",
+          "type": "u32",
+          "name": "handle"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rnti"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "pucch_format"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "ul_cqi",
+          "note": "FAPI SINR in 0.5 dB steps, 0dB at 128; 0xff = not measured"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "timing_advance"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rssi"
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 1,
+          "name": "sr",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u16",
+              "name": "sr_bit_len"
+            },
+            {
+              "kind": "bytes",
+              "type": "u8",
+              "name": "sr_payload",
+              "len_bits_field": "sr_bit_len"
+            }
+          ]
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 2,
+          "name": "harq",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "harq_crc"
+            },
+            {
+              "kind": "field",
+              "type": "u16",
+              "name": "harq_bit_len"
+            },
+            {
+              "kind": "bytes",
+              "type": "u8",
+              "name": "harq_payload",
+              "len_bits_field": "harq_bit_len"
+            }
+          ]
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 4,
+          "name": "csi_part1",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "csi_part1_crc"
+            },
+            {
+              "kind": "field",
+              "type": "u16",
+              "name": "csi_part1_bit_len"
+            },
+            {
+              "kind": "bytes",
+              "type": "u8",
+              "name": "csi_part1_payload",
+              "len_bits_field": "csi_part1_bit_len"
+            }
+          ]
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 8,
+          "name": "csi_part2",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "csi_part2_crc"
+            },
+            {
+              "kind": "field",
+              "type": "u16",
+              "name": "csi_part2_bit_len"
+            },
+            {
+              "kind": "bytes",
+              "type": "u8",
+              "name": "csi_part2_payload",
+              "len_bits_field": "csi_part2_bit_len"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "uci_pusch",
+      "struct": "nfapi_uci_pusch",
+      "spec": "OAI dialect of SCF 3.4.9.1 UCI PUSCH PDU (see dialect_delta)",
+      "doc": "UCI the PHY decoded from a PUSCH whose UL_TTI PDU carried the puschUci part: the same 12-byte head as the PUCCH PDUs less the format byte (SCF Table 3.4.9.1-1: pduBitmap, handle, rnti, then the OAI dialect's ul_cqi u8 for the spec's int16 SINR, timing advance, RSSI; no TA-in-ns and no RSRP), then the HARQ / CSI part 1 / CSI part 2 parts of Tables 3.4.9.4-4/-5/-6 exactly as the format 2/3/4 PDU carries them. Bit 0 of pduBitmap is not used (SR is never on a PUSCH). Order per OAI pack_nr_uci_pusch (nr_fapi_p7.c, commit 2b69bde6).",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "pdu_bitmap",
+          "note": "bit0 not used, bit1 HARQ, bit2 CSI part 1, bit3 CSI part 2 (SCF 3.4.9.1)"
+        },
+        {
+          "kind": "field",
+          "type": "u32",
+          "name": "handle"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rnti"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "ul_cqi",
+          "note": "FAPI SINR in 0.5 dB steps, 0dB at 128; 0xff = not measured"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "timing_advance"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rssi"
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 2,
+          "name": "harq",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "harq_crc"
+            },
+            {
+              "kind": "field",
+              "type": "u16",
+              "name": "harq_bit_len"
+            },
+            {
+              "kind": "bytes",
+              "type": "u8",
+              "name": "harq_payload",
+              "len_bits_field": "harq_bit_len"
+            }
+          ]
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 4,
+          "name": "csi_part1",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "csi_part1_crc"
+            },
+            {
+              "kind": "field",
+              "type": "u16",
+              "name": "csi_part1_bit_len"
+            },
+            {
+              "kind": "bytes",
+              "type": "u8",
+              "name": "csi_part1_payload",
+              "len_bits_field": "csi_part1_bit_len"
+            }
+          ]
+        },
+        {
+          "kind": "if",
+          "cond_field": "pdu_bitmap",
+          "cond_mask": 8,
+          "name": "csi_part2",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "csi_part2_crc"
+            },
+            {
+              "kind": "field",
+              "type": "u16",
+              "name": "csi_part2_bit_len"
+            },
+            {
+              "kind": "bytes",
+              "type": "u8",
+              "name": "csi_part2_payload",
+              "len_bits_field": "csi_part2_bit_len"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "crc_ind_entry",
+      "struct": "nfapi_crc_ind_entry",
+      "spec": "OAI dialect of SCF 3.4.8 CRC.indication (see dialect_delta)",
+      "doc": "One PUSCH reception outcome. tb_crc_status 0 = pass.",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u32",
+          "name": "handle"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rnti"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "harq_id"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "tb_crc_status",
+          "note": "0 = pass (SCF 3.4.8)"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "num_cb"
+        },
+        {
+          "kind": "octets",
+          "name": "cb_crc_status",
+          "len_field": "num_cb",
+          "bits_to_bytes": true,
+          "len_bytes": 32,
+          "note": "one bit per code block; its length shifts every field after it"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "ul_cqi"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "timing_advance",
+          "note": "0..63 is the TA command (31 = no change); 0xffff = invalid"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rssi"
+        }
+      ]
+    },
+    {
+      "name": "rx_data_ind_pdu",
+      "struct": "nfapi_rx_data_ind_pdu",
+      "spec": "3.4.7 RX_Data.indication",
+      "doc": "One received PUSCH transport block. The OAI dialect has no pdu_tag byte, which is the single difference from the SCF layout and the reason this had to be re-serialised by hand before.",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u32",
+          "name": "handle"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rnti"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "harq_id"
+        },
+        {
+          "kind": "field",
+          "type": "u32",
+          "name": "pdu_length"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "ul_cqi"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "timing_advance"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rssi"
+        },
+        {
+          "kind": "octets",
+          "name": "pdu",
+          "len_field": "pdu_length",
+          "len_macro": "GNB_NFAPI_BODY_CAPACITY_BYTES"
+        }
+      ]
+    },
+    {
+      "name": "srs_ind_pdu",
+      "struct": "nfapi_srs_ind_pdu",
+      "spec": "3.4.10 SRS.indication",
+      "doc": "One SRS measurement. The report body is vendor and report-type specific (beam management, codebook, antenna switching), so it is stepped over by its own declared length rather than guessed at -- the fixed part carries what link adaptation and timing actually need.",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u32",
+          "name": "handle"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "rnti"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "timing_advance_offset",
+          "note": "0..63 valid; 0xffff = not measured"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "ta_offset_nsec"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "srs_usage"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "report_type"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "report_tag"
+        },
+        {
+          "kind": "field",
+          "type": "u32",
+          "name": "report_length"
+        },
+        {
+          "kind": "skip",
+          "name": "report_value",
+          "len_field": "report_length",
+          "align": 4
+        }
+      ]
+    },
+    {
+      "name": "rach_ind_pdu",
+      "struct": "nfapi_rach_ind_pdu",
+      "spec": "3.4.11 RACH.indication",
+      "doc": "One RACH occasion's detections. The OAI dialect packs the preamble entries without the SCF pad byte, which is what the hand re-serialiser existed to paper over.",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "phy_cell_id"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "symbol_index"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "slot_index"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "freq_index"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "avg_rssi"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "avg_snr"
+        },
+        {
+          "kind": "field",
+          "type": "u8",
+          "name": "num_preamble"
+        },
+        {
+          "kind": "repeat",
+          "count": "num_preamble",
+          "max": 4,
+          "array": "preamble",
+          "elem_struct": "nfapi_rach_preamble_oai",
+          "fields": [
+            {
+              "kind": "field",
+              "type": "u8",
+              "name": "preamble_index"
+            },
+            {
+              "kind": "field",
+              "type": "u16",
+              "name": "timing_advance"
+            },
+            {
+              "kind": "field",
+              "type": "u32",
+              "name": "preamble_pwr"
+            }
+          ],
+          "note": "named apart from nfapi_p7.h's SCF-dialect struct: the OAI dialect drops the pad byte after the preamble index, so the two layouts are genuinely different types"
+        }
+      ]
+    }
+  ],
+  "dialect_delta": {
+    "checked_against": "specs/nfapi/SCF-222.10.00-5G-FAPI-PHY-API-Specification.txt",
+    "checked_on": "2026-08-24",
+    "differences": [
+      "SCF 3.4.9.2-1 / 3.4.8-1 carry ul-SINR-Metric as int16 (0.002 dB steps); OAI sends a uint8 ul_cqi (FAPI SINR, 0.5 dB steps, 0 dB at 128). Different width AND different scale.",
+      "SCF adds timingAdvanceOffsetInNanoseconds-v4 (int16) between timingAdvanceOffset and rssi; OAI omits it.",
+      "SCF adds rsrp-v4 (uint16) after rssi; OAI omits it.",
+      "SCF adds backwardCompatibleExtension-v7; OAI omits it."
+    ],
+    "same": [
+      "SR PDU (3.4.9.4-1): sr-Indication u8 + sr-ConfidenceLevel u8.",
+      "HARQ PDU (3.4.9.4-2): num-HARQ u8 + harq-ConfidenceLevel u8 + num-HARQ x harq-Value u8.",
+      "CRC 3.4.8-1 tb-crc-status: 0 = pass, 1 = fail."
+    ],
+    "INVERTED": "harq-Value. SCF 3.4.9.4-2 defines 0 = NACK, 1 = ACK, 2 = DTX. OAI defines the OPPOSITE for 0 and 1: openair1/PHY/NR_TRANSPORT/pucch_rx.c prints harq_value == 0 ? \"ACK\" : \"NACK\". This code follows OAI, which is correct against this peer and WRONG against a conformant PHY. Anything that brings up UCI on the Aerial/cuPHY path must map it the SCF way or every acknowledgement becomes a negative one."
+  }
+}

@@ -1,0 +1,136 @@
+// Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+
+package sib
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Test fixture for emitting the mib: block a deployment must carry.
+//
+// The MIB's values used to live in the builder as a Default*Config().
+// Moving them into the configuration file is only safe if the file ends
+// up carrying EXACTLY the intended values — and a human retyping seven
+// numbers into YAML is precisely how a cell ends up broadcasting
+// something nobody chose, which is the fault being removed. So the file
+// is generated from the values themselves.
+//
+// This file is deliberately test-only. The O-DU cannot compile or boot
+// from these reference values; only an operator's explicit file can
+// configure the production builders. Its remaining job is to preserve
+// provenance and regenerate a reference YAML fixture when requested.
+
+// PROVENANCE
+//
+// These are no longer this codebase's own numbers. Two independent real
+// sources were taken over what the builder used to carry:
+//
+//  1. A vendor reference DU configuration (reference/du/gnb_config.xml,
+//     its l1-CfgInfo/mibParams block): cellBarred notBarred,
+//     intraFreqReselection ALLOWED. Values only — none of that file's
+//     element names or structure is reproduced here.
+//  2. A packet capture of a live band-78 gNB: F1AP GNB-DU CONFIGURATION
+//     UPDATE carrying gNB-DU System Information, MIB f20028, decoding to
+//     subCarrierSpacingCommon scs30or120, ssb-SubcarrierOffset 0,
+//     dmrs-TypeA-Position pos2, controlResourceSetZero 0,
+//     searchSpaceZero 2, cellBarred notBarred, intraFreqReselection
+//     ALLOWED.
+//
+// The two agree with each other on both fields they share.
+//
+// WHAT CHANGED: intraFreqReselection, 1 (notAllowed) -> 0 (ALLOWED).
+// Ours was the odd one out. The MIB at SFN 0 therefore changes from
+// UPER 01 06 06 to 01 06 04 and the oracle in mib_test.go moves with
+// it, deliberately: the oracle describes the cell we intend to
+// configure, not the cell this repository happened to encode first.
+//
+// controlResourceSetZero and searchSpaceZero now take the capture's 0
+// and 2: the shipped cell moved to the capture's 273-RB carrier with
+// the SSB at point A, and SIB1, the C cell and the PHY CORESET#0 window
+// moved with it (deployments/oai-pnf/nf-deployment-packages). The
+// earlier reasoning for keeping 12 and 0 is kept below for the record. Row 0 of TS 38.213 Table 13-4 is VALID for our cell — n78 is
+// not one of the note-17 bands (that note is n79's) and its minimum
+// channel bandwidth is 10 MHz (TS 38.101-1 Table 5.3.5-1), so with
+// {SS/PBCH block, PDCCH} SCS {30, 30} kHz Table 13-4 applies, and its
+// row 0 gives a 24-RB, 2-symbol CORESET at offset 0, which with our SSB
+// at CRB 43 lands at CRB 43..66, inside our 106-RB carrier. It is not
+// the spectrum that rejects it. It is that these two indices exist in
+// three other places in this cell — SIB1's PDCCH-ConfigCommon, the C
+// cell's coreset0_index, and the PHY's CORESET#0 window
+// (coreset0_bwp_start 27, size 48) — all still saying 12 and 0, that
+// nothing checks the pair, and that a MIB moving alone would have UEs
+// monitor CRB 43..66 while the gNB transmits at CRB 27..74: a cell that
+// looks dead. They have to move together, which is a change wider than
+// this builder.
+
+// referenceMIBConfig is the MIB the reference cell is to broadcast: the
+// sources above for every field they carry, and this deployment's
+// existing value where moving alone would break the cell. Encoding it
+// yields UPER 01 00 14 at SFN 0; mib_test.go pins that, so a mistake
+// here is a test failure rather than a silently different cell.
+func referenceMIBConfig() MIBConfig {
+	return MIBConfig{
+		SCSCommon:            1, // capture: scs30or120 -> 30 kHz in FR1
+		SSBSubcarrierOffset:  0, // capture: kSSB 0
+		DMRSTypeAPosition:    0, // capture: pos2
+		Coreset0Index:        0, // capture: controlResourceSetZero 0 (38.213 Table 13-4 row 0)
+		SearchSpace0:         2, // capture: searchSpaceZero 2
+		CellBarred:           1, // both sources: notBarred
+		IntraFreqReselection: 0, // both sources: allowed (was 1)
+	}
+}
+
+// dumpMIBConfigYAML returns the mib: block for the reference cell's
+// values, ready to paste into the deployment's YAML. Assemble the
+// shipped file from this rather than by hand, so what the cell
+// broadcasts is provably the values that were decided on.
+//
+// mib_test.go feeds this output back through the YAML loader and the
+// builder and asserts the reference cell's 3 UPER bytes come out, so
+// the block is checked to LOAD, not merely to look right.
+func dumpMIBConfigYAML() string { return mibConfigYAML(referenceMIBConfig()) }
+
+// mibConfigYAML renders one MIBConfig as the mib: block. The keys are
+// config.MIBParams' yaml tags; TestDumpedMIBYAMLKeysMatchSchema checks
+// that claim against the struct rather than trusting this comment.
+func mibConfigYAML(c MIBConfig) string {
+	var b strings.Builder
+	b.WriteString("# Generated by the test-only MIB reference fixture (TS 38.331 6.2.2).\n")
+	b.WriteString("#\n")
+	b.WriteString("# Values are the reference deployment's, not this codebase's: the\n")
+	b.WriteString("# vendor reference DU configuration and a packet capture of a live\n")
+	b.WriteString("# band-78 gNB (F1AP gNB-DU System Information, MIB f20028), which\n")
+	b.WriteString("# agree with each other. See sib/reference_mib_test.go for provenance and\n")
+	b.WriteString("# for why controlResourceSetZero/searchSpaceZero did not move.\n")
+	b.WriteString("#\n")
+	b.WriteString("# Every key below is REQUIRED: the builder has no default, so a\n")
+	b.WriteString("# missing one stops bring-up instead of putting an unchosen value\n")
+	b.WriteString("# on the air.\n")
+	b.WriteString("#\n")
+	b.WriteString("# subCarrierSpacingCommon is NOT a mib: key. It is the cell's SSB\n")
+	b.WriteString("# subcarrier spacing, which the NRM models (SsbSubCarrierSpacing),\n")
+	b.WriteString("# the SMO writes and the PHY also reads, so it is configured once\n")
+	b.WriteString("# under radio: and the MIB takes it from there. The MIB still\n")
+	b.WriteString("# requires it - set it there:\n")
+	b.WriteString("#\n")
+	b.WriteString("#   radio:\n")
+	fmt.Fprintf(&b, "#     scs_common: %d\n", c.SCSCommon)
+	b.WriteString("mib:\n")
+	b.WriteString("  # ssb-SubcarrierOffset: kSSB, the frequency offset between the\n")
+	b.WriteString("  # SSB and the resource block grid, in subcarriers (0..15).\n")
+	fmt.Fprintf(&b, "  ssb_subcarrier_offset: %d\n", c.SSBSubcarrierOffset)
+	b.WriteString("  # dmrs-TypeA-Position: 0 = pos2, 1 = pos3.\n")
+	fmt.Fprintf(&b, "  dmrs_type_a_position: %d\n", c.DMRSTypeAPosition)
+	b.WriteString("  # pdcch-ConfigSIB1.controlResourceSetZero: CORESET#0, a row of\n")
+	b.WriteString("  # TS 38.213 Tables 13-0 through 13-10.\n")
+	fmt.Fprintf(&b, "  coreset0_index: %d\n", c.Coreset0Index)
+	b.WriteString("  # pdcch-ConfigSIB1.searchSpaceZero: search space #0, a row of\n")
+	b.WriteString("  # TS 38.213 Tables 13-11 through 13-15.\n")
+	fmt.Fprintf(&b, "  search_space0: %d\n", c.SearchSpace0)
+	b.WriteString("  # cellBarred: 0 = barred, 1 = notBarred.\n")
+	fmt.Fprintf(&b, "  cell_barred: %d\n", c.CellBarred)
+	b.WriteString("  # intraFreqReselection: 0 = allowed, 1 = notAllowed.\n")
+	fmt.Fprintf(&b, "  intra_freq_reselection: %d\n", c.IntraFreqReselection)
+	return b.String()
+}

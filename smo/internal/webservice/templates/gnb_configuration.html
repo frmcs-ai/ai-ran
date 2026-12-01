@@ -1,0 +1,81 @@
+{% extends "_layout.html" %}
+{% block content %}
+
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/gnb/">gNBs</a></li>
+    <li class="breadcrumb-item"><a href="/gnb/{{ gnb_id }}">gNB-ID {{ gnb_id }}</a></li>
+    <li class="breadcrumb-item active">Configuration</li>
+  </ol>
+</nav>
+
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 mb-1"><i class="bi bi-file-earmark-code text-info me-2"></i>CU/DU effective configuration</h1>
+    <div class="text-secondary">gNB-ID <span class="mono">{{ gnb_id }}</span> · component-owned resolved startup state</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-info" href="/gnb/{{ gnb_id }}/configuration.json"><i class="bi bi-braces me-1"></i>JSON</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/cm/"><i class="bi bi-hdd-network me-1"></i>O1 CM view</a>
+  </div>
+</div>
+
+{% include "_gnb_detail_tabs.html" %}
+
+<div class="alert alert-info">
+  <div class="fw-semibold mb-1">Two explicit configuration layers</div>
+  <div class="small">
+    This page reads the redacted configuration each CU/DU process actually resolved at startup.
+    O1-managed configuration remains NE-owned and is displayed separately in <a href="/cm/" class="alert-link">CM Cache</a>.
+    SMO does not invent missing values or turn this snapshot into another source of truth.
+  </div>
+</div>
+
+{% if not components %}
+<div class="empty-card"><i class="bi bi-plug me-2"></i>No effective-configuration targets are associated with gNB-ID {{ gnb_id }}.</div>
+{% else %}
+<div class="accordion" id="effective-config-accordion">
+  {% for c in components %}
+  <div class="accordion-item mb-3 border rounded" id="component-{{ c.name }}">
+    <h2 class="accordion-header">
+      <button class="accordion-button {% if c.status != "ready" %}collapsed{% endif %}" type="button"
+              data-bs-toggle="collapse" data-bs-target="#config-body-{{ forloop.Counter }}">
+        <span class="fw-semibold me-2">{{ c.name }}</span>
+        <span class="badge text-bg-secondary text-uppercase me-2">{{ c.role }}</span>
+        {% if c.status == "ready" %}<span class="badge text-bg-success">ready</span>{% elif c.status == "not-configured" %}<span class="badge text-bg-secondary">not configured</span>{% else %}<span class="badge text-bg-warning">{{ c.status }}</span>{% endif %}
+      </button>
+    </h2>
+    <div id="config-body-{{ forloop.Counter }}" class="accordion-collapse collapse {% if c.status == "ready" %}show{% endif %}">
+      <div class="accordion-body">
+        {% if c.error %}<div class="alert alert-warning py-2">{{ c.error }}</div>{% endif %}
+        <div class="alert alert-secondary py-2 small">
+          <strong>Startup document</strong> — installed from the NF deployment package (O2); it carries only what the process needs before its NETCONF server exists. Changing it is a new package revision. RAN configuration is the O1 datastore: <a href="/targets/{{ c.name }}/cm">Component O1 CM</a>.
+        </div>
+        {% if c.raw_json %}
+        <div class="row g-2 small mb-3">
+          <div class="col-md-4"><span class="text-secondary">Instance</span><div class="mono text-break">{{ c.instance }}</div></div>
+          <div class="col-md-4"><span class="text-secondary">Generated</span><div class="mono">{{ c.generated_at }}</div></div>
+          <div class="col-md-4"><span class="text-secondary">Collected</span><div class="mono">{{ c.last_poll }}</div></div>
+          <div class="col-12"><span class="text-secondary">SHA-256 digest</span><div class="mono text-break">{{ c.digest }}</div></div>
+        </div>
+        {% if c.redacted_paths %}
+        <div class="small mb-2"><i class="bi bi-shield-lock me-1"></i>Redacted secret fields:
+          {% for path in c.redacted_paths %}<code class="me-1">{{ path }}</code>{% endfor %}
+        </div>
+        {% endif %}
+        {% include "_configuration_fields.html" %}
+        <details class="mt-3 raw-config">
+          <summary class="small text-secondary"><i class="bi bi-braces me-1"></i>Raw redacted document</summary>
+          <pre class="font-monospace small p-3 mt-2 mb-0 bg-body-tertiary rounded">{{ c.raw_json|escape|safe }}</pre>
+        </details>
+        {% else %}
+        <div class="text-secondary">No effective configuration document is available for this component.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+<script src="/static/gnb-configuration.js"></script>
+{% endblock %}

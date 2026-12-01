@@ -1,0 +1,66 @@
+# Spec catalog - the single source of truth for the specs/3gpp/ layout.
+# Columns (TAB-separated):  TS-number   domain   LogicalName
+#
+# The gNB corpus: the MAC and PHY specifications the scheduler cites,
+# plus the RRC and architecture documents the RRC layer builds against.
+
+38.201	phy	NR-PHY-General
+38.211	phy	NR-PHY-Channels
+38.212	phy	NR-PHY-Multiplexing-Coding
+38.213	phy	NR-PHY-Control-Procedures
+38.214	phy	NR-PHY-Data-Procedures
+38.215	phy	NR-PHY-Measurements
+38.101-1	rf	NR-UE-Radio-FR1
+38.321	mac	NR-MAC
+38.322	mac	NR-RLC
+38.323	mac	NR-PDCP
+38.331	rrc	NR-RRC
+38.304	rrc	NR-UE-Idle-Procedures
+38.300	architecture	NR-Overall-Architecture
+38.401	architecture	NG-RAN-Architecture
+23.003	identifiers	Numbering-Addressing-Identification
+38.425	ran	NR-User-Plane-Protocol
+38.473	ran	F1AP
+38.413	ran	NGAP
+38.463	ran	E1AP
+
+# The rest of the corpus, taken from the hand-maintained
+# INDEX.md this file is supposed to generate. Without them the
+# generator silently produced an index half the size of the one
+# in the tree, which read as a tidy-up rather than a deletion.
+23.501	architecture	5GS-Architecture
+24.501	access-mobility	NAS-5GS-Protocol
+38.104	rf	NR-BS-RadioTxRx
+38.141-1	rf	NR-BS-Conformance-Conducted
+38.141-2	rf	NR-BS-Conformance-Radiated
+37.324	layer2	SDAP
+38.340	layer2	BAP
+38.351	layer2	SRAP
+38.410	ng	NG-General
+38.412	ng	NGAP-Transport
+38.420	xn	Xn-General
+38.422	xn	XnAP-Transport
+38.423	xn	XnAP
+38.470	f1	F1-General
+38.472	f1	F1AP-Transport
+37.483	e1	E1AP
+38.460	e1	E1-General
+38.462	e1	E1AP-Transport
+29.060	session-userplane	GTPv1-C
+29.244	session-userplane	PFCP-N4
+29.281	session-userplane	GTP-U
+38.415	session-userplane	PDU-Session-User-Plane
+33.401	security	EPS-Security-Architecture
+33.220	security	Generic-Authentication-Architecture
+33.501	security	5G-Security-Architecture
+28.313	management-charging	SON-Management
+28.532	management-charging	Management-Services
+28.541	management-charging	5G-NRM
+28.550	management-charging	Performance-Assurance
+24.587	prose-v2x	V2X-NAS
+38.101-2	rf	NR-UE-Radio-FR2
+# Media: the voice and video traffic the scheduler tester offers (packetisation,
+# codec frame sizes, the MTSI bitrates).
+26.114	media	IMS-Multimedia-Telephony
+26.201	media	AMR-WB-Frame-Structure
+26.445	media	EVS-Codec-Detailed

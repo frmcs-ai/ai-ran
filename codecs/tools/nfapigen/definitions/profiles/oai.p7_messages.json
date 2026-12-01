@@ -1,0 +1,37 @@
+{
+  "overlay": "oai",
+  "extends": "p7_messages.json",
+  "spec": "OAI open-nFAPI dialect vs SCF 222.10 P7 message envelopes",
+  "note": "Deviations of OAI's open-nFAPI from the SCF envelope layout. Until this file existed these were prose in the baseline's provenance block, which meant the code encoded one thing and the note claimed another with nothing checking. Each operation below states the deviation and why, and the baseline now carries the SCF layout rather than OAI's. Scope is deliberately DL_TTI only: the deviation OAI documents names the DL_TTI counts, and asserting the same for UL_TTI without evidence would be inventing a deviation rather than recording one.",
+  "provenance": {
+    "derived_from": [
+      "OAI open-nFAPI nfapi/open-nFAPI/fapi/src/nr_fapi_p7.c pack_dl_tti_request / pack_ul_tti_request",
+      "Live wire capture of a stock OAI VNF -> PNF session (golden frames in odu/c/test/vectors/)"
+    ],
+    "verification": "Composing this overlay onto the baseline must reproduce the captured frames byte for byte; that is what test_oai_sched asserts."
+  },
+  "operations": [
+    {
+      "op": "set",
+      "where": {
+        "messages": "dl_tti_req",
+        "fields": "n_pdus"
+      },
+      "set": {
+        "type": "u8"
+      },
+      "reason": "SCF 222.10 sizes the DL_TTI.request PDU count as u16; OAI's pack_dl_tti_request writes it as u8. A PNF built from the SCF table reads one byte too many here and every field after it shifts."
+    },
+    {
+      "op": "set",
+      "where": {
+        "messages": "dl_tti_req",
+        "fields": "n_group"
+      },
+      "set": {
+        "type": "u8"
+      },
+      "reason": "Same deviation for the UE-group count that follows it: SCF u16, OAI u8."
+    }
+  ]
+}

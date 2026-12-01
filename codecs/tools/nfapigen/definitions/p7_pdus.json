@@ -1,0 +1,1577 @@
+{
+ "spec": "SCF 222.10.04",
+ "note": "Declarative SCF PDU field tables. The generator emits the C struct + byte-exact encoder for each PDU; this file is the single place a field layout is described, so a spec revision is a diff here, never a hand-edit of codec source.",
+ "provenance": {
+  "derived_from": [
+   "OAI open-nFAPI reference implementation (nfapi/open-nFAPI/fapi/src/nr_fapi_p7.c pack_* functions, commit 2b69bde6)",
+   "Live wire capture of a stock OAI VNF -> PNF session (golden frames kept as test vectors)"
+  ],
+  "spec_copy": "specs/nfapi/SCF-222.10.00-5G-FAPI-PHY-API-Specification.txt (added 2026-09). The PUSCH PDU's pduBitmap and its puschData / puschUci parts were checked against Tables 3.4.3.2-1, -5 and -6 of that text; the other section references are the ones OAI cites and are not yet re-read against it.",
+  "profile": "oai",
+  "known_vendor_deviations": {
+   "nvidia-aerial": "OAI guards ~12 sites with ENABLE_AERIAL. Under Aerial: the TX_Data TLV length field is u16 (not u32), and the Rel-15 v3 maintenance + v4 spatial-stream tails are OMITTED. The definitions here encode the NON-Aerial layout, so an 'aerial' profile must drop the maintenance_v3 / spatial_stream_v4 blocks and narrow that length field before this codec can drive cuPHY.",
+   "edgeq": "Not yet characterised."
+  },
+  "action_required": "Re-verify every field against the published SCF 222.10 tables before this codec is used outside the OAI-PNF lab, and add per-profile overrides rather than forking the emitted code."
+ },
+ "blocks": {
+  "tx_precoding_beamforming": {
+   "spec": "Â§3.4.2.5 Tx precoding and beamforming",
+   "note": "Single-beam: one PRG spanning the allocation, one digital BF interface, PM/beam index 0.",
+   "fields": [
+    {
+     "kind": "const",
+     "type": "u16",
+     "value": 1,
+     "name": "num_prgs"
+    },
+    {
+     "kind": "param",
+     "type": "u16",
+     "param": "prg_size",
+     "name": "prg_size"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 1,
+     "name": "dig_bf_interfaces"
+    },
+    {
+     "kind": "const",
+     "type": "u16",
+     "value": 0,
+     "name": "prg0_pm_idx"
+    },
+    {
+     "kind": "const",
+     "type": "u16",
+     "value": 0,
+     "name": "prg0_beam_idx"
+    }
+   ]
+  },
+  "rx_beamforming": {
+   "spec": "Â§3.4.3.1 Rx beamforming",
+   "fields": [
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 0,
+     "name": "trp_scheme"
+    },
+    {
+     "kind": "const",
+     "type": "u16",
+     "value": 1,
+     "name": "num_prgs"
+    },
+    {
+     "kind": "param",
+     "type": "u16",
+     "param": "prg_size",
+     "name": "prg_size"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 1,
+     "name": "dig_bf_interfaces"
+    },
+    {
+     "kind": "const",
+     "type": "u16",
+     "value": 0,
+     "name": "beam_idx"
+    }
+   ]
+  },
+  "maintenance_v3": {
+   "spec": "Rel-15 v3 maintenance parameters",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "ldpc_base_graph"
+    },
+    {
+     "kind": "field",
+     "type": "u32",
+     "name": "tb_size_lbrm_bytes"
+    }
+   ]
+  },
+  "spatial_stream_v4": {
+   "spec": "FAPI v4 spatial-stream index (non-Aerial builds)",
+   "fields": [
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 1,
+     "name": "present"
+    },
+    {
+     "kind": "const",
+     "type": "u16",
+     "value": 0,
+     "name": "index"
+    }
+   ]
+  },
+  "spatial_stream_v4_u8": {
+   "spec": "FAPI v4 spatial-stream index, 8-bit entries",
+   "note": "CSI-RS carries the stream indices as BYTES (OAI unpack: pull8 count + pullarray8), unlike PUSCH/PUCCH which use 16-bit entries. One stream, index 0.",
+   "fields": [
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 1,
+     "name": "present"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 0,
+     "name": "index"
+    }
+   ]
+  },
+  "srs_parameters_v4": {
+   "spec": "SCF 222.10.04 SRS parameters (FAPI v4)",
+   "note": "Follows the Rx beamforming block on every SRS PDU. The symbol report list carries 1<<numSymbols entries (TS 38.211 6.4.1.4.3: 1, 2 or 4 symbols); after it come the usage bitmap, one report_type byte per set usage bit, the report representation/antenna descriptors and the UL spatial-stream port list. Missing this tail is what made the PHY reject the whole UL_TTI.",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "srs_bandwidth_size"
+    },
+    {
+     "kind": "repeat",
+     "count": "num_symbols",
+     "count_pow2": true,
+     "array": "srs_symbols",
+     "elem_struct": "nfapi_srs_symbol",
+     "max": 4,
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "srs_bandwidth_start"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "sequence_group"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "sequence_number"
+      }
+     ]
+    },
+    {
+     "kind": "field",
+     "type": "u32",
+     "name": "usage"
+    },
+    {
+     "kind": "array",
+     "type": "u8",
+     "name": "report_type",
+     "len": 4,
+     "note": "one per set bit of the usage bitmap (popcount)",
+     "count_popcount_of": "usage"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "singular_value_representation"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "iq_representation"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "report_prg_size"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_total_ue_antennas"
+    },
+    {
+     "kind": "field",
+     "type": "u32",
+     "name": "ue_antennas_in_this_srs_resource_set"
+    },
+    {
+     "kind": "field",
+     "type": "u32",
+     "name": "sampled_ue_antennas"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "report_scope"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_ul_spatial_streams_ports"
+    },
+    {
+     "kind": "array",
+     "type": "u8",
+     "name": "ul_spatial_stream_ports",
+     "count": "num_ul_spatial_streams_ports",
+     "len": 8
+    }
+   ]
+  }
+ },
+ "pdus": [
+  {
+   "name": "ssb",
+   "struct": "nfapi_ssb_pdu",
+   "spec": "Â§3.4.2.1 SSB PDU",
+   "doc": "SSB/PBCH transmission descriptor. bch_payload carries the 24-bit MIB when bch_payload_flag=1.",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "phys_cell_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "beta_pss"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "ssb_block_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "ssb_subcarrier_offset"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "ssb_offset_point_a"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "bch_payload_flag"
+    },
+    {
+     "kind": "field",
+     "type": "u24_of_u32",
+     "name": "bch_payload"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 0,
+     "name": "reserved"
+    },
+    {
+     "kind": "block",
+     "block": "tx_precoding_beamforming"
+    },
+    {
+     "kind": "block",
+     "block": "spatial_stream_v4"
+    }
+   ]
+  },
+  {
+   "name": "pdcch",
+   "struct": "nfapi_pdcch_pdu",
+   "spec": "Â§3.4.2.2 PDCCH PDU",
+   "doc": "CORESET descriptor plus the DCI list scheduled in it. DCI payloads are produced by the DCI constructors (nfapi_dci.h).",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_size"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_start"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scs"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cyclic_prefix"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "start_symbol_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "duration_symbols"
+    },
+    {
+     "kind": "array",
+     "type": "u8",
+     "name": "freq_domain_resource",
+     "len": 6
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cce_reg_mapping_type"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "reg_bundle_size"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "interleaver_size"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "coreset_type"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "shift_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "precoder_granularity"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "num_dci"
+    },
+    {
+     "kind": "repeat",
+     "count": "num_dci",
+     "array": "dci",
+     "elem_struct": "nfapi_dci",
+     "max": 4,
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "rnti"
+      },
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "scrambling_id"
+      },
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "scrambling_rnti"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "cce_index"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "aggregation_level"
+      },
+      {
+       "kind": "block",
+       "block": "tx_precoding_beamforming"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "beta_pdcch_1_0"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "power_control_offset_ss"
+      },
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "payload_size_bits"
+      },
+      {
+       "kind": "bytes",
+       "name": "payload",
+       "len_bits_field": "payload_size_bits"
+      }
+     ]
+    },
+    {
+     "kind": "field_echo",
+     "type": "u16",
+     "name": "num_dci",
+     "note": "v4 numSpatialStreams = one per DCI"
+    },
+    {
+     "kind": "repeat_index",
+     "count": "num_dci",
+     "max": 4,
+     "fields": [
+      {
+       "kind": "index",
+       "type": "u16",
+       "name": "dci_index"
+      },
+      {
+       "kind": "const",
+       "type": "u16",
+       "value": 0,
+       "name": "spatial_stream_index"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pdsch",
+   "struct": "nfapi_pdsch_pdu",
+   "spec": "Â§3.4.2.4 PDSCH PDU",
+   "doc": "DL shared-channel descriptor, one or two codewords (TS 38.211 Table 7.3.1.3-1) (initial access / SRB / DL data). pduBitmap bit 0: the pdschPtrs part (SCF 222.10.00 Table 3.4.2.2-3); no CBG (bit 1).",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "pdu_bitmap"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "rnti"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "pdu_index"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_size"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_start"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scs"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cyclic_prefix"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "nr_of_codewords",
+     "note": "SCF 222.10 Table 3.4.2.2-1 numCodewords, \"Value: 1 -> 2\"; the codeword block repeats per codeword"
+    },
+    {
+     "kind": "repeat",
+     "count": "nr_of_codewords",
+     "array": "cw",
+     "elem_struct": "nfapi_pdsch_cw",
+     "max": 2,
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "target_code_rate"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "qam_mod_order"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "mcs_index"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "mcs_table"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "rv_index"
+      },
+      {
+       "kind": "field",
+       "type": "u32",
+       "name": "tb_size"
+      }
+     ]
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "data_scrambling_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "nr_of_layers"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 0,
+     "name": "transmission_scheme"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "ref_point"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "dl_dmrs_symb_pos"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "dmrs_config_type"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "dl_dmrs_scrambling_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scid"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_dmrs_cdm_grps_no_data"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "dmrs_ports"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "resource_alloc",
+     "note": "SCF: 0 type 0 (rb_bitmap, VRBs of the part), 1 type 1 (rb_start / rb_size)."
+    },
+    {
+     "kind": "array",
+     "type": "u8",
+     "len": 36,
+     "name": "rb_bitmap"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "rb_start"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "rb_size"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "vrb_to_prb_mapping"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "start_symbol_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "nr_of_symbols"
+    },
+    {
+     "kind": "if",
+     "cond_field": "pdu_bitmap",
+     "cond_mask": 1,
+     "name": "pdsch_ptrs",
+     "note": "SCF 222.10.00 Table 3.4.2.2-3 PDSCH PTRS parameters, behind pduBitmap bit 0 (order per OAI pack_dl_tti_pdsch_pdu_rel15_value): ptrs-PortIndex (bitmap, bit 0 = antenna port 1000), ptrs-TimeDensity (0: 1, 1: 2, 2: 4), ptrs-FreqDensity (0: 2, 1: 4), ptrs-RE-Offset (resourceElementOffset 0..3), nEPRE-RatioOfPDSCHToPTRS (TS 38.214 Table 4.1-2 index)",
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ptrs_port_index"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ptrs_time_density"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ptrs_freq_density"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ptrs_re_offset"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "n_epre_ratio_of_pdsch_to_ptrs"
+      }
+     ]
+    },
+    {
+     "kind": "block",
+     "block": "tx_precoding_beamforming"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 0,
+     "name": "power_control_offset"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 0,
+     "name": "power_control_offset_ss"
+    },
+    {
+     "kind": "block",
+     "block": "maintenance_v3"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 1,
+     "name": "v4_number_codewords"
+    },
+    {
+     "kind": "block",
+     "block": "spatial_stream_v4"
+    }
+   ]
+  },
+  {
+   "name": "prach",
+   "struct": "nfapi_prach_pdu",
+   "spec": "Â§3.4.3.4 PRACH PDU",
+   "doc": "PRACH occasion descriptor â€” arms the PHY's preamble detector for this slot.",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "phys_cell_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_prach_ocas"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "prach_format"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_ra"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "prach_start_symbol"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "num_cs"
+    },
+    {
+     "kind": "block",
+     "block": "rx_beamforming"
+    },
+    {
+     "kind": "block",
+     "block": "spatial_stream_v4"
+    }
+   ]
+  },
+  {
+   "name": "pusch",
+   "struct": "nfapi_pusch_pdu",
+   "spec": "Â§3.4.3.2 PUSCH PDU",
+   "doc": "UL shared-channel grant descriptor: the puschData part behind pdu_bit_map bit 0, the puschUci part behind bit 1 (SCF 222.10.00 Table 3.4.3.2-1 pduBitmap; Tables 3.4.3.2-5 / 3.4.3.2-6; order per OAI pack_ul_tti_request_pusch_pdu, commit 2b69bde6); the dftsOfdm part behind bit 3 (Table 3.4.3.2-8). The puschPtrs part behind bit 2 (Table 3.4.3.2-7).",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "pdu_bit_map",
+     "note": "bit 0 puschData, bit 1 puschUci, bit 2 puschPtrs, bit 3 dftsOfdm (SCF 3.4.3.2)"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "rnti"
+    },
+    {
+     "kind": "field",
+     "type": "u32",
+     "name": "handle"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_size"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_start"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scs"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cyclic_prefix"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "target_code_rate"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "qam_mod_order"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "mcs_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "mcs_table"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "transform_precoding"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "data_scrambling_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "nr_of_layers"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "ul_dmrs_symb_pos"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "dmrs_config_type"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "ul_dmrs_scrambling_id"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "pusch_identity"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scid"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_dmrs_cdm_grps_no_data"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "dmrs_ports"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "resource_alloc",
+     "note": "SCF: 0 type 0 (rb_bitmap, VRBs of the part), 1 type 1 (rb_start / rb_size)."
+    },
+    {
+     "kind": "array",
+     "type": "u8",
+     "len": 36,
+     "name": "rb_bitmap"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "rb_start"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "rb_size"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "vrb_to_prb_mapping"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "frequency_hopping"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "tx_direct_current_location"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "uplink_frequency_shift_7p5khz"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "start_symbol_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "nr_of_symbols"
+    },
+    {
+     "kind": "if",
+     "cond_field": "pdu_bit_map",
+     "cond_mask": 1,
+     "name": "pusch_data",
+     "note": "SCF Table 3.4.3.2-5 Optional puschData information; cbPresentAndPosition is ceil(numCb/8) bytes, zero bytes at numCb = 0 (the only value built here)",
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "rv_index"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "harq_process_id"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "new_data_indicator"
+      },
+      {
+       "kind": "field",
+       "type": "u32",
+       "name": "tb_size"
+      },
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "num_cb"
+      }
+     ]
+    },
+    {
+     "kind": "if",
+     "cond_field": "pdu_bit_map",
+     "cond_mask": 2,
+     "name": "pusch_uci",
+     "note": "SCF Table 3.4.3.2-6 Optional puschUci information: HARQ-ACK and CSI part 1 bit lengths without CRC, flagCsiPart2 (0 = no part 2), alphaScaling 0..3 = 0.5/0.65/0.8/1, betaOffset indexes of TS 38.213 Tables 9.3-1 (HARQ-ACK, 0..15) and 9.3-2 (CSI, 0..18)",
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "harq_ack_bit_length"
+      },
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "csi_part1_bit_length"
+      },
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "csi_part2_bit_length",
+       "note": "SCF flagCsiPart2: 0 = no CSI part 2"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "alpha_scaling"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "beta_offset_harq_ack"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "beta_offset_csi1"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "beta_offset_csi2"
+      }
+     ]
+    },
+    {
+     "kind": "if",
+     "cond_field": "pdu_bit_map",
+     "cond_mask": 4,
+     "name": "pusch_ptrs",
+     "note": "SCF 222.10.00 Table 3.4.3.2-7 Optional puschPtrs information (order per OAI pack_ul_tti_request_pusch_pdu): numPtrsPorts, per port ptrs-PortIndex (bitmap, bit 0 = port 0), ptrs-DMRS-Port and ptrs-RE-Offset (k_ref^RE, TS 38.211 Table 6.4.1.2.2.1-1); ptrs-TimeDensity (0: 1, 1: 2, 2: 4), ptrs-FreqDensity (0: 2, 1: 4), ul-PTRS-Power (0: 0 dB, 1: 3, 2: 4.77, 3: 6)",
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "num_ptrs_ports"
+      },
+      {
+       "kind": "repeat",
+       "count": "num_ptrs_ports",
+       "array": "ptrs_ports",
+       "elem_struct": "nfapi_ptrs_port",
+       "max": 2,
+       "fields": [
+        {
+         "kind": "field",
+         "type": "u16",
+         "name": "ptrs_port_index"
+        },
+        {
+         "kind": "field",
+         "type": "u8",
+         "name": "ptrs_dmrs_port"
+        },
+        {
+         "kind": "field",
+         "type": "u8",
+         "name": "ptrs_re_offset"
+        }
+       ]
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ptrs_time_density"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ptrs_freq_density"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ul_ptrs_power"
+      }
+     ]
+    },
+    {
+     "kind": "if",
+     "cond_field": "pdu_bit_map",
+     "cond_mask": 8,
+     "name": "pusch_dfts_ofdm",
+     "note": "SCF 222.10.00 Table 3.4.3.2-8 Optional dftsOfdm information: lowPaprGroupNumber (0..29) and lowPaprSequenceNumber of the DM-RS low-PAPR sequence (TS 38.211 5.2.2), the PT-RS sample and time densities with transform precoding (TS 38.214 6.2.3.2)",
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "low_papr_group_number"
+      },
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "low_papr_sequence_number"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ul_ptrs_sample_density"
+      },
+      {
+       "kind": "field",
+       "type": "u8",
+       "name": "ul_ptrs_time_density_transform_precoding"
+      }
+     ]
+    },
+    {
+     "kind": "block",
+     "block": "rx_beamforming"
+    },
+    {
+     "kind": "block",
+     "block": "maintenance_v3"
+    },
+    {
+     "kind": "block",
+     "block": "spatial_stream_v4"
+    }
+   ]
+  },
+  {
+   "name": "pucch",
+   "struct": "nfapi_pucch_pdu",
+   "spec": "Â§3.4.3.3 PUCCH PDU",
+   "doc": "PUCCH reception descriptor (formats 0..4): where the PHY listens for HARQ-ACK / SR / CSI from the UE. Field order per OAI pack_ul_tti_request_pucch_pdu (SCF 222.10 Table 3-54).",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "rnti"
+    },
+    {
+     "kind": "field",
+     "type": "u32",
+     "name": "handle"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_size"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_start"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scs"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cyclic_prefix"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "format_type"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "multi_slot_tx_indicator"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "pi_2bpsk"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "prb_start"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "prb_size"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "start_symbol_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "nr_of_symbols"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "freq_hop_flag"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "second_hop_prb"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "group_hop_flag"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "sequence_hop_flag"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "hopping_id"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "initial_cyclic_shift"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "data_scrambling_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "time_domain_occ_idx"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "pre_dft_occ_idx"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "pre_dft_occ_len"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "add_dmrs_flag"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "dmrs_scrambling_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "dmrs_cyclic_shift"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "sr_flag"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bit_len_harq"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bit_len_csi_part1"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bit_len_csi_part2"
+    },
+    {
+     "kind": "block",
+     "block": "rx_beamforming"
+    },
+    {
+     "kind": "block",
+     "block": "spatial_stream_v4"
+    }
+   ]
+  },
+  {
+   "name": "srs",
+   "struct": "nfapi_srs_pdu",
+   "spec": "Â§3.4.3.5 SRS PDU",
+   "doc": "SRS reception descriptor: the PHY measures the UE's sounding reference signal and reports SRS.indication. Field order per OAI pack_ul_tti_request_srs_pdu.",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "rnti"
+    },
+    {
+     "kind": "field",
+     "type": "u32",
+     "name": "handle"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_size"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_start"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scs"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cyclic_prefix"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_ant_ports"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_symbols"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_repetitions"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "time_start_position"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "config_index"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "sequence_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "bandwidth_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "comb_size"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "comb_offset"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cyclic_shift"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "frequency_position"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "frequency_shift"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "frequency_hopping"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "group_or_sequence_hopping"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "resource_type"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "t_srs"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "t_offset"
+    },
+    {
+     "kind": "block",
+     "block": "rx_beamforming"
+    },
+    {
+     "kind": "block",
+     "block": "srs_parameters_v4"
+    }
+   ]
+  },
+  {
+   "name": "csi_rs",
+   "struct": "nfapi_csi_rs_pdu",
+   "spec": "Â§3.4.2.3 CSI-RS PDU",
+   "doc": "CSI-RS transmission descriptor (NZP/ZP/TRS): the DL reference signal the UE measures for CQI/PMI/RI. Field order per OAI pack_dl_tti_csi_rs_pdu_rel15_value.",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_size"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "bwp_start"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scs"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cyclic_prefix"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "start_rb"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "nr_of_rbs"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "csi_type"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "row"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "freq_domain"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "symb_l0"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "symb_l1"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cdm_type"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "freq_density"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "scramb_id"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "power_control_offset"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "power_control_offset_ss"
+    },
+    {
+     "kind": "block",
+     "block": "tx_precoding_beamforming"
+    },
+    {
+     "kind": "block",
+     "block": "spatial_stream_v4_u8"
+    }
+   ]
+  },
+  {
+   "name": "prs",
+   "struct": "nfapi_prs_pdu",
+   "spec": "§3.4.2.4a PRS PDU",
+   "doc": "Downlink positioning reference signal (DL_TTI pdu-Type 5, SCF 222.10 Table 3.4.2.4a-1): one DL PRS resource of a resource set - its sequence identity, comb, symbols and resource blocks (TS 38.211 7.4.1.7), the symbols punctured for an SS/PBCH block, and the PRS-to-SSS power ratio. The v5 fields in the table's order, the single-beam precoding block, then the backward-compatible extension of Table 3.4.2.4a-2 with no spatial stream indices (3.1.5.1: the extension length counts from its own first byte). prs_power_offset is the table's int16_t carried as its two's complement; spatial_stream_index is present only when spatialStreamIndexPresent is 1.",
+   "fields": [
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "scs"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "cyclic_prefix"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "n_id_prs"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "pdu_index"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "comb_size"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "comb_offset"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "num_symbols"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "first_symbol"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "num_rbs"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "start_rb"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "symbol_puncturing_bitmap"
+    },
+    {
+     "kind": "field",
+     "type": "u8",
+     "name": "spatial_stream_index_present"
+    },
+    {
+     "kind": "if",
+     "cond_field": "spatial_stream_index_present",
+     "cond_mask": 1,
+     "name": "spatial_stream",
+     "note": "spatialStreamIndex-v5: present if and only if spatialStreamIndexPresent is true",
+     "fields": [
+      {
+       "kind": "field",
+       "type": "u16",
+       "name": "spatial_stream_index"
+      }
+     ]
+    },
+    {
+     "kind": "block",
+     "block": "tx_precoding_beamforming"
+    },
+    {
+     "kind": "field",
+     "type": "u16",
+     "name": "prs_power_offset"
+    },
+    {
+     "kind": "const",
+     "type": "u16",
+     "value": 3,
+     "name": "extension_length"
+    },
+    {
+     "kind": "const",
+     "type": "u8",
+     "value": 0,
+     "name": "num_spatial_stream_indices"
+    }
+   ]
+  }
+ ]
+}

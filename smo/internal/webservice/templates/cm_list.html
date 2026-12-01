@@ -1,0 +1,63 @@
+{% extends "_layout.html" %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h1 class="h3 mb-0">
+      <i class="bi bi-archive text-info me-2"></i>CM snapshot cache
+    </h1>
+    <div class="text-secondary small mt-1">
+      Per-target cache of the last NETCONF &lt;get-config&gt; reply. The
+      reconciler refreshes every snapshot in the background; click
+      "Refresh now" to force a tick.
+    </div>
+  </div>
+  {% if can_kick %}
+  <form method="post" action="/cm/refresh">
+    <button type="submit" class="btn btn-primary">
+      <i class="bi bi-arrow-repeat me-1"></i>Refresh now
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+{% if rows %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr>
+        <th>Target</th><th>Status</th><th>Fetched</th><th>Size</th>
+        <th>SHA-256 prefix</th><th>Last error</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>
+            <a href="/targets/{{ r.target }}/cm" class="fw-semibold text-decoration-none mono">{{ r.target }}</a>
+          </td>
+          <td>
+            {% if r.ok %}<span class="badge text-bg-success">ok</span>
+            {% else %}<span class="badge text-bg-warning">error</span>{% endif %}
+          </td>
+          <td class="mono small">{{ r.fetched_at }}</td>
+          <td class="mono small">{{ r.size }} B</td>
+          <td class="mono small text-secondary">{{ r.sha }}</td>
+          <td class="small text-secondary">{{ r.last_error }}</td>
+          <td>
+            <a href="/targets/{{ r.target }}/cm" class="btn btn-sm btn-outline-primary" title="View CM">
+              <i class="bi bi-eye"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">
+  <i class="bi bi-cloud-slash me-2"></i>No snapshots cached yet.
+  The reconciler writes one per target on each tick; if you just
+  added targets, give it a few seconds — or hit Refresh.
+</div>
+{% endif %}
+{% endblock %}

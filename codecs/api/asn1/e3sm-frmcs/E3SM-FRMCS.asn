@@ -1,0 +1,141 @@
+-- E3 Service Model: FRMCS MAC/scheduler telemetry + rail QoS control.
+--
+-- Own SM (MakeMyTechnology), structured after the wineslab SPECTRUM-SM
+-- conventions (Apache-2.0 reference): each "*Data" envelope is a
+-- single-member SEQUENCE holding a Payload CHOICE — the CHOICE
+-- alternative is the type discriminator on the wire.
+--
+-- Carried opaque inside E3AP (see e3ap/E3AP.asn):
+--   FRMCS-MacTelemetryIndication -> E3-IndicationMessage.protocolData
+--   FRMCS-DAppControlData        -> E3-DAppControlAction.actionData
+--   FRMCS-DAppReportData         -> E3-DAppReport.reportData
+--   FRMCS-RanFunctionData        -> E3-RanFunctionDefinition.ranFunctionData
+--
+-- The producer is the O-DU E3 agent (odu/internal/e3): telemetry is a
+-- per-tick snapshot of the FAPI-boundary data lake (nFAPI RX_Data /
+-- UL grants / per-UE MAC counters), controls land on the RRM cell
+-- (QoS-hint table + PRB ceiling — same levers E2SM-RC drives, one
+-- tier faster).
+
+FRMCS-SM DEFINITIONS AUTOMATIC TAGS ::= BEGIN
+
+-- ============================================================================
+-- RAN FUNCTION DATA
+-- ============================================================================
+
+FRMCS-RanFunctionData ::= SEQUENCE {
+    name                    OCTET STRING (SIZE (1..32)),
+    version                 INTEGER (0..65535),
+    description             OCTET STRING (SIZE (1..128))
+}
+
+-- ============================================================================
+-- INDICATION MESSAGE STRUCTURES
+-- ============================================================================
+
+-- Per-UE MAC-level telemetry. Counters are cumulative since UE attach;
+-- a dApp differentiates across successive indications for rates.
+FRMCS-UETelemetry ::= SEQUENCE {
+    ueId                    INTEGER (0..4294967295),        -- DU UE id
+    crnti                   INTEGER (0..65535),             -- radio C-RNTI
+    ulBytes                 INTEGER,                        -- UL DRB bytes reassembled
+    ulSdus                  INTEGER,                        -- UL DRB SDU count
+    dlBytes                 INTEGER,                        -- DL DRB bytes scheduled
+    dlSdus                  INTEGER,                        -- DL DRB SDU count
+    bsrBytes                INTEGER OPTIONAL,               -- last Buffer Status Report
+    ulGrantBytes            INTEGER OPTIONAL,               -- last BSR-driven UL grant
+    qosHintPriority         INTEGER (0..255) OPTIONAL       -- not reported: a priority lease lives in the scheduler
+}
+
+-- One indication per agent tick (periodicity from the E3 subscription).
+-- sfn/slot stamp the newest FAPI event folded into this snapshot.
+FRMCS-MacTelemetryIndication ::= SEQUENCE {
+    timestamp               INTEGER,                        -- CLOCK_MONOTONIC ns at publish
+    sfn                     INTEGER (0..65535),
+    slot                    INTEGER (0..65535),
+    prbCeiling              INTEGER (0..maxPRBs),           -- the scheduler's UE-data PRB ceiling in force, 0 none
+    ulTBs                   INTEGER,                        -- cumulative nFAPI UL TBs seen
+    ulTBBytes               INTEGER,                        -- cumulative UL TB bytes
+    ueList                  SEQUENCE (SIZE (0..maxUEsPerReport)) OF FRMCS-UETelemetry
+}
+
+-- ============================================================================
+-- CONTROL ACTION STRUCTURES
+-- ============================================================================
+
+-- Per-DRB scheduler priority for validityPeriod (absent: until changed).
+-- priority is a LogicalChannelConfig priority, 1 (highest) .. 16 (TS
+-- 38.331), 0 the configured one back; above 16 the control is refused.
+FRMCS-QoSPriorityControl ::= SEQUENCE {
+    ueId                    INTEGER (0..4294967295),
+    drbId                   INTEGER (1..32),
+    priority                INTEGER (0..255),
+    validityPeriod          INTEGER (1..3600) OPTIONAL      -- seconds
+}
+
+-- UE-data PRB ceiling per slot, both directions, for validityPeriod (absent:
+-- until changed); a new one replaces the one in force (interference /
+-- sensing back-off).
+FRMCS-PRBCeilingControl ::= SEQUENCE {
+    prbCeiling              INTEGER (1..maxPRBs),
+    validityPeriod          INTEGER (1..3600) OPTIONAL
+}
+
+-- Extensibility marker (...) keeps the APER CHOICE index width stable
+-- when alternatives are added (same rationale as SPECTRUM-SM).
+FRMCS-DAppControlPayload ::= CHOICE {
+    qosPriorityControl      FRMCS-QoSPriorityControl,
+    ...,
+    prbCeilingControl       FRMCS-PRBCeilingControl
+}
+
+FRMCS-DAppControlData ::= SEQUENCE {
+    controlPayload          FRMCS-DAppControlPayload
+}
+
+-- ============================================================================
+-- dAPP REPORT STRUCTURES
+-- ============================================================================
+
+-- Echo of the controls a dApp currently holds applied (audit trail).
+FRMCS-AppliedControlReport ::= SEQUENCE {
+    qosPriorityCount        INTEGER (0..1000),
+    prbCeiling              INTEGER (0..maxPRBs) OPTIONAL
+}
+
+FRMCS-DAppReportPayload ::= CHOICE {
+    appliedControlReport    FRMCS-AppliedControlReport,
+    ...
+}
+
+FRMCS-DAppReportData ::= SEQUENCE {
+    reportPayload           FRMCS-DAppReportPayload
+}
+
+-- ============================================================================
+-- xAPP CONTROL ACTION STRUCTURES
+-- ============================================================================
+
+-- Near-RT RIC -> dApp coordination knob (E2<->E3 bridging).
+FRMCS-ConfigControl ::= SEQUENCE {
+    enable                  BOOLEAN OPTIONAL,
+    reportPeriodicityMs     INTEGER (1..1000) OPTIONAL
+}
+
+FRMCS-XAppControlPayload ::= CHOICE {
+    configControl           FRMCS-ConfigControl,
+    ...
+}
+
+FRMCS-XAppControlData ::= SEQUENCE {
+    controlPayload          FRMCS-XAppControlPayload
+}
+
+-- ============================================================================
+-- CONSTANTS AND CONSTRAINTS
+-- ============================================================================
+
+maxPRBs                     INTEGER ::= 273                 -- Max PRBs in 5G NR (100 MHz)
+maxUEsPerReport             INTEGER ::= 32                  -- matches RRM MaxUEs default
+
+END

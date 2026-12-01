@@ -1,0 +1,58 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Non-RT RIC · Enrichment Information</h1>
+{% include "_nonrtric_tabs.html" with subactive="ei" %}
+<p class="text-secondary small mt-2">
+  This SMO is the A1-EI Producer (O-RAN.WG2.TS.A1AP clause 5.3): it
+  offers the EI types listed under <code>a1.ei_types</code> with their
+  O-RAN.WG2.TS.A1TD clause 9.2 schemas (<code>GET /A1-EI/v1/eitypes</code>),
+  and the Near-RT RICs, as A1-EI Consumers, create the EI jobs
+  (<code>PUT /A1-EI/v1/eijobs/{eiJobId}</code>). Job results and job
+  status notifications are delivered to the URIs each job carries.
+</p>
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">EI types offered</h2>
+{% if types %}
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>EI type identifier (A1TD)</th></tr></thead>
+      <tbody>
+        {% for t in types %}
+        <tr><td class="mono">{{ t.id }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card mb-3">No EI types offered: <code>a1.ei_types</code> is empty because no enrichment information source is wired to this SMO.</div>
+{% endif %}
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">EI jobs</h2>
+{% if jobs %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Job ID</th><th>EI type</th><th>jobDefinition</th><th>jobResultUri</th><th>jobStatusNotificationUri</th><th>eiJobStatus</th><th>Created</th><th>Last result</th></tr></thead>
+      <tbody>
+        {% for j in jobs %}
+        <tr>
+          <td class="mono">{{ j.id }}</td>
+          <td class="mono">{{ j.ei_type_id }}</td>
+          <td class="mono small">{{ j.job_definition }}</td>
+          <td class="mono small">{{ j.job_result_uri }}</td>
+          <td class="mono small">{{ j.status_notification }}</td>
+          <td>{% if j.status == "ENABLED" %}<span class="badge text-bg-success">ENABLED</span>{% else %}<span class="badge text-bg-secondary">DISABLED</span>{% endif %}</td>
+          <td class="mono small text-secondary">{{ j.created_at }}</td>
+          <td class="small">{{ j.last_result_at }}{% if j.last_result_error %} <span class="text-danger mono">{{ j.last_result_error }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No EI jobs created by a Near-RT RIC.</div>
+{% endif %}
+{% endblock %}

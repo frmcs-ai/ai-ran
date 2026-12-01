@@ -1,0 +1,86 @@
+{% extends "_layout.html" %}
+{% block content %}
+
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/gnb/">gNBs</a></li>
+    <li class="breadcrumb-item"><a href="/gnb/{{ gnb_id }}">gNB-ID {{ gnb_id }}</a></li>
+    <li class="breadcrumb-item active">Logs and diagnostics</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1"><i class="bi bi-activity text-info me-2"></i>gNB {{ gnb_id }} diagnostics</h1>
+    <div class="text-secondary">Federated view of component-owned logs, logging policy, KPIs, and faults.</div>
+  </div>
+  <a class="btn btn-outline-secondary" href="/gnb/{{ gnb_id }}/configuration"><i class="bi bi-file-earmark-code me-1"></i>Full configuration</a>
+</div>
+
+{% include "_gnb_detail_tabs.html" %}
+
+<div class="alert alert-dark border small">
+  <strong>Storage ownership:</strong> CU, DU, RIC, and SMO retain their own rotating files and bounded in-memory tails.
+  This page reads bounded component snapshots; it does not create a shadow log store. Logging changes are complete
+  startup-document transactions owned and validated by the selected component, and become effective after its controlled restart.
+</div>
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Logging control</h2>
+<div class="row g-3 mb-4">
+  {% for policy in logging_policies %}
+  <div class="col-xxl-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <div><span class="mono fw-semibold">{{ policy.name }}</span> <span class="badge text-bg-secondary">{{ policy.role }}</span></div>
+        {% if policy.status == "ready" %}<span class="badge text-bg-success">effective snapshot</span>{% else %}<span class="badge text-bg-warning">{{ policy.status }}</span>{% endif %}
+      </div>
+      <div class="card-body">
+        {% if policy.error %}<div class="alert alert-warning py-2 small">{{ policy.error }}</div>{% endif %}
+        <div class="alert alert-secondary py-2 small mb-3">
+          <div><strong>Collected:</strong> <span class="mono">{{ policy.last_poll|default:"—" }}</span> ({{ policy.poll_age|default:"never" }} ago; configured cadence {{ policy.poll_interval|default:"—" }})</div>
+          {% if policy.generated_at %}<div><strong>Component generated:</strong> <span class="mono">{{ policy.generated_at }}</span> ({{ policy.config_age }} ago) · digest <span class="mono">{{ policy.digest }}</span></div>{% endif %}
+        </div>
+        <div class="row g-2 small mb-3">
+          <div class="col-4"><div class="text-secondary">Global threshold</div><div class="mono fw-semibold">{{ policy.log_level|default:"--" }}</div></div>
+          <div class="col-4"><div class="text-secondary">Encoding</div><div class="mono">{{ policy.log_format|default:"--" }}</div></div>
+          <div class="col-4"><div class="text-secondary">Ring entries</div><div class="mono">{{ policy.log_ring_entries|default:"--" }}</div></div>
+          <div class="col-12"><div class="text-secondary">Local file</div><div class="mono text-break">{{ policy.log_file|default:"--" }}</div></div>
+          <div class="col-6"><div class="text-secondary">Rotation bytes</div><div class="mono">{{ policy.log_file_max_bytes|default:"--" }}</div></div>
+          <div class="col-6"><div class="text-secondary">Backups</div><div class="mono">{{ policy.log_file_max_backups|default:"--" }}</div></div>
+        </div>
+        <div class="small text-secondary mb-1">Go/service modules</div>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% for module in policy.modules %}<span class="badge {% if module.level == "OFF" %}text-bg-dark border{% elif module.level == "DEBUG" %}text-bg-info{% elif module.level == "ERROR" %}text-bg-danger{% elif module.level == "WARN" or module.level == "WARNING" %}text-bg-warning{% else %}text-bg-secondary{% endif %}"><span class="mono">{{ module.name }}</span> {{ module.level }}</span>{% empty %}<span class="text-secondary small">No module overrides in effective configuration.</span>{% endfor %}
+        </div>
+        {% if policy.c_modules %}
+        <div class="small text-secondary mb-1">DU C data-path modules</div>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% for module in policy.c_modules %}<span class="badge {% if module.level == "OFF" %}text-bg-dark border{% elif module.level == "DEBUG" %}text-bg-info{% elif module.level == "ERROR" %}text-bg-danger{% elif module.level == "WARN" or module.level == "WARNING" %}text-bg-warning{% else %}text-bg-secondary{% endif %}"><span class="mono">{{ module.name }}</span> {{ module.level }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        {% if policy.local_config_proxy_path %}<a class="btn btn-sm btn-primary" href="{{ policy.component_path }}/log-control"><i class="bi bi-sliders me-1"></i>Open live log control</a><div class="small text-secondary mt-2">Runtime thresholds are set through the component's live log control under its maintenance lease. The persisted thresholds are the startup document, installed from the NF deployment package (O2); changing them is a new package revision, not an SMO edit.</div>{% else %}<span class="small text-secondary">No canonical local maintenance endpoint is registered.</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="empty-card">No canonical CU, DU, or RIC logging policy is observable for this gNB.</div></div>
+  {% endfor %}
+</div>
+
+{% include "_gnb_operations.html" %}
+
+<h2 class="h6 text-uppercase text-secondary fw-semibold mt-4 mb-2">Packet capture and decode</h2>
+<div class="alert alert-dark border small"><strong>Placement rule:</strong> dumpcap/tshark runs beside the owning component interface and artifacts remain on that machine. No port, interface, decoder, or fallback path is inferred by SMO.</div>
+<div class="row g-3">
+  {% for policy in logging_policies %}
+    {% if policy.capture_enabled %}
+    <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between"><strong class="mono">{{ policy.name }}</strong><span class="badge text-bg-success">local agent enabled</span></div>
+      <div class="small text-secondary my-2">Streams: {% for stream in policy.capture_streams %}<span class="badge text-bg-secondary mono">{{ stream }}</span> {% empty %}none{% endfor %}</div>
+      {% if policy.local_config_proxy_path %}<a class="btn btn-sm btn-primary" href="{{ policy.local_config_proxy_path }}capture/"><i class="bi bi-wifi me-1"></i>Open local capture and tshark</a>{% endif %}
+    </div></div></div>
+    {% endif %}
+  {% endfor %}
+</div>
+
+{% endblock %}

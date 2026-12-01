@@ -1,0 +1,98 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+#
+# Alerting rules for mmt-studio-gnb. Tune severity / thresholds per
+# environment before pushing to production.
+
+groups:
+  - name: sctp
+    interval: 30s
+    rules:
+      - alert: SCTPReconnectStorm
+        expr: sum by (component, job) (rate(mmt_sctp_reconnects_total[5m])) > 1
+        for: 5m
+        labels:
+          severity: major
+        annotations:
+          summary: "SCTP keeps reconnecting on {{ $labels.component }}"
+          description: "More than 1 reconnect/min over 5 minutes — peer is flapping or unreachable."
+
+      - alert: SCTPRxBufferDrops
+        expr: sum by (component) (rate(mmt_sctp_rx_buffer_drops_total[5m])) > 0
+        for: 2m
+        labels:
+          severity: minor
+        annotations:
+          summary: "SCTP RX frames dropped on {{ $labels.component }}"
+          description: "Frames being dropped due to slow consumer — likely a handler back-pressure issue."
+
+      - alert: SCTPNotConnected
+        expr: mmt_sctp_connected == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SCTP association down on {{ $labels.component }}"
+          description: "F1/E2/NG association unhealthy for >5 minutes."
+
+  - name: fm
+    interval: 30s
+    rules:
+      - alert: CriticalAlarmActive
+        expr: mmt_fm_active_alarms{severity="critical"} > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical alarm active on {{ $labels.component }}"
+          description: "{{ $value }} critical alarm(s) active. Inspect /fm endpoint."
+
+      - alert: AlarmStorm
+        expr: sum by (component) (rate(mmt_fm_alarm_raises_total[5m])) > 10
+        for: 5m
+        labels:
+          severity: major
+        annotations:
+          summary: "Alarm raise rate elevated on {{ $labels.component }}"
+
+  - name: bridge-l1
+    interval: 30s
+    rules:
+      - alert: L1HeartbeatLost
+        expr: mmt_bridge_l1_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "L1 heartbeat lost on {{ $labels.component }}"
+          description: "nFAPI/SDU heartbeat not seen for >2 minutes."
+
+      - alert: L1HeartbeatStale
+        expr: mmt_bridge_l1_heartbeat_age_ms > 3000
+        for: 1m
+        labels:
+          severity: minor
+        annotations:
+          summary: "L1 heartbeat age elevated on {{ $labels.component }}"
+
+  - name: ric
+    interval: 30s
+    rules:
+      - alert: RICSubscriptionMissingIndications
+        expr: rate(ric_indications_total[1m]) == 0 and ric_subscriptions_total > 0
+        for: 5m
+        labels:
+          severity: major
+        annotations:
+          summary: "Active RIC subscriptions but no indications"
+          description: "{{ $labels.component }} has subscriptions but isn't receiving Indication PDUs."
+
+  - name: rrm
+    interval: 60s
+    rules:
+      - alert: RRMCellFull
+        expr: rrm_activeUEs / rrm_drbBudget * 100 > 95
+        for: 5m
+        labels:
+          severity: minor
+        annotations:
+          summary: "RRM cell at capacity on {{ $labels.component }}"

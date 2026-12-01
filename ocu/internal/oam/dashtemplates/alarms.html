@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="card">
+  <h2>Active alarms</h2>
+  {{if .Alarms}}
+  <table>
+    <thead><tr>
+      <th>Severity</th><th>Type</th><th>Source</th><th>Detail</th><th>At</th>
+    </tr></thead>
+    <tbody>
+      {{range .Alarms}}
+      <tr>
+        <td>
+          <span class="badge badge-{{.Severity.String | printf "%s" | lower}}">{{.Severity.String}}</span>
+        </td>
+        <td>{{.Type}}</td>
+        <td>{{.Source}}</td>
+        <td>{{.SpecificAt}}</td>
+        <td class="mono muted">{{.At.Format "15:04:05"}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <div class="empty">No active alarms.</div>
+  {{end}}
+</div>
+{{end}}{{template "_layout" .}}

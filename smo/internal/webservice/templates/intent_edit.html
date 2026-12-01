@@ -1,0 +1,87 @@
+{% extends "_layout.html" %}
+{% block content %}
+
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/intent/">Intent</a></li>
+    <li class="breadcrumb-item active mono">{{ name }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0">
+    <i class="bi bi-bullseye text-warning me-2"></i>{{ name }}
+    <span class="text-secondary fs-6 fw-normal">desired state</span>
+  </h1>
+  <div class="d-flex align-items-center gap-2">
+    {% if meta %}
+      {% if meta.drift %}<span class="badge text-bg-warning">drift</span>
+      {% else %}<span class="badge text-bg-success">in sync</span>{% endif %}
+    {% endif %}
+    <form method="post" action="/intent/{{ name }}/apply" class="d-inline">
+      <button type="submit" class="btn btn-success btn-sm">
+        <i class="bi bi-play-fill me-1"></i>Apply now
+      </button>
+    </form>
+    <a href="/targets/{{ name }}/cm" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-eye me-1"></i>Live CM
+    </a>
+  </div>
+</div>
+
+{% if meta %}
+<div class="card mb-3">
+  <div class="card-body py-2 small">
+    <div class="row g-3">
+      <div class="col-md-2"><span class="text-secondary">Revision:</span> <span class="mono">{{ meta.revision }}</span></div>
+      <div class="col-md-3"><span class="text-secondary">Updated:</span> <span class="mono">{{ meta.updated_at }}</span></div>
+      <div class="col-md-3"><span class="text-secondary">Current hash:</span> <span class="mono">{{ meta.sha }}</span></div>
+      <div class="col-md-3"><span class="text-secondary">Applied hash:</span> <span class="mono">{{ meta.applied_sha }}</span></div>
+      <div class="col-md-3">
+        <span class="text-secondary">Last apply:</span>
+        {% if meta.last_apply_ok %}<span class="badge text-bg-success">ok</span>
+        {% elif meta.last_apply %}<span class="badge text-bg-danger">failed</span>
+        {% else %}<span class="badge text-bg-secondary">pending</span>{% endif %}
+        <span class="mono small ms-1">{{ meta.last_apply }}</span>
+      </div>
+    </div>
+    {% if meta.last_error %}
+    <div class="alert alert-warning small mt-2 mb-0 mono">{{ meta.last_error }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<form method="post" action="/intent/{{ name }}">
+  <input type="hidden" name="intent_revision" value="{{ intent_revision }}">
+  <div class="card">
+    <div class="card-header py-2 d-flex align-items-center justify-content-between">
+      <span class="small text-secondary">
+        Operator-owned IETF-JSON fragment. Peer-owned profile, cell and slice
+        fragments are composed separately and conflicting leaf claims fail.
+      </span>
+      <span class="small text-secondary">
+        Schema: 3GPP common-managed-element + nr-nrm-* + o-ran-o1-NearRTRIC
+      </span>
+    </div>
+    <div class="card-body p-0">
+      <textarea name="body" rows="22" class="form-control font-monospace border-0 rounded-0" style="resize:vertical; min-height:60vh;" spellcheck="false">{{ body }}</textarea>
+    </div>
+    <div class="card-footer d-flex justify-content-between">
+      <a href="/intent/" class="btn btn-outline-secondary">Cancel</a>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-save me-1"></i>Save intent
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div class="mt-3 small text-secondary">
+  <strong>Save</strong> persists the body; the reconciler will pick
+  it up on its next tick. <strong>Apply now</strong> pushes
+  immediately, bypassing the drift short-circuit.
+</div>
+
+{% endblock %}

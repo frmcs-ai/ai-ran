@@ -1,0 +1,300 @@
+<!-- templates/gnb_handover.html — ported from ems-gnb. -->
+
+<style>
+    .ho-tabs { display: flex; border-bottom: 2px solid #dee2e6; }
+    .ho-tab {
+        padding: 0.6rem 1.5rem; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+        color: #6c757d; border-bottom: 3px solid transparent; transition: all 0.15s;
+        user-select: none;
+    }
+    .ho-tab:hover { color: #212529; background: #f8f9fa; }
+    .ho-tab.active { color: #0d6efd; border-bottom-color: #0d6efd; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .nb-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .nb-table thead th {
+        background: #e9ecef; padding: 0.5rem 0.6rem; font-weight: 700; font-size: 0.75rem;
+        text-transform: uppercase; color: #343a40; border: 2px solid #adb5bd;
+        white-space: nowrap; text-align: center;
+    }
+    .nb-table tbody td {
+        padding: 0.4rem 0.5rem; border: 1px solid #ced4da;
+        text-align: center; vertical-align: middle;
+    }
+    .nb-table tbody tr:hover { background: #e8f0fe; }
+    .nb-table tbody tr:nth-child(even) { background: #f8f9fa; }
+    .nb-table .form-control { font-size: 0.82rem; padding: 0.25rem 0.4rem; text-align: center; }
+    .nb-table .btn { font-size: 0.75rem; padding: 0.2rem 0.5rem; }
+    .no-data { text-align: center; color: #6c757d; padding: 1.5rem; font-style: italic; }
+</style>
+
+<div class="page-header">
+    <h1>Handover Configuration</h1>
+</div>
+
+<div id="hoAlert" class="alert d-none" role="alert"></div>
+
+<div class="card">
+    <div class="ho-tabs">
+        <div class="ho-tab active" onclick="switchTab('intra', this)">Intra Handover</div>
+        <div class="ho-tab" onclick="switchTab('inter', this)">Inter Handover</div>
+    </div>
+
+    <!-- Intra Tab -->
+    <div class="tab-pane active" id="tab-intra">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">Add Neighbor</h6>
+            <form id="intraForm" class="mb-4">
+                <div class="row g-2 align-items-end">
+                    <div class="col"><label class="form-label small">gNB ID</label><input type="number" class="form-control form-control-sm" id="i-gnbid" min="0" max="1023" required></div>
+                    <div class="col"><label class="form-label small">Cell ID</label><input type="number" class="form-control form-control-sm" id="i-cellid" min="0" max="15" required></div>
+                    <div class="col"><label class="form-label small">PCI</label><input type="number" class="form-control form-control-sm" id="i-pci" min="0" max="1007" required></div>
+                    <div class="col"><label class="form-label small">Neighbor IP</label><input type="text" class="form-control form-control-sm" id="i-ip" placeholder="192.168.x.x" required></div>
+                    <div class="col"><label class="form-label small">nRTCI</label><input type="text" class="form-control form-control-sm" id="i-nrtci" readonly></div>
+                    <div class="col-auto"><button type="submit" class="btn btn-primary btn-sm">Add</button></div>
+                </div>
+            </form>
+
+            <h6 class="fw-bold mb-2">Current Neighbors</h6>
+            <div class="tbl-wrap">
+                <table class="nb-table">
+                    <thead><tr><th>#</th><th>gNB ID</th><th>Cell ID</th><th>PCI</th><th>Neighbor IP</th><th>nRTCI</th><th>Action</th></tr></thead>
+                    <tbody id="intraBody"><tr><td colspan="7" class="no-data">Loading...</td></tr></tbody>
+                </table>
+            </div>
+            <div class="mt-3">
+                <button class="btn btn-primary" id="intraSubmit">Save All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inter Tab -->
+    <div class="tab-pane" id="tab-inter">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">Add Neighbor</h6>
+            <form id="interForm" class="mb-4">
+                <div class="row g-2 align-items-end">
+                    <div class="col"><label class="form-label small">gNB ID</label><input type="number" class="form-control form-control-sm" id="x-gnbid" min="0" max="1023" required></div>
+                    <div class="col"><label class="form-label small">Cell ID</label><input type="number" class="form-control form-control-sm" id="x-cellid" min="0" max="15" required></div>
+                    <div class="col"><label class="form-label small">PCI</label><input type="number" class="form-control form-control-sm" id="x-pci" min="0" max="1023" required></div>
+                    <div class="col"><label class="form-label small">Neighbor IP</label><input type="text" class="form-control form-control-sm" id="x-ip" placeholder="192.168.x.x" required></div>
+                    <div class="col"><label class="form-label small">Frequency</label><input type="number" class="form-control form-control-sm" id="x-freq" min="0" max="3279165" required></div>
+                    <div class="col"><label class="form-label small">nRTCI</label><input type="text" class="form-control form-control-sm" id="x-nrtci" readonly></div>
+                    <div class="col-auto"><button type="submit" class="btn btn-primary btn-sm">Add</button></div>
+                </div>
+            </form>
+
+            <h6 class="fw-bold mb-2">Current Neighbors</h6>
+            <div class="tbl-wrap">
+                <table class="nb-table">
+                    <thead><tr><th>#</th><th>gNB ID</th><th>Cell ID</th><th>PCI</th><th>Neighbor IP</th><th>Frequency</th><th>nRTCI</th><th>Action</th></tr></thead>
+                    <tbody id="interBody"><tr><td colspan="8" class="no-data">Loading...</td></tr></tbody>
+                </table>
+            </div>
+            <div class="mt-3 d-flex align-items-center gap-3">
+                <button class="btn btn-primary" id="interSubmit">Save All</button>
+                <span class="text-muted small" id="interFreqInfo"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+var intraNeighbors = [];
+var interNeighbors = [];
+
+function switchTab(name, el) {
+    document.querySelectorAll('.ho-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+    el.classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+}
+
+function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = String(s);
+    return d.innerHTML;
+}
+
+function showAlert(msg, type) {
+    var el = document.getElementById('hoAlert');
+    el.className = 'alert alert-' + type;
+    el.textContent = msg;
+    el.classList.remove('d-none');
+    setTimeout(function() { el.classList.add('d-none'); }, 4000);
+}
+
+function calcNRTCI(gnbId, cellId, pci) {
+    return Number((BigInt(gnbId) << 4n | BigInt(cellId)) << 28n | BigInt(pci) << 18n);
+}
+
+function isValidIP(ip) {
+    return /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)$/.test(ip);
+}
+
+/* ── Intra ── */
+
+function renderIntraTable() {
+    var body = document.getElementById('intraBody');
+    if (intraNeighbors.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" class="no-data">No neighbors configured</td></tr>';
+        return;
+    }
+    var html = '';
+    intraNeighbors.forEach(function(n, i) {
+        html += '<tr>' +
+            '<td>' + (i + 1) + '</td>' +
+            '<td>' + esc(n.gnb_id) + '</td>' +
+            '<td>' + esc(n.cell_id) + '</td>' +
+            '<td>' + esc(n.pci) + '</td>' +
+            '<td>' + esc(n.neighbor_ip) + '</td>' +
+            '<td style="font-family:monospace">' + esc(n.nrtci) + '</td>' +
+            '<td><button class="btn btn-outline-danger btn-sm" onclick="removeIntra(' + i + ')">Remove</button></td>' +
+            '</tr>';
+    });
+    body.innerHTML = html;
+}
+
+function removeIntra(i) {
+    intraNeighbors.splice(i, 1);
+    renderIntraTable();
+}
+
+function loadIntra() {
+    fetch('/api/handover/intra')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            intraNeighbors = data.neighbors || [];
+            renderIntraTable();
+        })
+        .catch(function(err) { console.error('Intra load error:', err); });
+}
+
+// Auto-calc nRTCI on input
+['i-gnbid', 'i-cellid', 'i-pci'].forEach(function(id) {
+    document.getElementById(id).addEventListener('input', function() {
+        var g = parseInt(document.getElementById('i-gnbid').value) || 0;
+        var c = parseInt(document.getElementById('i-cellid').value) || 0;
+        var p = parseInt(document.getElementById('i-pci').value) || 0;
+        document.getElementById('i-nrtci').value = calcNRTCI(g, c, p);
+    });
+});
+
+document.getElementById('intraForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var ip = document.getElementById('i-ip').value.trim();
+    if (!isValidIP(ip)) { showAlert('Invalid IPv4 address', 'danger'); return; }
+    var g = parseInt(document.getElementById('i-gnbid').value);
+    var c = parseInt(document.getElementById('i-cellid').value);
+    var p = parseInt(document.getElementById('i-pci').value);
+    intraNeighbors.push({gnb_id: g, cell_id: c, pci: p, neighbor_ip: ip, nrtci: calcNRTCI(g, c, p)});
+    renderIntraTable();
+    this.reset();
+});
+
+document.getElementById('intraSubmit').addEventListener('click', function() {
+    if (intraNeighbors.length === 0) { showAlert('No neighbors to save', 'warning'); return; }
+    this.disabled = true;
+    this.textContent = 'Saving...';
+    var btn = this;
+    fetch('/api/handover/intra', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({neighbors: intraNeighbors})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        showAlert(data.success || data.error, data.success ? 'success' : 'danger');
+        if (data.success) loadIntra();
+    })
+    .catch(function(err) { showAlert('Save failed', 'danger'); console.error(err); })
+    .finally(function() { btn.disabled = false; btn.textContent = 'Save All'; });
+});
+
+/* ── Inter ── */
+
+function renderInterTable() {
+    var body = document.getElementById('interBody');
+    if (interNeighbors.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" class="no-data">No neighbors configured</td></tr>';
+        return;
+    }
+    var html = '';
+    interNeighbors.forEach(function(n, i) {
+        html += '<tr>' +
+            '<td>' + (i + 1) + '</td>' +
+            '<td>' + esc(n.gnb_id) + '</td>' +
+            '<td>' + esc(n.cell_id) + '</td>' +
+            '<td>' + esc(n.pci) + '</td>' +
+            '<td>' + esc(n.neighbor_ip) + '</td>' +
+            '<td>' + esc(n.frequency) + '</td>' +
+            '<td style="font-family:monospace">' + esc(n.nrtci) + '</td>' +
+            '<td><button class="btn btn-outline-danger btn-sm" onclick="removeInter(' + i + ')">Remove</button></td>' +
+            '</tr>';
+    });
+    body.innerHTML = html;
+}
+
+function removeInter(i) {
+    interNeighbors.splice(i, 1);
+    renderInterTable();
+}
+
+function loadInter() {
+    fetch('/api/handover/inter')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var el = document.getElementById('interFreqInfo');
+            el.textContent = data.frequency ? 'Current frequency: ' + data.frequency : '';
+        })
+        .catch(function(err) { console.error('Inter load error:', err); });
+}
+
+['x-gnbid', 'x-cellid', 'x-pci'].forEach(function(id) {
+    document.getElementById(id).addEventListener('input', function() {
+        var g = parseInt(document.getElementById('x-gnbid').value) || 0;
+        var c = parseInt(document.getElementById('x-cellid').value) || 0;
+        var p = parseInt(document.getElementById('x-pci').value) || 0;
+        document.getElementById('x-nrtci').value = calcNRTCI(g, c, p);
+    });
+});
+
+document.getElementById('interForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var ip = document.getElementById('x-ip').value.trim();
+    if (!isValidIP(ip)) { showAlert('Invalid IPv4 address', 'danger'); return; }
+    var g = parseInt(document.getElementById('x-gnbid').value);
+    var c = parseInt(document.getElementById('x-cellid').value);
+    var p = parseInt(document.getElementById('x-pci').value);
+    var f = parseInt(document.getElementById('x-freq').value);
+    interNeighbors.push({gnb_id: g, cell_id: c, pci: p, neighbor_ip: ip, frequency: f, nrtci: calcNRTCI(g, c, p)});
+    renderInterTable();
+    this.reset();
+});
+
+document.getElementById('interSubmit').addEventListener('click', function() {
+    if (interNeighbors.length === 0) { showAlert('No neighbors to save', 'warning'); return; }
+    this.disabled = true;
+    this.textContent = 'Saving...';
+    var btn = this;
+    fetch('/api/handover/inter', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({neighbors: interNeighbors})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        showAlert(data.success || data.error, data.success ? 'success' : 'danger');
+        if (data.success) loadInter();
+    })
+    .catch(function(err) { showAlert('Save failed', 'danger'); console.error(err); })
+    .finally(function() { btn.disabled = false; btn.textContent = 'Save All'; });
+});
+
+/* ── Init ── */
+document.addEventListener('DOMContentLoaded', function() {
+    loadIntra();
+    loadInter();
+});
+</script>

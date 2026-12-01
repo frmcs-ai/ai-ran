@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "This module is for O-RAN standard UE geo-location and velocity EI job constraints. Copyright 2026 O-RAN ALLIANCE e.V. Licensed under the Standards Collaboration, Copyright License Version 1.0 (the \"License\"); You may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.o-ran.org/sccl",
+  "type": "object",
+  "properties": {
+    "ueGeoandVelEIConstraints": {
+      "type": "object",
+      "properties": {
+        "supportedGadShapes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GadShapeType"
+          },
+          "minItems": 1
+        },
+        "supportedVelocityDescs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VelocityDescType"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "supportedGadShapes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "ueGeoandVelEIConstraints"
+  ],
+  "$defs": {
+    "GadShapeType": {
+      "type": "string",
+      "enum": [
+        "POINT",
+        "POINT_UNCERTAINTY_CIRCLE",
+        "POINT_UNCERTAINTY_ELLIPSE",
+        "POLYGON",
+        "POINT_ALTITUDE",
+        "POINT_ALTITUDE_UNCERTAINTY",
+        "ELLIPSOID_ARC"
+      ]
+    },
+    "VelocityDescType": {
+      "type": "string",
+      "enum": [
+        "H_VELOCITY",
+        "HV_VELOCITY",
+        "H_VELOCITY_UNCERTAINTY",
+        "HV_VELOCITY_UNCERTAINTY"
+      ]
+    }
+  }
+}

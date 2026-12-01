@@ -1,0 +1,125 @@
+module o-ran-smo-teiv-physical { 
+  yang-version 1.1; 
+  namespace "urn:o-ran:smo-teiv-physical"; 
+  prefix or-teiv-physical; 
+ 
+  import o-ran-smo-teiv-common-yang-types {prefix or-teiv-types; } 
+ 
+  import o-ran-smo-teiv-common-yang-extensions {prefix or-teiv-yext; } 
+ 
+  organization "O-RAN Alliance"; 
+ 
+  contact 
+    "www.o-ran.org"; 
+ 
+  description 
+    "Physical domain topology model. 
+    This model contains the topology entities and relations in the 
+    Physical domain. 
+ 
+    Licensed under the Standards Collaboration 
+    Copyright License Version 1.0 (the \"License\"); 
+    You may not use this file except in compliance with the License. 
+    You may obtain a copy of the License at 
+    https://www.o-ran.org/sccl"; 
+ 
+  revision "2026-03-09" { 
+      description "Renamed Relationship Class."; 
+      or-teiv-yext:label 2.0.0; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R005-v05.00"; 
+  } 
+ 
+  revision "2025-11-19" { 
+      description "Replaced O-RAN Alliance License with SCCL License as per OSARP."; 
+      or-teiv-yext:label 1.1.1; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R005-v04.00"; 
+  } 
+ 
+  revision "2025-06-30" { 
+      description "Updated revision to add container attribute for site."; 
+      or-teiv-yext:label 1.1.0; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R004-v03.00"; 
+  } 
+   
+  revision "2025-02-10" { 
+      description "Initial revision."; 
+      or-teiv-yext:label 1.0.0; 
+  reference "O-RAN.WG10.TS.TE&IV-DM.0-R004-v02.00"; 
+  } 
+ 
+  or-teiv-yext:domain PHYSICAL; 
+ 
+  list PhysicalAppliance { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+
+ 
+ 
+ 
+ 
+ 
+    description "Represents the Physical Appliance in the Physical domain"; 
+ 
+    container attributes { 
+      description "Container for Physical Appliance attributes"; 
+      leaf vendorName { 
+        type string; 
+        description "Name of the physical appliance vendor"; 
+      } 
+ 
+      leaf modelName { 
+        type string; 
+        description "Name of the physical appliance model"; 
+      } 
+      leaf serialNumber { 
+        type string; 
+        description "Serial number of the physical appliance"; 
+      } 
+ 
+      leaf applianceType { 
+        type string; 
+        description "Indicates the type of physical appliance"; 
+      } 
+    } 
+  } 
+ 
+  list Site { 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Entity_Mapping_Grp; 
+    key id; 
+    description "Represents the Site in the Physical domain"; 
+    container attributes { 
+      description "Container for Site attributes"; 
+      container siteLocation { 
+        description "Representation of physical site location"; 
+        uses or-teiv-types:GeoInformation; 
+      } 
+      leaf siteName { 
+        type string; 
+        description "Human readable name of the physical site as identified by the mobile network 
+operator"; 
+      } 
+    } 
+  } 
+ 
+  or-teiv-yext:biDirectionalTopologyRelationship PHYSICALAPPLIANCE_INSTALLED_AT_SITE { // 1..n to 1..m 
+    uses or-teiv-types:Top_Grp_Type; 
+    uses or-teiv-types:Origin_Relationship_Mapping_Grp; 
+    key id; 
+    description "The aSide of this relationship is an instance of the PhysicalAppliance type. 
+    The bSide of this relationship is an instance of the Site type."; 
+ 
+    leaf-list installing-site { 
+        type instance-identifier; 
+        description "Site installing PhysicalAppliance."; 
+        or-teiv-yext:aSide PhysicalAppliance;  
+    } 
+ 
+    leaf-list installed-physicalAppliance { 
+        type instance-identifier; 
+        description "PhysicalAppliance installed at Site."; 
+        or-teiv-yext:bSide Site;   
+    } 
+  } 
+}

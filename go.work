@@ -1,0 +1,20 @@
+// Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+//
+// Go workspace for mmt-studio-gnb.
+//
+// Modules:
+//   .                         — root, /cmd/odu + /internal/* + /codecs/gen/*
+//   libs/fsm                  — generic event-loop state machine
+//   codecs/tools/asn1go       — ASN.1 → Go (APER/UPER) codec generator
+//   codecs/tools/nfapigen     — nFAPI/FAPI TLV codec generator + runtime
+//
+// C data path builds separately via /c/CMakeLists.txt (or /c/Makefile)
+// and is linked by cgo from /internal/bridge.
+go 1.25.0
+
+use (
+	.
+	./codecs/tools/asn1go
+	./codecs/tools/nfapigen
+	./libs/fsm
+)

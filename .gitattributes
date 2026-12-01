@@ -1,0 +1,22 @@
+tools/spec-fetch/*.sh text eol=lf
+tools/spec-fetch/*.tsv text eol=lf
+tools/spec-fetch/*.txt text eol=lf
+tools/spec-fetch/*.py text eol=lf
+deployments/dissectors/*.lua text eol=lf
+deployments/oai-pnf/odu.yaml text eol=lf
+deployments/oai-pnf/topology.template.json text eol=lf
+deployments/dev-loopback/ric.yaml text eol=lf
+deployments/dev-loopback/smo.yaml text eol=lf
+deployments/dev-loopback/ocu-cp.yaml text eol=lf
+deployments/dev-loopback/ocu-up.yaml text eol=lf
+deployments/aws-devbox/lab/pnf.conf text eol=lf
+deployments/installation/*.sh text eol=lf
+deployments/installation/*.json text eol=lf
+deployments/oai-pnf/install-lifecycle-services.sh text eol=lf
+deployments/aws-devbox/*.sh text eol=lf
+deployments/aws-devbox/*.py text eol=lf
+deployments/oai-pnf/*.sh text eol=lf
+deployments/installation/*.in text eol=lf
+*.pdf binary
+*.docx binary
+specs/nfapi/*.txt binary

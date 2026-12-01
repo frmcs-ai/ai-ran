@@ -1,0 +1,92 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">
+  <i class="bi bi-activity text-info me-2"></i>Live KPI stream
+</h1>
+<p class="text-secondary small">
+  Local dashboard feed of KPI samples over Server-Sent Events. Every
+  <span class="mono">Observe()</span> call on the SMO's KPI engine fans out as a
+  <span class="mono">kpi</span> event. Bounded local backpressure means slow
+  dashboard clients may miss events. This is not the TS 28.532 Streaming Data
+  Reporting MnS.
+</p>
+
+{% if not available %}
+<div class="alert alert-warning small">
+  <i class="bi bi-exclamation-triangle me-2"></i>
+  Live KPI provider not bound — see deployment config.
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Connection</div>
+      <div class="fs-5 mono" id="stream-state">connecting…</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Events received</div>
+      <div class="fs-3 mono" id="stream-count">0</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Last event</div>
+      <div class="fs-6 mono small" id="stream-last">—</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center"><div class="card-body py-2">
+      <div class="text-secondary small">Unique KPIs</div>
+      <div class="fs-3 mono" id="stream-unique">0</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+    <table class="table table-hover table-sm align-middle mb-0">
+      <thead class="position-sticky top-0" style="background:#1a2030;">
+        <tr><th>Time</th><th>KPI</th><th>Value</th></tr>
+      </thead>
+      <tbody id="stream-rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function() {
+  const stateEl = document.getElementById("stream-state");
+  const countEl = document.getElementById("stream-count");
+  const lastEl  = document.getElementById("stream-last");
+  const uniqEl  = document.getElementById("stream-unique");
+  const rowsEl  = document.getElementById("stream-rows");
+  let count = 0;
+  const seen = new Set();
+  const max = 200; // keep last 200 rows in view
+
+  const src = new EventSource("/pm/stream.sse");
+  src.onopen = () => { stateEl.textContent = "live"; stateEl.style.color = "#48d597"; };
+  src.onerror = () => { stateEl.textContent = "error"; stateEl.style.color = "#ff6b6b"; };
+  src.addEventListener("kpi", function(ev) {
+    let d; try { d = JSON.parse(ev.data); } catch { return; }
+    count++;
+    countEl.textContent = count;
+    lastEl.textContent  = d.name;
+    seen.add(d.name);
+    uniqEl.textContent = seen.size;
+    const tr = document.createElement("tr");
+    const at = new Date(d.at).toISOString().slice(11, 19);
+    tr.innerHTML = `<td class="mono small text-secondary">${at}</td>` +
+                   `<td class="mono small">${d.name}</td>` +
+                   `<td class="mono">${d.value}</td>`;
+    rowsEl.insertBefore(tr, rowsEl.firstChild);
+    while (rowsEl.childElementCount > max) {
+      rowsEl.removeChild(rowsEl.lastChild);
+    }
+  });
+})();
+</script>
+{% endblock %}

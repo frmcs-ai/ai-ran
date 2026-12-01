@@ -1,0 +1,181 @@
+{
+  "spec": "SCF 222.10.04 P7 message envelopes, OAI open-nFAPI dialect",
+  "prefix": "nfapi_msg",
+  "note": "Declarative field tables for the P7 MESSAGE envelopes (the header that precedes the PDU bodies described in p7_pdus.json). This file is the single place an envelope layout is described; a dialect or spec revision is a diff here, never a hand-edit of codec source.",
+  "acc_buf_bytes": 16384,
+  "acc_buf_note": "ONE message per slot: a DL_TTI carrying the SS/PBCH block, SIB1, several UEs' PDCCH+PDSCH and the UL DCIs, or an aggregated UL_TTI (PRACH + several PUSCH + PUCCH PDUs); the UDP transport takes this in one datagram",
+  "acc_buf_bound_note": "The bytes one message carries: a slot's UL_TTI.request holds the PHY's PUCCHs (policy max_pucchs_per_slot) beside its PUSCHs, PRACH and SRS, and the PNF packs at most NFAPI_MAX_PACKED_MESSAGE_SIZE = 32768 bytes (the smaller of open-nFAPI's two builds); plan_config_check holds the policy to this.",
+  "max_pusch_pdus": 8,
+  "max_pusch_pdus_note": "The PUSCH PDUs one UL_TTI.request carries: the PNF groups each in its own UE group, and its groups_list holds NFAPI_MAX_NUM_GROUPS = 8 (see data_pdu_idx below).",
+  "max_pdus": 255,
+  "max_pdus_note": "The PDUs one message carries: nPDUs is one octet, and the PNF unpacks at most NFAPI_MAX_NUM_UL_PDU = 255 uplink PDUs.",
+  "provenance": {
+    "derived_from": [
+      "OAI open-nFAPI nfapi/open-nFAPI/fapi/src/nr_fapi_p7.c pack_dl_tti_request / pack_ul_tti_request / pack_ul_dci_request / pack_tx_data_request",
+      "Live wire capture of a stock OAI VNF -> PNF session (golden frames kept as test vectors in odu/c/test/vectors/)"
+    ],
+    "NOT_derived_from": "The SCF 222.10 specification document itself - no copy is present in this repository.",
+    "profile": "oai",
+    "known_dialect_deviations": {
+      "scf-baseline": "SCF 222.10 orders the DL_TTI counts nPDUs(u16) then nGroup(u16); OAI packs both as u8. The oai profile below encodes what the OAI PNF actually parses.",
+      "nvidia-aerial": "Aerial narrows the TX_Data TLV length field to u16 and carries the payload unswapped over nvIPC shared memory (no byte-order conversion), so an aerial profile must override tlv_len width and drop the word_swapped flag."
+    }
+  },
+  "messages": [
+    {
+      "name": "dl_tti_req",
+      "msg_id": "0x0080",
+      "spec": "3.4.2 DL_TTI.request",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "sfn"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "slot"
+        },
+        {
+          "kind": "count",
+          "type": "u16",
+          "name": "n_pdus",
+          "counts": "pdus"
+        },
+        {
+          "kind": "const",
+          "type": "u16",
+          "name": "n_group",
+          "value": 0
+        }
+      ],
+      "pdu_list": {
+        "type_width": "u16",
+        "size_width": "u16",
+        "size_includes_prefix": true
+      }
+    },
+    {
+      "name": "ul_tti_req",
+      "msg_id": "0x0081",
+      "spec": "3.4.3 UL_TTI.request",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "sfn"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "slot"
+        },
+        {
+          "kind": "count",
+          "type": "u8",
+          "name": "n_pdus",
+          "counts": "pdus"
+        },
+        {
+          "kind": "count",
+          "type": "u8",
+          "name": "rach_present",
+          "counts": "pdu_type_0_present"
+        },
+        {
+          "kind": "count",
+          "type": "u8",
+          "name": "n_ulsch",
+          "counts": "pdu_type_1"
+        },
+        {
+          "kind": "count",
+          "type": "u8",
+          "name": "n_ulcch",
+          "counts": "pdu_type_2"
+        },
+        {
+          "kind": "count",
+          "type": "u8",
+          "name": "n_group",
+          "counts": "ue_groups"
+        }
+      ],
+      "pdu_list": {
+        "type_width": "u16",
+        "size_width": "u16",
+        "size_includes_prefix": true
+      },
+      "ue_group_list": {
+        "note": "3.4.3 UE group list: data PDUs are grouped so the PHY knows how many UEs share the slot. Emitted only when the message carries ULSCH/ULCCH PDUs.",
+        "n_ue_width": "u8",
+        "pdu_index_width": "u8"
+      }
+    },
+    {
+      "name": "ul_dci_req",
+      "msg_id": "0x0083",
+      "spec": "3.4.4 UL_DCI.request",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "sfn"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "slot"
+        },
+        {
+          "kind": "count",
+          "type": "u8",
+          "name": "n_pdus",
+          "counts": "pdus"
+        }
+      ],
+      "pdu_list": {
+        "type_width": "u16",
+        "size_width": "u16",
+        "size_includes_prefix": true
+      }
+    },
+    {
+      "name": "tx_data_req",
+      "msg_id": "0x0084",
+      "spec": "3.4.6 TX_Data.request",
+      "fields": [
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "sfn"
+        },
+        {
+          "kind": "field",
+          "type": "u16",
+          "name": "slot"
+        },
+        {
+          "kind": "count",
+          "type": "u16",
+          "name": "n_pdus",
+          "counts": "pdus"
+        }
+      ],
+      "tlv_payload": {
+        "note": "PDUs: nPDUs counts them (SCF 3.4.6); each PDU's pdu_length spans pdu_index + num_tlv + tag + tlv_len + payload (12 + tlv_len). The payload rides the FAPI uint32-array convention - each 4-byte word is byte-swapped on the wire and the region is padded to a whole word. A slot that answers several random access occasions carries one RAR transport block per occasion here.",
+        "pdu_length_width": "u32",
+        "pdu_index_width": "u16",
+        "num_tlv_width": "u32",
+        "num_tlv_value": 1,
+        "tag_width": "u16",
+        "tag_value": 0,
+        "tlv_len_width": "u32",
+        "pdu_length_overhead": 12,
+        "word_swapped": true,
+        "multi": true
+      }
+    }
+  ]
+}

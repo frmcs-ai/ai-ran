@@ -1,0 +1,34 @@
+{
+  "_3gpp-common-managed-element:ManagedElement": [
+    {
+      "_3gpp-nr-nrm-gnbcuupfunction:GNBCUUPFunction": [
+        {
+          "_3gpp-nr-nrm-gnbcuupfunction:attributes": {
+            "gNBCUUPId": "1",
+            "gNBId": 25,
+            "gNBIdLength": 32,
+            "pLMNInfoList": [
+              {
+                "mcc": "001",
+                "mnc": "01",
+                "sd": "FF:FF:FF",
+                "sst": 1
+              }
+            ],
+            "userLabel": "O-CU-UP"
+          },
+          "id": "1",
+          "vendor-mmt-ocu-extension:mmtE1SetupPolicy": {
+            "cnSupport": "5gc",
+            "gnbCuupName": "dev-cu-up"
+          },
+          "vendor-mmt-ocu-extension:mmtUserPlanePolicy": {
+            "counterCheckIntervalS": 60,
+            "maxActiveUes": 128
+          }
+        }
+      ],
+      "id": "o-cu-up-1"
+    }
+  ]
+}

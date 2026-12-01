@@ -1,0 +1,106 @@
+From: MakeMyTechnology FRMCS integration
+Subject: [PATCH] nfapi: size the CONFIG.request TDD table per SCF-222 Table 3.3.2.4-13
+
+The pinned OAI 10.02 decoder allocates the TDD table with one entry per slot
+of a frame (20 at 30 kHz) and then indexes every received slotConfig entry, so
+a peer that sends the table as specified crashes it at entry 20.
+
+SCF-222 v10.00 Table 3.3.2.4-13 (specs/nfapi/SCF-222.10.00-5G-FAPI-PHY-API-
+Specification.txt) sizes the table from tdd-Period, not from the slots per
+frame: MAX_TDD_PERIODICITY = 80 if tdd-Periodicity <= 10 ms (values 0..7),
+160 if tdd-Periodicity = 20 ms (value 8), with MAX_NUM_OF_SYMBOL_PER_SLOT = 14
+slotConfig entries per slot. Allocate the table when the tdd-Period TLV
+arrives, reject a tdd-Period outside the enumeration, bounds-check every
+slotConfig entry, and reject a table that does not carry every slot.
+
+Observed on the WSL lab on 2026-09-09: the FRMCS O-DU sends tdd-Period 6
+(ms5) and 80 x 14 slotConfig entries; the unpatched PNF died with SIGSEGV in
+unpack_nr_config_request (nr_fapi_p5.c:1632, tdd_periodicity_idx = 20).
+---
+diff --git a/nfapi/open-nFAPI/fapi/src/nr_fapi_p5.c b/nfapi/open-nFAPI/fapi/src/nr_fapi_p5.c
+--- a/nfapi/open-nFAPI/fapi/src/nr_fapi_p5.c
++++ b/nfapi/open-nFAPI/fapi/src/nr_fapi_p5.c
+@@ -1344,6 +1344,9 @@ uint8_t unpack_nr_config_request(uint8_t **ppReadPackedMsg, uint8_t *end, void *
+ #ifdef ENABLE_10_02
+   int tdd_periodicity_idx = 0;
+   int symbol_per_slot_idx = 0;
++  /* Number of MAX_TDD_PERIODICITY entries allocated for the TDD table, set
++   * from the tdd-Period TLV (SCF-222 v10.00 Table 3.3.2.4-13); 0 until then. */
++  int tdd_periodicity_entries = 0;
+ #endif
+   nfapi_nr_config_request_scf_t *pNfapiMsg = (nfapi_nr_config_request_scf_t *)msg;
+   // unpack TLVs
+@@ -1491,14 +1494,9 @@ uint8_t unpack_nr_config_request(uint8_t **ppReadPackedMsg, uint8_t *end, void *
+             uint8_t number_of_symbols_per_slot = cyclicprefix ? 14 : 12;
+ 
+             if (pNfapiMsg->cell_config.frame_duplex_type.value == 1 /* TDD */) {
+-              const uint8_t slotsperframe[5] = {10, 20, 40, 80, 160};
+-              int n = slotsperframe[pNfapiMsg->ssb_config.scs_common.value];
+-              pNfapiMsg->tdd_table.max_tdd_periodicity_list = calloc(n, sizeof(nfapi_nr_max_tdd_periodicity_t));
+-
+-              for (int i = 0; i < n; i++) {
+-                pNfapiMsg->tdd_table.max_tdd_periodicity_list[i].max_num_of_symbol_per_slot_list =
+-                    calloc(number_of_symbols_per_slot, sizeof(nfapi_nr_max_num_of_symbol_per_slot_t));
+-              }
++              /* The TDD table is allocated when the tdd-Period TLV arrives:
++               * SCF-222 v10.00 Table 3.3.2.4-13 sizes MAX_TDD_PERIODICITY
++               * from tdd-Period, not from the slots per frame. */
+ #ifdef ENABLE_10_04
+               tdd_table_tlv.slots_per_frame = slotsperframe[pNfapiMsg->ssb_config.scs_common.value];
+               tdd_table_tlv.symbols_per_slot = number_of_symbols_per_slot;
+@@ -1623,7 +1621,35 @@ uint8_t unpack_nr_config_request(uint8_t **ppReadPackedMsg, uint8_t *end, void *
+             config_beam_idx++;
+             break;
+ #ifdef ENABLE_10_02
++          case NFAPI_NR_CONFIG_TDD_PERIOD_TAG:
++            result = (*unpack_fns[idx].unpack_func)(tl, ppReadPackedMsg, end);
++            if (result && pNfapiMsg->cell_config.frame_duplex_type.value == 1 /* TDD */) {
++              /* SCF-222 v10.00 Table 3.3.2.4-13: tdd-Period 0:ms0p5 .. 7:ms10,
++               * 8:ms20; MAX_TDD_PERIODICITY = 80 if tdd-Periodicity <= 10 ms,
++               * 160 if tdd-Periodicity = 20 ms. */
++              const uint8_t tdd_period = pNfapiMsg->tdd_table.tdd_period.value;
++              if (tdd_period > 8) {
++                NFAPI_TRACE(NFAPI_TRACE_ERROR, "CONFIG.request tdd-Period %u outside SCF-222 Table 3.3.2.4-13\n", tdd_period);
++                return 0;
++              }
++              tdd_periodicity_entries = tdd_period == 8 ? 160 : 80;
++              pNfapiMsg->tdd_table.max_tdd_periodicity_list =
++                  calloc(tdd_periodicity_entries, sizeof(nfapi_nr_max_tdd_periodicity_t));
++              for (int i = 0; i < tdd_periodicity_entries; i++) {
++                pNfapiMsg->tdd_table.max_tdd_periodicity_list[i].max_num_of_symbol_per_slot_list =
++                    calloc(number_of_symbols_per_slot, sizeof(nfapi_nr_max_num_of_symbol_per_slot_t));
++              }
++              tdd_periodicity_idx = 0;
++              symbol_per_slot_idx = 0;
++            }
++            break;
+           case NFAPI_NR_CONFIG_SLOT_CONFIG_TAG:
++            if (tdd_periodicity_idx >= tdd_periodicity_entries) {
++              NFAPI_TRACE(NFAPI_TRACE_ERROR,
++                          "CONFIG.request slotConfig beyond MAX_TDD_PERIODICITY = %d (SCF-222 Table 3.3.2.4-13)\n",
++                          tdd_periodicity_entries);
++              return 0;
++            }
+             unpack_fns[idx].tlv = &(pNfapiMsg->tdd_table.max_tdd_periodicity_list[tdd_periodicity_idx]
+                                         .max_num_of_symbol_per_slot_list[symbol_per_slot_idx]
+                                         .slot_config);
+@@ -1716,6 +1742,19 @@ uint8_t unpack_nr_config_request(uint8_t **ppReadPackedMsg, uint8_t *end, void *
+       }
+     }
+   }
++#ifdef ENABLE_10_02
++  if (pNfapiMsg->cell_config.frame_duplex_type.value == 1 /* TDD */
++      && (tdd_periodicity_idx != tdd_periodicity_entries || symbol_per_slot_idx != 0)) {
++    /* SCF-222 v10.00 Table 3.3.2.4-13: the TDD table carries slotConfig for
++     * every symbol of every MAX_TDD_PERIODICITY slot. */
++    NFAPI_TRACE(NFAPI_TRACE_ERROR,
++                "CONFIG.request TDD table incomplete: %d of %d slots, %d symbols into the next\n",
++                tdd_periodicity_idx,
++                tdd_periodicity_entries,
++                symbol_per_slot_idx);
++    return 0;
++  }
++#endif
+   struct sockaddr_in vnf_p7_sockaddr;
+   memcpy(&vnf_p7_sockaddr.sin_addr.s_addr, &(pNfapiMsg->nfapi_config.p7_vnf_address_ipv4), 4);
+ 

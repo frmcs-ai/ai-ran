@@ -1,0 +1,29 @@
+{{define "content"}}
+<h2>E1 Bearers ({{len .bearers}})</h2>
+<div class="card">
+{{if .bearers}}
+  <table>
+    <thead>
+      <tr>
+        <th>CU-CP UE E1AP ID</th>
+        <th>CU-UP UE E1AP ID</th>
+        <th>State (FSM)</th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .bearers}}
+      <tr>
+        <td class="mono">{{.CUCPUEID}}</td>
+        <td class="mono">{{.CUUPUEID}}</td>
+        <td class="mono">{{.State}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+{{else}}
+  <div class="empty">No bearers established. State is driven by the
+  per-bearer FSM in <code>ocu/internal/e1ap</code> (TS 37.483 §8.3).</div>
+{{end}}
+</div>
+{{template "_layout" .}}
+{{end}}

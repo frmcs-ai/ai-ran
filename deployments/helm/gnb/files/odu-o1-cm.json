@@ -1,0 +1,925 @@
+{
+  "_3gpp-common-managed-element:ManagedElement": [
+    {
+      "_3gpp-nr-nrm-gnbdufunction:GNBDUFunction": [
+        {
+          "_3gpp-nr-nrm-bwp:BWP": [
+            {
+              "_3gpp-nr-nrm-bwp:attributes": {
+                "bwpContext": "DL",
+                "cyclicPrefix": "NORMAL",
+                "isInitialBwp": "INITIAL",
+                "numberOfRBs": 106,
+                "startRB": 0,
+                "subCarrierSpacing": 30
+              },
+              "id": "initial-dl"
+            },
+            {
+              "_3gpp-nr-nrm-bwp:attributes": {
+                "bwpContext": "UL",
+                "cyclicPrefix": "NORMAL",
+                "isInitialBwp": "INITIAL",
+                "numberOfRBs": 106,
+                "startRB": 0,
+                "subCarrierSpacing": 30
+              },
+              "id": "initial-ul"
+            }
+          ],
+          "_3gpp-nr-nrm-gnbdufunction:attributes": {
+            "gNBDUId": "1",
+            "gNBDUName": "gnb01du",
+            "gNBId": "25",
+            "gNBIdLength": 32,
+            "userLabel": "OAI L1 integrated O-DU"
+          },
+          "_3gpp-nr-nrm-nrcelldu:NRCellDU": [
+            {
+              "_3gpp-nr-nrm-nrcelldu:attributes": {
+                "administrativeState": "UNLOCKED",
+                "arfcnDL": 640008,
+                "arfcnUL": 640008,
+                "bSChannelBwDL": 40,
+                "bSChannelBwUL": 40,
+                "bWPRef": [
+                  "ManagedElement=o-du-1,GNBDUFunction=1,BWP=initial-dl",
+                  "ManagedElement=o-du-1,GNBDUFunction=1,BWP=initial-ul"
+                ],
+                "cellLocalId": 1,
+                "cellState": "ACTIVE",
+                "nRPCI": 0,
+                "nRTAC": "000001",
+                "operationalState": "ENABLED",
+                "pLMNInfoList": [
+                  {
+                    "mcc": "001",
+                    "mnc": "01",
+                    "sd": "FF:FF:FF",
+                    "sst": 1
+                  }
+                ],
+                "ssbDuration": 1,
+                "ssbFrequency": 640008,
+                "ssbOffset": 0,
+                "ssbPeriodicity": 20,
+                "ssbSubCarrierSpacing": 30,
+                "userLabel": "n78 100 MHz 2x2 cell"
+              },
+              "id": "NRCellDU-1",
+              "vendor-mmt-odu-extension:mmtCellCapacity": {
+                "drbBudget": "16",
+                "maxUes": 32,
+                "prbCeiling": "106"
+              },
+              "vendor-mmt-odu-extension:mmtCellRadio": {
+                "betaPss": 0,
+                "channelRasterKhz": 30,
+                "dlFrequencyKhz": 3600120,
+                "dlK0": 0,
+                "frameDuplexType": 1,
+                "msg1FrequencyStart": 3,
+                "numRxAnt": 2,
+                "numTxAnt": 2,
+                "prachConfigIndex": 85,
+                "prachRootSequenceIndex": 0,
+                "prachSequenceLength": 1,
+                "prachSubcarrierSpacing": 1,
+                "prachZeroCorrConf": 14,
+                "pucchHoppingId": 0,
+                "ssbCase": "C",
+                "ssbOffsetPointA": 86,
+                "ssbSubcarrierOffset": 0,
+                "ulFrequencyKhz": 3600120,
+                "ulK0": 0
+              },
+              "vendor-mmt-odu-extension:mmtMib": {
+                "cellBarred": 1,
+                "coreset0Index": 12,
+                "dmrsTypeAPosition": 0,
+                "intraFreqReselection": 0,
+                "searchSpace0": 0,
+                "ssbSubcarrierOffset": 0
+              },
+              "vendor-mmt-odu-extension:mmtOtherSi": {
+                "sib2CellReselectionPriority": "7",
+                "sib2DeriveSsbIndexFromCell": true,
+                "sib2QHyst": "1",
+                "sib2QRxLevMin": "-22",
+                "sib2SIntraSearchP": "20",
+                "sib2SpeedStateReselection": {
+                  "nCellChangeHigh": "5",
+                  "nCellChangeMedium": "5",
+                  "qHystSfHigh": "0",
+                  "qHystSfMedium": "0",
+                  "tEvaluation": "1",
+                  "tHystNormal": "1"
+                },
+                "sib2TReselectionNr": "0",
+                "sib2ThreshServingLowP": "5",
+                "sib3IntraFreqExcludedCells": [
+                  {
+                    "idx": 0,
+                    "start": "300",
+                    "range": "1"
+                  }
+                ],
+                "sib3IntraFreqNeighbours": [
+                  {
+                    "idx": 0,
+                    "physCellId": "300",
+                    "qOffsetCell": "24",
+                    "qRxLevMinOffsetCell": "3",
+                    "qRxLevMinOffsetCellSul": "6",
+                    "qQualMinOffsetCell": "1"
+                  }
+                ],
+                "sib4InterFreqCarriers": [
+                  {
+                    "idx": 0,
+                    "dlCarrierFreq": "620250",
+                    "frequencyBands": [
+                      "77"
+                    ],
+                    "ssbSubcarrierSpacing": "3",
+                    "deriveSsbIndexFromCell": false,
+                    "qRxLevMin": "-70",
+                    "qRxLevMinSul": "-70",
+                    "qQualMin": "-30",
+                    "pMax": "5",
+                    "tReselectionNr": "0",
+                    "tReselectionNrSf": {
+                      "sfMedium": "1",
+                      "sfHigh": "0"
+                    },
+                    "threshXHighP": "20",
+                    "threshXLowP": "7",
+                    "threshXQ": {
+                      "highQ": "20",
+                      "lowQ": "0"
+                    },
+                    "cellReselectionPriority": "7",
+                    "cellReselectionSubPriority": "2",
+                    "qOffsetFreq": "15",
+                    "neighbours": [
+                      {
+                        "idx": 0,
+                        "physCellId": "204",
+                        "qOffsetCell": "15",
+                        "qRxLevMinOffsetCell": "1",
+                        "qRxLevMinOffsetCellSul": "1",
+                        "qQualMinOffsetCell": "1"
+                      }
+                    ],
+                    "excludedCells": [
+                      {
+                        "idx": 0,
+                        "start": "18"
+                      },
+                      {
+                        "idx": 1,
+                        "start": "19"
+                      },
+                      {
+                        "idx": 2,
+                        "start": "21",
+                        "range": "0"
+                      },
+                      {
+                        "idx": 3,
+                        "start": "25"
+                      }
+                    ]
+                  },
+                  {
+                    "idx": 1,
+                    "dlCarrierFreq": "637536",
+                    "frequencyBands": [
+                      "78"
+                    ],
+                    "ssbSubcarrierSpacing": "1",
+                    "deriveSsbIndexFromCell": false,
+                    "qRxLevMin": "-70",
+                    "qRxLevMinSul": "-70",
+                    "qQualMin": "-30",
+                    "pMax": "5",
+                    "tReselectionNr": "0",
+                    "tReselectionNrSf": {
+                      "sfMedium": "1",
+                      "sfHigh": "0"
+                    },
+                    "threshXHighP": "20",
+                    "threshXLowP": "7",
+                    "threshXQ": {
+                      "highQ": "20",
+                      "lowQ": "0"
+                    },
+                    "cellReselectionPriority": "7",
+                    "cellReselectionSubPriority": "2",
+                    "qOffsetFreq": "15",
+                    "neighbours": [
+                      {
+                        "idx": 0,
+                        "physCellId": "201",
+                        "qOffsetCell": "15",
+                        "qRxLevMinOffsetCell": "1",
+                        "qRxLevMinOffsetCellSul": "1",
+                        "qQualMinOffsetCell": "1"
+                      }
+                    ],
+                    "excludedCells": [
+                      {
+                        "idx": 0,
+                        "start": "18"
+                      },
+                      {
+                        "idx": 1,
+                        "start": "19"
+                      },
+                      {
+                        "idx": 2,
+                        "start": "21",
+                        "range": "0"
+                      },
+                      {
+                        "idx": 3,
+                        "start": "25"
+                      }
+                    ]
+                  }
+                ],
+                "sib5EutraCarriers": [
+                  {
+                    "idx": 0,
+                    "carrierFreq": "38100",
+                    "frequencyBands": [
+                      "38",
+                      "39"
+                    ],
+                    "neighbours": [
+                      {
+                        "idx": 0,
+                        "physCellId": "31",
+                        "qOffsetCell": "15"
+                      },
+                      {
+                        "idx": 1,
+                        "physCellId": "152",
+                        "qOffsetCell": "15"
+                      }
+                    ],
+                    "excludedCells": [
+                      {
+                        "idx": 0,
+                        "start": "15",
+                        "range": "0"
+                      },
+                      {
+                        "idx": 1,
+                        "start": "30"
+                      }
+                    ],
+                    "allowedMeasBandwidth": "1",
+                    "presenceAntennaPort1": true,
+                    "cellReselectionPriority": "7",
+                    "cellReselectionSubPriority": "1",
+                    "threshXHigh": "20",
+                    "threshXLow": "20",
+                    "qRxLevMin": "-35",
+                    "qQualMin": "-30",
+                    "pMaxEutra": "7",
+                    "threshXQ": {
+                      "highQ": "6",
+                      "lowQ": "6"
+                    }
+                  },
+                  {
+                    "idx": 1,
+                    "carrierFreq": "41200",
+                    "frequencyBands": [
+                      "41"
+                    ],
+                    "neighbours": [
+                      {
+                        "idx": 0,
+                        "physCellId": "32",
+                        "qOffsetCell": "17"
+                      }
+                    ],
+                    "excludedCells": [
+                      {
+                        "idx": 0,
+                        "start": "61"
+                      },
+                      {
+                        "idx": 1,
+                        "start": "63"
+                      }
+                    ],
+                    "allowedMeasBandwidth": "2",
+                    "presenceAntennaPort1": true,
+                    "cellReselectionPriority": "6",
+                    "cellReselectionSubPriority": "0",
+                    "threshXHigh": "19",
+                    "threshXLow": "19",
+                    "qRxLevMin": "-69",
+                    "qQualMin": "-31",
+                    "pMaxEutra": "6",
+                    "threshXQ": {
+                      "highQ": "5",
+                      "lowQ": "5"
+                    }
+                  },
+                  {
+                    "idx": 2,
+                    "carrierFreq": "8500",
+                    "frequencyBands": [
+                      "25"
+                    ],
+                    "neighbours": [
+                      {
+                        "idx": 0,
+                        "physCellId": "131",
+                        "qOffsetCell": "19"
+                      }
+                    ],
+                    "excludedCells": [
+                      {
+                        "idx": 0,
+                        "start": "74"
+                      },
+                      {
+                        "idx": 1,
+                        "start": "77"
+                      }
+                    ],
+                    "allowedMeasBandwidth": "3",
+                    "presenceAntennaPort1": true,
+                    "cellReselectionPriority": "5",
+                    "cellReselectionSubPriority": "2",
+                    "threshXHigh": "18",
+                    "threshXLow": "18",
+                    "qRxLevMin": "-69",
+                    "qQualMin": "-32",
+                    "pMaxEutra": "5",
+                    "threshXQ": {
+                      "highQ": "4",
+                      "lowQ": "4"
+                    }
+                  }
+                ],
+                "sib5TReselectionEutra": "0",
+                "sib5TReselectionEutraSf": {
+                  "sfMedium": "1",
+                  "sfHigh": "1"
+                }
+              },
+              "vendor-mmt-odu-extension:mmtSchedulerRadio": {
+                "commonDciPayloadBits": 39,
+                "commonPdcchAggregationLevel": 4,
+                "commonPdcchFirstCceIndex": 0,
+                "commonPdcchPowerControlOffsetSs": 1,
+                "dlDataDmrsSymbPos": 2180,
+                "dlDataNumDmrsCdmGroups": 2,
+                "dlDataPucchResourceIndicator": 0,
+                "dlDataRbStart": 0,
+                "dlDataTimeDomainAssignment": 0,
+                "dlDataTpc": 0,
+                "dlDataXOverhead": 0,
+                "msg3CsiRequest": 0,
+                "msg3FrequencyHopping": 0,
+                "msg4Mcs": 0,
+                "msg4PucchCceIndex": 0,
+                "msg4PucchResourceIndicator": 0,
+                "msg4TimeDomainAssignment": 0,
+                "msg4Tpc": 1,
+                "pucchCsiFreqHop": 0,
+                "rarMaxRbSize": 48,
+                "rarMcs": 0,
+                "rarRbStart": 0,
+                "rarRbStep": 8,
+                "rarTbScaling": 0,
+                "rarTimeDomainAssignment": 0,
+                "sib1Mcs": 9,
+                "sib1MinRbSize": 16,
+                "sib1PdschDmrsSymbPos": 580,
+                "sib1PdschNumDmrsCdmGroups": 2,
+                "sib1RbStart": 0,
+                "sib1TimeDomainAssignment": 1,
+                "srsBandwidthIndex": 0,
+                "srsBandwidthSize": 104,
+                "srsBandwidthStart": 0,
+                "srsReportPrgSize": 1,
+                "srsReportType": 1,
+                "srsSequenceNumber": 0,
+                "ulDataDmrsSymbPos": 2180,
+                "ulDataNumDmrsCdmGroups": 2,
+                "ulDataRbStart": 0,
+                "ulDataXOverhead": 0,
+                "ulTransformPrecoding": 1
+              },
+              "vendor-mmt-odu-extension:mmtSiSchedule": {
+                "otherSi": [
+                  {
+                    "idx": 0,
+                    "periodicityRf": 128,
+                    "sibs": [
+                      "2"
+                    ],
+                    "valueTags": [
+                      "0"
+                    ],
+                    "areaScope": true
+                  },
+                  {
+                    "idx": 1,
+                    "periodicityRf": 256,
+                    "sibs": [
+                      "3"
+                    ],
+                    "valueTags": [
+                      "0"
+                    ],
+                    "areaScope": false
+                  },
+                  {
+                    "idx": 2,
+                    "periodicityRf": 512,
+                    "sibs": [
+                      "4",
+                      "5"
+                    ],
+                    "valueTags": [
+                      "0",
+                      "0"
+                    ],
+                    "areaScope": true
+                  }
+                ]
+              },
+              "vendor-mmt-odu-extension:mmtSib1": {
+                "bcchModificationPeriodCoeff": "0",
+                "cbPreamblesPerSsb": "11",
+                "cellReservedForOperatorUse": "1",
+                "coreset0Index": "12",
+                "defaultPagingCycle": "1",
+                "firstPdcchMonitoringOccasionOfPo": [
+                  "0"
+                ],
+                "freqBandIndicatorNr": "78",
+                "imsEmergencySupport": false,
+                "msg1Fdm": "0",
+                "msg1FrequencyStart": "3",
+                "msg3DeltaPreamble": "0",
+                "n310": "6",
+                "n311": "0",
+                "offsetToPointA": "86",
+                "otherSiSearchSpace": "1",
+                "p0NominalWithGrant": "-70",
+                "pMax": "23",
+                "pagingFrameOffset": "0",
+                "pagingNAndFrameOffsetBranch": "1",
+                "pagingNs": "2",
+                "pagingSearchSpace": "1",
+                "pdschTimeDomainAllocations": [
+                  {
+                    "idx": 0,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "53",
+                    "k0": "0"
+                  },
+                  {
+                    "idx": 1,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "67",
+                    "k0": "0"
+                  },
+                  {
+                    "idx": 2,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "100",
+                    "k0": "0"
+                  }
+                ],
+                "powerRampingStep": "1",
+                "prachConfigurationIndex": "85",
+                "prachRootSequenceIndexL139": "0",
+                "preambleReceivedTargetPower": "-75",
+                "preambleTransMax": "6",
+                "pucchGroupHopping": "0",
+                "pucchP0Nominal": "-80",
+                "pucchResourceCommon": "1",
+                "puschTimeDomainAllocations": [
+                  {
+                    "idx": 0,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "3"
+                  },
+                  {
+                    "idx": 1,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "4"
+                  },
+                  {
+                    "idx": 2,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "5"
+                  },
+                  {
+                    "idx": 3,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "6"
+                  },
+                  {
+                    "idx": 4,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "7"
+                  },
+                  {
+                    "idx": 5,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "8"
+                  },
+                  {
+                    "idx": 6,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "9"
+                  },
+                  {
+                    "idx": 7,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "10"
+                  },
+                  {
+                    "idx": 8,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "11"
+                  },
+                  {
+                    "idx": 9,
+                    "mappingType": "0",
+                    "startSymbolAndLength": "27",
+                    "k2": "12"
+                  }
+                ],
+                "qQualMin": "-30",
+                "qRxLevMin": "-60",
+                "qRxLevMinSul": "-50",
+                "raContentionResolutionTimer": "4",
+                "raResponseWindow": "5",
+                "raSearchSpace": "1",
+                "ranac": "1",
+                "restrictedSetConfig": "0",
+                "rsrpThresholdSsb": "0",
+                "searchSpace0": "0",
+                "searchspaceAl4Candidates": "2",
+                "searchspaceMonitoringSlotOffset": "0",
+                "searchspaceMonitoringSlotPeriodicity": "0",
+                "searchspaceMonitoringSymbols": "8192",
+                "siWindowLength": "3",
+                "sib1SearchSpace": "0",
+                "ssPbchBlockPower": "-25",
+                "nTimingAdvanceOffset": 25600,
+                "nTimingAdvanceOffsetSignalled": false,
+                "ssbPerRachOccasion": "3",
+                "ssbPositionsInBurst": "128",
+                "t300": "5",
+                "t301": "5",
+                "t310": "5",
+                "t311": "0",
+                "t319": "5",
+                "tddDlUlTransmissionPeriodicity": "0",
+                "tddDlUlTransmissionPeriodicityV1530": "0",
+                "tddNrofDownlinkSlots": "3",
+                "tddNrofDownlinkSymbols": "10",
+                "tddNrofUplinkSlots": "2",
+                "tddNrofUplinkSymbols": "2",
+                "tddPattern2DlUlTransmissionPeriodicity": "4",
+                "tddPattern2DlUlTransmissionPeriodicityV1530": "-1",
+                "tddPattern2NrofDownlinkSlots": "4",
+                "tddPattern2NrofDownlinkSymbols": "0",
+                "tddPattern2NrofUplinkSlots": "0",
+                "tddPattern2NrofUplinkSymbols": "0",
+                "tddPattern2Present": true,
+                "timeAlignmentTimer": "7",
+                "totalNumberOfRaPreambles": "0",
+                "uacAccessCategory1SelectionAssistanceInfo": "0",
+                "uacBarringForCommon": [
+                  {
+                    "idx": 0,
+                    "accessCategory": "5",
+                    "barringInfoSetIndex": "1"
+                  }
+                ],
+                "uacBarringInfoSets": [
+                  {
+                    "idx": 0,
+                    "barringFactor": "15",
+                    "barringTime": "0",
+                    "barringForAccessIdentity": "0"
+                  }
+                ],
+                "uacBarringPerPlmn": [
+                  {
+                    "idx": 0,
+                    "plmnIdentityIndex": "1",
+                    "explicitAcBarring": [
+                      {
+                        "idx": 0,
+                        "accessCategory": "5",
+                        "barringInfoSetIndex": "1"
+                      }
+                    ]
+                  }
+                ],
+                "zeroCorrelationZoneConfig": "14",
+                "pucchHoppingId": "0"
+              },
+              "vendor-mmt-odu-extension:mmtSliceAdmission": {
+                "unknownSlicePolicy": "reject"
+              }
+            }
+          ],
+          "id": "1",
+          "vendor-mmt-odu-extension:mmtDrbLogicalChannel": {
+            "bucketSizeDurationMs": 100,
+            "defaultLcg": 3,
+            "defaultPriority": 8,
+            "fiveQiRules": [
+              {
+                "idx": 0,
+                "lcg": 2,
+                "maxFiveQi": 4,
+                "minFiveQi": 1,
+                "priority": 4
+              },
+              {
+                "idx": 1,
+                "lcg": 3,
+                "maxFiveQi": 5,
+                "minFiveQi": 5,
+                "priority": 3
+              },
+              {
+                "idx": 2,
+                "lcg": 2,
+                "maxFiveQi": 67,
+                "minFiveQi": 65,
+                "priority": 4
+              },
+              {
+                "idx": 3,
+                "lcg": 1,
+                "maxFiveQi": 85,
+                "minFiveQi": 82,
+                "priority": 2
+              }
+            ],
+            "lcidOffset": 3,
+            "nonGbrPbrKbps": 64
+          },
+          "vendor-mmt-odu-extension:mmtDrbRlc": {
+            "am": {
+              "maxRetxThreshold": 8,
+              "pollByteBytes": 125000,
+              "pollPdu": 64,
+              "snFieldLength": 18,
+              "tPollRetransmitMs": 80,
+              "tReassemblyMs": 80,
+              "tStatusProhibitMs": 10
+            },
+            "umBidirectional": {
+              "snFieldLength": 12,
+              "tReassemblyMs": 40
+            }
+          },
+          "vendor-mmt-odu-extension:mmtRrcDedicated": {
+            "coreset1Duration": "1",
+            "coreset1FreqDomain": "35183835217920",
+            "coreset1Id": "1",
+            "csiCodebookMode": "1",
+            "csiCodebookN1": "1",
+            "csiCodebookN2": "1",
+            "csiCqiFormatIndicator": "0",
+            "csiMaxCodeRate": "1",
+            "csiNrofSymbols": "1",
+            "csiPrb": "20",
+            "csiPrbStride": "4",
+            "csiResources": "4",
+            "csiReportOffsetSlots": "15",
+            "csiReportPeriodSlots": "40",
+            "csiReportResourceType": "2",
+            "csiRsCdmType": "1",
+            "csiRsDensity": "2",
+            "csiRsFreqDomainBitmap": "1",
+            "csiRsFreqDomainRow": "0",
+            "csiRsNrofPorts": "1",
+            "csiRsNrofRbs": "108",
+            "csiRsNrofResources": "1",
+            "csiRsOffsetSlots": "2",
+            "csiRsPeriodSlots": "40",
+            "csiRsPowerControlOffset": "0",
+            "csiRsPowerControlOffsetSs": "1",
+            "csiRsScramblingId": "0",
+            "csiRsStartingRb": "0",
+            "csiRsSymbol": "8",
+            "csiSubbandSize": "0",
+            "csiTimeRestrictionChannel": "0",
+            "csiTimeRestrictionInterference": "0",
+            "dedicatedSearchspaceAl4Candidates": "6",
+            "dedicatedSearchspaceMonitoringSlotOffset": "0",
+            "dedicatedSearchspaceMonitoringSlotPeriodicity": "0",
+            "dedicatedSearchspaceMonitoringSymbols": "8192",
+            "dedicatedSs5Al2Candidates": "2",
+            "dedicatedSs5Al4Candidates": "0",
+            "dlMaxLayers": "2",
+            "firstActiveDlBwpId": "0",
+            "firstActiveUlBwpId": "0",
+            "harqAckBits": "1",
+            "lcpBucketSizeDuration": "8",
+            "lcpLogicalChannelGroup": "0",
+            "lcpPrioritisedBitRate": "15",
+            "lcpPriority": "1",
+            "nrofSrConfigs": "1",
+            "pdcchDciFormats": "1",
+            "pdschBundleSize": "1",
+            "pdschDmrsAdditionalPosition": "1",
+            "pdschDmrsMaxLength": "1",
+            "pdschDmrsType": "1",
+            "pdschHarqAckCodebook": "1",
+            "pdschNrofHarqProcesses": "5",
+            "pdschResourceAllocation": "1",
+            "periodicBsrTimer": "1",
+            "phrModeOtherCg": "0",
+            "phrPeriodicTimer": "3",
+            "phrProhibitTimer": "2",
+            "phrTxPowerFactorChange": "1",
+            "powerControlAlpha": "7",
+            "precoderGranularity": "0",
+            "pucchClosedLoopIndex": "0",
+            "pucchDeltaFFormat0": "0",
+            "pucchDeltaFFormat2": "0",
+            "pucchP0": "0",
+            "pucchP0Id": "1",
+            "pucchP0Value": "0",
+            "pucchPathlossReferenceRsId": "0",
+            "puschCodebookSubset": "2",
+            "puschMaxRank": "1",
+            "puschPathlossReferenceRsId": "0",
+            "puschResourceAllocation": "1",
+            "puschTxConfig": "0",
+            "betaOffsetAckIndex1": "11",
+            "betaOffsetAckIndex2": "11",
+            "betaOffsetAckIndex3": "11",
+            "betaOffsetCsiPart1Index1": "13",
+            "betaOffsetCsiPart1Index2": "13",
+            "betaOffsetCsiPart2Index1": "13",
+            "betaOffsetCsiPart2Index2": "13",
+            "uciOnPuschScaling": "3",
+            "rbgSize": "0",
+            "puschRbgSize": "0",
+            "retxBsrTimer": "3",
+            "rlcMaxRetxThreshold": "7",
+            "rlcPollByte": "43",
+            "rlcPollPdu": "3",
+            "rlcSnFieldLength": "0",
+            "rlcTPollRetransmit": "7",
+            "rlcTReassembly": "8",
+            "rlcTStatusProhibit": "7",
+            "schedulingRequestId": "0",
+            "spatialRelationSsbIndex": "0",
+            "srNrofSymbols": "1",
+            "srOffsetSlots": "5",
+            "srPeriodSlots": "40",
+            "srPrb": "17",
+            "srSymbol": "13",
+            "srTransMax": "4",
+            "srsAperiodicTrigger": "1",
+            "srsCSrs": "25",
+            "srsGroupOrSequenceHopping": "0",
+            "srsNrofPorts": "1",
+            "srsP0": "-80",
+            "srsSequenceId": "40",
+            "srsSlotOffset": "6",
+            "srsUsage": "1",
+            "tagId": "0",
+            "transactionId": "1",
+            "csiAddDmrs": "0",
+            "csiCqiTable": "0",
+            "csiFormat": "2",
+            "csiOccIndex": "0",
+            "csiOccLength": "0",
+            "csiPi2bpsk": "0",
+            "dciHarqProcessBits": "4",
+            "dedicatedSs5Al16Candidates": "0",
+            "dedicatedSs5Al1Candidates": "0",
+            "dedicatedSs5Al8Candidates": "0",
+            "pdschMcsTable": "0",
+            "prsCombOffset": "0",
+            "prsCombSize": "12",
+            "prsConfigured": "0",
+            "prsFirstSymbol": "2",
+            "prsGap": "1",
+            "prsNId": "0",
+            "prsNumRbs": "24",
+            "prsNumSymbols": "12",
+            "prsPeriod": "10",
+            "prsPowerOffset": "0",
+            "prsRep": "1",
+            "prsResSlotOffset": "0",
+            "prsSlotOffset": "2",
+            "prsStartRb": "76",
+            "puschMcsTable": "0",
+            "puschMcsTableTransformPrecoder": "0",
+            "puschTpPi2bpsk": "0",
+            "puschTransformPrecoder": "0",
+            "sfiCombinationIndex": "0",
+            "sfiDciPayloadBits": "0",
+            "sfiOffsetSlots": "0",
+            "sfiPeriodSlots": "0",
+            "sfiRnti": "0",
+            "srFormat": "0",
+            "tagTimeAlignmentTimer": "7",
+            "trsConfigured": "0",
+            "trsFirstSymbol": "4",
+            "trsFrequencyDomainAllocation": "1",
+            "trsNrofRbs": "48",
+            "trsOffsetSlots": "2",
+            "trsPeriodSlots": "40",
+            "trsStartingRb": "0",
+            "drx": {},
+            "ptrsDl": {},
+            "ptrsUl": {}
+          },
+          "vendor-mmt-odu-extension:mmtSchedulerPolicy": {
+            "cellPfEwmaAlphaQ16": 66,
+            "cellPfBetaQ8": 256,
+            "schedCandidatesPerSlot": 16,
+            "muChanCorrMaxQ8": 179,
+            "cellPfRateProbePrbDivisor": 4,
+            "cqiMcsOffset": 0,
+            "dlInitialMcs": 0,
+            "dlMaxLayers": 2,
+            "dlRetxPriorityBonus": "1099511627776",
+            "harqFeedbackSlotTolerance": 1,
+            "harqMaxRetx": 3,
+            "maxUesPerSlotDl": 3,
+            "maxUesPerSlotUl": 4,
+            "maxActiveUes": 32,
+            "msg3AbandonMarginMs": 32,
+            "msg3MaxRetx": 3,
+            "msg3Mcs": 1,
+            "msg3RarTpc": 3,
+            "msg3RbSize": 8,
+            "msg3RbStart": 0,
+            "msg3RetxTpc": 1,
+            "ollaStepDownQ4": 8,
+            "peerMinK1Slots": 3,
+            "pollFrames": 8,
+            "qosGbrDeficitMultiplier": 2,
+            "qosPdbUrgencyDivisor": 4,
+            "qosPriorityWeightStep": 1,
+            "qosUrgencyBase": 16,
+            "snrCqiFloorDb": -6,
+            "snrCqiSlopeDen": 19,
+            "snrCqiSlopeNum": 10,
+            "srbMaxMcs": 9,
+            "srsRankThresholdDb": 10,
+            "taCommandMinIntervalFrames": 20,
+            "targetBlerPct": 10,
+            "ueIdleReapFrames": 800,
+            "ulCrcPromoteMaxFailPct": 10,
+            "ulCrcPromoteMcs": 4,
+            "ulCrcPromoteMinOk": 9,
+            "ulFirstGrantBytes": 96,
+            "ulInitialMcs": 0,
+            "ulMaxLayers": 1,
+            "ulMinGrantBytes": 64,
+            "ulRetxPriorityBonus": "281474976710656",
+            "ulSnrMcsBackoff": 2,
+            "ulSrPriorityBonus": "1099511627776",
+            "puschTargetSnrDb": 0,
+            "puschTpcIntervalSlots": 0,
+            "pucchTargetSnrDb": 0,
+            "pucchTpcIntervalSlots": 0,
+            "puschTpcMinPhLevel": 0,
+            "cqiMaxAgeSlots": 0,
+            "maxPucchsPerSlot": 16,
+            "schedPolicy": 1,
+            "taKeepaliveMarginFrames": 10
+          }
+        }
+      ],
+      "id": "o-du-1"
+    }
+  ]
+}

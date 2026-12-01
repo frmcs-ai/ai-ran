@@ -1,0 +1,24 @@
+[Unit]
+Description=MMT Near-RT RIC
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=mmt-gnb
+Group=mmt-gnb
+EnvironmentFile=/etc/mmt-gnb/ric.env
+ExecStart=/opt/mmt/ric/current/bin/ric -config /var/lib/gnb/ric/startup.yaml
+Restart=on-failure
+RestartSec=2s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/gnb/ric /var/log/gnb/ric
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,40 @@
+{% extends "_layout.html" %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/system/">System</a></li>
+    <li class="breadcrumb-item active">Config</li>
+  </ol>
+</nav>
+<h1 class="h3 mb-3"><i class="bi bi-file-earmark-text me-2"></i>Effective configuration</h1>
+<p class="text-secondary small">
+  Read-only view of what the SMO is actually running with.
+  Edit the YAML config file and restart to change. Secret-shaped
+  values (anything matching <span class="mono">password / token /
+  secret / *key</span>) are redacted.
+</p>
+
+{% if rows %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Section</th><th>Key</th><th>Value</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><span class="badge text-bg-secondary">{{ row.section }}</span></td>
+          <td class="mono">{{ row.key }}</td>
+          <td class="mono small">
+            {{ row.value|default:"—" }}
+            {% if row.redacted %}<span class="badge text-bg-warning ms-1">redacted</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-card">No configuration recorded.</div>
+{% endif %}
+{% endblock %}

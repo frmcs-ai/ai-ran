@@ -1,0 +1,7 @@
+# Specifications used to verify the association-lifecycle fields surfaced by
+# CU/DU structured logs. Keep this list narrow: it is evidence for the NG,
+# E1, and F1 association views, not a substitute for the complete corpus.
+38.413
+38.412
+37.483
+38.472

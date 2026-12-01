@@ -1,0 +1,124 @@
+{% extends "_layout.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Network Function Orchestrator</h1>
+<p class="text-secondary small">
+  NFO holds the SMO's desired NF inventory and drives O2dms (vnflcm) to make
+  observed match. Each configured reconcile tick creates missing deployments
+  or terminates stale ones. O1 onboarding is a separate, validated topology
+  activation; an O2 deployment endpoint is never attached implicitly.
+</p>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header py-2">
+        <strong>Desired</strong> · {{ desired|length }}
+        <span class="text-secondary small ms-2">— what the operator wants in scope</span>
+      </div>
+      {% if desired %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr>
+            <th>Name</th><th>VNFD</th><th>Role</th><th>Deployment Mgr</th>
+            <th>Observed</th><th></th>
+          </tr></thead>
+          <tbody>
+            {% for d in desired %}
+            <tr>
+              <td class="fw-semibold mono">{{ d.name }}</td>
+              <td class="mono small">{{ d.vnfd_id }}</td>
+              <td>{% if d.role %}<span class="badge text-bg-info">{{ d.role }}</span>{% endif %}</td>
+              <td class="mono small">{{ d.deployment_mgr }}</td>
+              <td>
+                {% if d.observed %}
+                  <span class="badge text-bg-success">present</span>
+                  <div class="mono small text-secondary">{{ d.observed_id }}</div>
+                {% else %}
+                  <span class="badge text-bg-warning">pending</span>
+                {% endif %}
+              </td>
+              <td>
+                <form method="post" action="/nfo/{{ d.name }}/delete" onsubmit="return confirm('Withdraw desired entry {{ d.name }}?');">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Withdraw"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-card m-3">
+        <i class="bi bi-bullseye me-2"></i>No NFs declared yet.
+        Use the form on the right to declare one — the reconciler
+        will start fan-out on the next tick.
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header py-2">
+        <strong>Observed</strong> · {{ observed|length }}
+        <span class="text-secondary small ms-2">— what the deployment managers' O2dms report as live</span>
+      </div>
+      {% if observed %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead><tr><th>ID</th><th>Name</th><th>VNFD</th><th>State</th><th>Description</th></tr></thead>
+          <tbody>
+            {% for o in observed %}
+            <tr>
+              <td class="mono small">{{ o.id }}</td>
+              <td class="fw-semibold">{{ o.name }}</td>
+              <td class="mono small">{{ o.vnfd_id }}</td>
+              <td class="mono small">{{ o.state }}</td>
+              <td class="small text-secondary">{{ o.description }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-card m-3">
+        No deployment manager has reported a VNF instance yet. Either the
+        O-Cloud isn't reachable or nothing has been instantiated since boot.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header py-2"><strong>Declare desired NF</strong></div>
+      <div class="card-body">
+        <form method="post" action="/nfo/declare">
+          <div class="mb-2">
+            <label class="form-label small mb-1">Name</label>
+            <input type="text" name="name" class="form-control form-control-sm" data-complete-placeholder placeholder="odu-site-1" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">VNFD (vnfdId of a catalog package)</label>
+            <input type="text" name="vnfd_id" class="form-control form-control-sm font-monospace" data-complete-placeholder placeholder="aws-oai-rfsim-2x2" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Role</label>
+            <select name="role" class="form-select form-select-sm">
+              <option value="">(unset)</option>
+              <option value="O-DU">O-DU</option>
+              <option value="O-CU-CP">O-CU-CP</option>
+              <option value="O-CU-UP">O-CU-UP</option>
+              <option value="Near-RT RIC">Near-RT RIC</option>
+              <option value="O-RU">O-RU</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Deployment Manager ID</label>
+            <input type="text" name="deployment_manager" class="form-control form-control-sm font-monospace" data-complete-placeholder placeholder="dms-1">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-lg me-1"></i>Declare</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

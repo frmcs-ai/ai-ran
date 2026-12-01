@@ -1,0 +1,28 @@
+module module-rapp-module { 
+  
+    yang-version 1.1; 
+    namespace "urn:module-rapp-model"; 
+    prefix module; 
+     
+    import o-ran-smo-teiv-common-yang-types { prefix module; } 
+    import o-ran-smo-teiv-common-yang-extensions {prefix or-teiv-yext; } 
+     
+    revision "2025-05-10" { 
+        description 
+        "Initial revision."; 
+        or-teiv-yext:label 0.3.0; 
+    } 
+     
+    augment /module:decorators { 
+        leaf decorator1 { 
+            type string; 
+        } 
+        leaf decorator2 { 
+            type boolean; 
+        } 
+        leaf decorator3 { 
+            type uint32; 
+        } 
+    } 
+ 
+}
